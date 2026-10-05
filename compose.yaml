@@ -1,0 +1,35 @@
+services:
+  database:
+    container_name: database
+    image: postgres:18
+    environment:
+      POSTGRES_DB: mira
+      POSTGRES_USER: mira
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mira -d mira"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    container_name: web_app
+    build:
+      context: .
+    init: true
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - media_data:/app/media
+    depends_on:
+      database:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  media_data:
