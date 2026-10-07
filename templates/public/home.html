@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}Mira{% endblock %}
+
+{% block content %}
+  <section class="row align-items-center py-5">
+    <div class="col-lg-8">
+      <p class="text-uppercase text-body-secondary fw-semibold mb-2">Environment ready</p>
+      <h1 class="display-4 fw-semibold">Welcome to Mira</h1>
+      <p class="lead text-body-secondary mt-3">
+        A focused learning management system for textbook-aligned math courses,
+        assignments, and student progress.
+      </p>
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <a class="btn btn-primary" href="{% url 'admin:index' %}">Open administration</a>
+        <a class="btn btn-outline-secondary" href="{% url 'home' %}">Reload page</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="row g-4 pb-5" aria-label="Project foundation">
+    <div class="col-md-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h2 class="h5 card-title">Courses</h2>
+          <p class="card-text text-body-secondary mb-0">
+            Organize teachers, students, and course sections.
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h2 class="h5 card-title">Assignments</h2>
+          <p class="card-text text-body-secondary mb-0">
+            Establish coursework now and connect generated questions later.
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h2 class="h5 card-title">Progress</h2>
+          <p class="card-text text-body-secondary mb-0">
+            Prepare the foundation for teacher and student dashboards.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

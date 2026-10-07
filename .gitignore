@@ -8,3 +8,5 @@ __pycache__/
 # don't put your editor config in here!
 .vscode/
 db.sqlite3
+media/
+staticfiles/
