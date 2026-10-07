@@ -27,13 +27,9 @@ Install and start [Docker Desktop](https://www.docker.com/products/docker-deskto
    docker compose up -d --build
    ```
 
-4. Apply the database migrations:
+   Startup automatically applies migrations and seeds local demonstration data.
 
-   ```powershell
-   docker compose exec web python manage.py migrate
-   ```
-
-5. Optionally create an administrator:
+4. Optionally create an administrator:
 
    ```powershell
    docker compose exec web python manage.py createsuperuser
@@ -43,7 +39,7 @@ Open the application at [http://localhost:8000](http://localhost:8000)
 
 ### Use Django Admin
 
-After creating a superuser, open [http://localhost:8000/admin/](http://localhost:8000/admin/) and sign in with its username and password.
+After creating a superuser, open [http://localhost:8000/admin/](http://localhost:8000/admin/) and sign in with its email and password.
 
 Use the admin panel to create initial data in this order:
 
@@ -55,6 +51,22 @@ Use the admin panel to create initial data in this order:
 The admin account and records persist between normal container restarts. Recreate them only after resetting the database.
 
 If your database was migrated before the custom user model was added, it may require a reset or data migration. Do not delete a database containing data you need to preserve.
+
+### Demonstration data
+
+Each container start creates missing sample records without resetting existing passwords, names, or assignments:
+
+- Teachers: `teacher1@example.com` through `teacher3@example.com`.
+- Students: `student1@example.com` through `student8@example.com`.
+- First name: `Teacher` or `Student`; last name: the account number.
+- Password: the capitalized role followed by the account number, such as `Teacher1` or `Student1`.
+- Four Algebra I sections, ten enrollments, and six assignments.
+
+Teacher 3 and Student 8 have no courses; section C has no assignments. These accounts have no admin permissions. Use your superuser to inspect them until application login pages exist.
+
+To seed manually, run `docker compose exec web python manage.py seed`.
+Seeding replaces the former `Password<number>` sample passwords with this format; manually changed passwords are preserved.
+This startup configuration is for local development. Existing users must have valid, distinct emails before the email-login migration can run.
 
 ### Stop the application
 
