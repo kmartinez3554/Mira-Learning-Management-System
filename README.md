@@ -62,12 +62,23 @@ Each container start creates missing sample records without resetting existing p
 - Password: the capitalized role followed by the account number, such as `Teacher1` or `Student1`.
 - Four Algebra I sections, ten enrollments, and six assignments.
 
-Teacher 3 and Student 8 have no courses; section C has no assignments. These accounts have no admin permissions. Use your superuser to inspect them until application login pages exist.
+Teacher 1 owns sections A/B; Teacher 2 owns C/Archived (inactive). Students 1–7 alternate between A/B, and students 1–3 also enroll in C. Teacher 3 and Student 8 have no courses.
+
+| Section | Assignment | Status | Due relative to first seeding |
+|---|---|---|---|
+| A | Variables and Expressions | Draft | None |
+| B | One-Step Equations | Published | +7 days |
+| A | Two-Step Equations | Published | -2 days |
+| B | Linear Equations Review | Closed | -7 days |
+| A | Inequalities Practice | Published | None |
+| B | Graphing Linear Functions | Draft | +14 days |
+
+Sections C/Archived have no assignments.
 
 To seed manually, run `docker compose exec web python manage.py seed`.
-Seeding replaces the former `Password<number>` sample passwords with this format; manually changed passwords are preserved.
-This startup configuration is for local development. Existing users must have valid, distinct emails before the email-login migration can run.
 
+The passwords for the accounts are set in the form of the email's prefix, with the first letter capitalized.
+I.e. `student1@example.com` password is `Student1`
 ### Stop the application
 
 ```powershell

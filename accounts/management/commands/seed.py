@@ -8,7 +8,12 @@ from django.utils import timezone
 from assessments.models import Assignment
 from courses.models import Course, Enrollment
 
-
+# This basically creates:'
+# - 8 students
+# - 3 teachers
+# - 4 sections of Algebra I, one inactive: A, B, C and archived
+# - Enrollments for the students 
+# - 6 assignments. 3 in A and 3 in B
 class Command(BaseCommand):
     help = 'Create Algebra I sample data.'
 
@@ -16,7 +21,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         User = get_user_model()
         teachers, students = [], []
-        for role, count, users in [('teacher', 3, teachers), ('student', 8, students)]:
+        for role, count, users in [('teacher', 3, teachers), ('student', 8, students)]: # creating 3 teachers and 8 students. 
             for number in range(1, count + 1):
                 user, created = User.objects.get_or_create(
                     email=f'{role}{number}@example.com',
@@ -28,7 +33,7 @@ class Command(BaseCommand):
                 users.append(user)
 
         courses = []
-        for section, teacher, active in [
+        for section, teacher, active in [ # four sections of algebra, one is archived and is set to not active.
             ('A', teachers[0], True), ('B', teachers[0], True),
             ('C', teachers[1], True), ('Archived', teachers[1], False),
         ]:
