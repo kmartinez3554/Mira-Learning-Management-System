@@ -6,40 +6,97 @@
 <div class = "container">
     <h1 class = "mb-4">My Courses</h1>
 
-    <div class = "row g-3">
-        {% for course in courses %}
-            <div class = "col-md-6 col-lg-4">
-                <div class = "card h-100">
-                    <div class = "card-body">
-                        <h2 class = "card-title h5">
-                            {{ course.name }}
-                        </h2>
-                        {% if course.section %}
-                            <p class = "card-test text-muted">
-                                Section: {{ course.section }}
-                            </p>
-                        {% endif %}
+    {% if not active_courses and not inactive_courses %}
+        <div class = "text-center py-5">
+            <h2 class = "h4">No Courses Available</h2>
+            {% if user.role == 'teacher' %}
+                <p class = "text-muted">
+                    No courses have been created.
+                </p>
+            {% elif user.role == 'student' %}
+                <p class = "text-muted">
+                    Currently not enrolled in any courses.
+                </p>
+            {% else }
+                <p class = "text-muted">
+                    No courses available.
+                </p>
+            {% endif %}
+        </div>
+    {% else %}
+    <section class = "mb-5">
+        <h2 class = "h4 mb-3">Active Courses</h2>
+
+        <div class="row g-3">
+            {% for course in active_courses %}
+                <div class = "col-md-6 col-lg-4">
+                    <div class = "card h-100 shadow-sm">
+                        <div class = "card-body">
+                            <div class = "d-flex justify-content-between align-items-start mb-2">
+
+                                <h3 class = "card-title h5">
+                                    {{ course.name }}
+                                </h3>
+
+                                <span class = "badge bg-success">
+                                    Active
+                                </span>
+                            </div>
+
+                            {% if course.section %}
+                                <p class = "text-muted" mb-0>
+                                    Section: {{course.section }}
+                                </p>
+                            {% endif %}
+                        </div>
                     </div>
                 </div>
-            </div>
-        {% empty %}
-            <div class = "col-12">
-                <div class = "text-center py-5">
-                    <h2 class = "h4">No Courses Available</h2>
-
-                    {% if user.role == 'teacher' %}
-                        <p class = "text-muted">
-                            No courses have been created.
-                            Please create a course in order to get started.
-                        </p>
-                    {% else %}
-                        <p class = "text-muted">
-                            Currently not enrolled in any courses.
-                        </p>
-                    {% endif %}
+            {% empty %}
+                <div class = "col-12">
+                    <p class = "text-muted">
+                        No active courses available.
+                    </p>
                 </div>
-            </div>
-        {% endfor %}
-    </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class = "mb-5">
+        <h2 class = "h4 mb-3">Inactive Courses</h2>
+
+        <div class="row g-3">
+            {% for course in inactive_courses %}
+                <div class = "col-md-6 col-lg-4">
+                    <div class = "card h-100 bg-light border-secondary">
+                        <div class = "card-body">
+                            <div class = "d-flex justify-content-between align-items-start mb-2">
+
+                                <h3 class = "card-title h5">
+                                    {{ course.name }}
+                                </h3>
+
+                                <span class = "badge bg-secondary">
+                                    Inactive
+                                </span>
+                            </div>
+
+                            {% if course.section %}
+                                <p class = "text-muted" mb-0>
+                                    Section: {{course.section }}
+                                </p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class = "col-12">
+                    <p class = "text-muted">
+                        No inactive courses avaialable.
+                    </p>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
 </div>
+{% endif %}
 {% endblock %}
