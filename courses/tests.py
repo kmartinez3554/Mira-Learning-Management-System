@@ -117,3 +117,26 @@ class CourseListTests(TestCase):
         content = response.content.decode()
 
         self.assertLess(content.index('Active Courses'), content.index('Inactive Courses'))
+
+    def test_course_search_filters_by_name_and_section(self):
+        Course.objects.create(
+            name = 'Test Course',
+            section = '101',
+            teacher = self.teacher
+        )
+
+        self.client.force_login(self.teacher)
+
+        response = self.client.get(
+            reverse('course_list'), {'search': 'Test'}
+        )
+
+        self.assertContains(response, 'Test Course')
+        self.assertNotContains(response, 'Algebra')
+
+        response = self.client.get(
+            reverse('course_list'), {'search': '101'}
+        )
+
+        self.assertContains(response, 'Test')
+        self.assertNotContains(response, 'Algebra')
