@@ -24,9 +24,20 @@
             </div>
         {% empty %}
             <div class = "col-12">
-                <p class = "text-muted">
-                    No courses to display.
-                </p>
+                <div class = "text-center py-5">
+                    <h2 class = "h4">No Courses Available</h2>
+
+                    {% if user.role == 'teacher' %}
+                        <p class = "text-muted">
+                            No courses have been created.
+                            Please create a course in order to get started.
+                        </p>
+                    {% else %}
+                        <p class = "text-muted">
+                            Currently not enrolled in any courses.
+                        </p>
+                    {% endif %}
+                </div>
             </div>
         {% endfor %}
     </div>
