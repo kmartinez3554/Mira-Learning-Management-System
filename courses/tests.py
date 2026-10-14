@@ -66,3 +66,25 @@ class CourseListTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Test Course')
         self.assertContains(response, "Section: 101")
+
+    """ Verifies that a teacher sees empty message when no courses are assigned."""
+    def test_teacher_with_no_courses_sees_empty_message(self):
+        Course.objects.all().delete()
+
+        self.client.force_login(self.teacher)
+
+        response = self.client.get(reverse('course_list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'No courses have been created.')
+
+    """ Verifies that a student sees empty message when no courses are assigned."""
+    def test_student_with_no_courses_sees_empty_message(self):
+        Enrollment.objects.all().delete()
+
+        self.client.force_login(self.student)
+
+        response = self.client.get(reverse('course_list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Currently not enrolled in any courses.')
