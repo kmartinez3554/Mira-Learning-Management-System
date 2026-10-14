@@ -56,3 +56,13 @@ class CourseListTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Test Course')
+
+    """ Verifies that course name and section display in course_list """
+    def test_course_list_displays_name_and_section(self):
+        self.client.force_login(self.teacher)
+
+        response = self.client.get(reverse('course_list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Test Course')
+        self.assertContains(response, "Section: 101")

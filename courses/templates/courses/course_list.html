@@ -14,6 +14,11 @@
                         <h2 class = "card-title h5">
                             {{ course.name }}
                         </h2>
+                        {% if course.section %}
+                            <p class = "card-test text-muted">
+                                Section: {{ course.section }}
+                            </p>
+                        {% endif %}
                     </div>
                 </div>
             </div>
