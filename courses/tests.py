@@ -294,3 +294,32 @@ class CourseListTests(TestCase):
             overdue,
             response.context['pending_assignments']
         )
+
+    """ Verifies that teachers can see any assignments awaiting grading """
+    def test_teacher_sees_submissions_awaiting_grading(self):
+        assignment = Assignment.objects.create(
+            course = self.course,
+            title = 'Test Course 2',
+            status = Assignment.Status.PUBLISHED
+        )
+
+        submission = Submission.objects.create(
+            assignment = assignment,
+            student = self.student
+        )
+
+        self.client.force_login(self.teacher)
+
+        response = self.client.get(
+            reverse('course_detail', args = [self.course.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'To Be Graded')
+        self.assertContains(response, 'Test Course 2')
+        self.assertContains(response, self.student.email)
+
+        self.assertIn(
+            submission,
+            response.context['awaiting_grading']
+        )

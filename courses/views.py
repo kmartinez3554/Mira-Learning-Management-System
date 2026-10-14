@@ -4,7 +4,7 @@ from django.db.models import Q
 from django.http import HttpResponseForbidden
 from django.utils import timezone
 
-from assessments.models import Assignment
+from assessments.models import Assignment, Submission
 from .forms import CourseForm
 from .models import Course
 
@@ -64,8 +64,18 @@ def course_detail(request, course_id):
         pk = course_id
     )
 
+    awaiting_grading = Submission.objects.none()
     pending_assignments = Assignment.objects.none()
     overdue_assignments = Assignment.objects.none()
+
+    if request.user.role == 'teacher':
+        awaiting_grading = Submission.objects.filter(
+            assignment__course = course,
+            score__isnull = True
+        ).select_related(
+            'assignment',
+            'student'
+        ).order_by('submitted_at')
 
     if request.user.role == 'student':
         now = timezone.now()
@@ -92,6 +102,7 @@ def course_detail(request, course_id):
             'course': course,
             'pending_assignments': pending_assignments,
             'overdue_assignments': overdue_assignments,
+            'awaiting_grading': awaiting_grading,
         }
     )
 
