@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import render, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 
@@ -42,4 +42,26 @@ def course_list(request):
             'search_query': search_query,
             'status_filter': status_filter,
             }
+    )
+
+@login_required(login_url='login')
+def course_detail(request, course_id):
+    if request.user.role == 'teacher':
+        courses = Course.objects.filter(
+            teacher = request.user
+        )
+    else:
+        courses = Course.objects.filter(
+            enrollments__student = request.user 
+        )
+
+    course = get_object_or_404(
+        courses,
+        pk = course_id
+    )
+
+    return render(
+        request,
+        'courses/course_detail.html',
+        {'course': course}
     )

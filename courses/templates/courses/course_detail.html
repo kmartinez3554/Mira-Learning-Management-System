@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.name }} | Mira{% endblock %}
+
+{% block content %}
+<div class = "container">
+    <a href = "{% url 'course_list' %}"
+        class = "btn btn-outline-secondary mb-4">
+        Back to Courses
+    </a>
+
+    <div class = "card shadow-sm">
+        <div class = "card-body">
+            <div class = "d-flex justify-content-between align-items-start mb-3">
+                <h1 class = "h3">{{ course.name }}</h1>
+
+                {% if course.is_active %}
+                    <span class = "badge bg-success">Active</span>
+                {% else %}
+                    <span class = "badge bg-secondary">Inactive</span>
+                {% endif %}
+            </div>
+
+            {% if course.section %}
+                <p>Section: {{ course.section }}</p>
+            {% endif %}
+
+            <p>Teacher: {{ course.teacher }}</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
