@@ -205,3 +205,18 @@ class CourseListTests(TestCase):
         self.assertEqual(course.teacher, self.teacher)
         self.assertTrue(course.is_active)
         self.assertRedirects(response, reverse('course_detail', args = [course.id]), fetch_redirect_response = False)
+
+        """ Verifies that the student dashboard displays the correct courses """
+        def test_student_dashboard_displays_course_sections(self):
+            self.client.force_login(self.student)
+
+            response = self.client.get(
+                reverse('course_detail', args = [self.course.id])
+            )
+
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, 'Course Navigation')
+            self.assertContains(response, 'Class List')
+            self.assertContains(response, 'Assignments')
+            self.assertContains(response, 'Grades')
+            self.assertContains(response, 'Quizzes')
