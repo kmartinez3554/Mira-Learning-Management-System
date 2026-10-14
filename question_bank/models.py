@@ -56,4 +56,4 @@ class TemplateVariation(models.Model):
     rendered_question = models.TextField()
 
     def __str__(self):
-        return f"Variation of {self.pk} of Template {self.template_id}"
+        return f"Variation {self.pk} of Template {self.question_template_id}"
