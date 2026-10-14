@@ -73,6 +73,62 @@
                 </div>
             </div>
         </div>
-{% endif %}
+    {% endif %}
+
+        {% if user.role == 'teacher' %}
+        <h2 class = "h4 mt-5 mb-3">Teacher Course Navigation</h2>
+
+        <div class = "row g-3">
+            <div class = "col-md-6">
+                <div class = "card h-100 shadow-sm">
+                    <div class = "card-body">
+                        <h3 class = "h5">Class List</h3>
+                        <p class = "text-muted">
+                            "Implement class list here."
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class = "col-md-6">
+                <div class = "card h-100 shadow-sm">
+                    <div class = "card-body">
+                        <h3 class = "h5">Assignments</h3>
+                        <p class = "text-muted">"Implement course list and upcoming deadlines here."</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class = "col-md-6">
+                <div class = "card h-100 shadow-sm">
+                    <div class = "card-body">
+                        <h3 class = "h5">Grades</h3>
+                        <p class = "text-muted">"Implement grades for course here."</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class = "col-md-6">
+                <div class = "card h-100 shadow-sm">
+                    <div class = "card-body">
+                        <h3 class = "h5">Quizzes</h3>
+                        <p class = "text-muted">
+                            "Implement available quizzes here."
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class = "col-md-6">
+                <div class = "card h-100 shadow-sm">
+                    <div class = "card-body">
+                        <h3 class = "h5"> Question Bank</h3>
+                        <p class = "text-muted">"Implement question bank here."</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
 </div>
 {% endblock %}
