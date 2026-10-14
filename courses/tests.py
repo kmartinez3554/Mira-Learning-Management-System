@@ -1,6 +1,9 @@
 from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth import get_user_model
+from django.utils import timezone
+
+from datetime import timedelta
 
 from assessments.models import Assignment, Submission
 from .models import Course, Enrollment 
@@ -260,5 +263,34 @@ class CourseListTests(TestCase):
 
         self.assertIn(
             assignment,
+            response.context['pending_assignments']
+        )
+
+    """Verifies that overdue assignments appear on student dashboard """
+    def test_student_sees_overdue_assignments(self):
+        overdue = Assignment.objects.create(
+            course = self.course,
+            title = 'Late Test Assignment',
+            status = Assignment.Status.PUBLISHED,
+            due_at = timezone.now() - timedelta(days=2)
+        )
+
+        self.client.force_login(self.student)
+
+        response = self.client.get(
+            reverse('course_detail', args = [self.course.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Late Test Assignment')
+        self.assertContains(response, 'Overdue')
+
+        self.assertIn(
+            overdue,
+            response.context['overdue_assignments']
+        )
+
+        self.assertNotIn(
+            overdue,
             response.context['pending_assignments']
         )

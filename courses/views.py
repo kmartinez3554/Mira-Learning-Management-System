@@ -2,6 +2,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import HttpResponseForbidden
+from django.utils import timezone
 
 from assessments.models import Assignment
 from .forms import CourseForm
@@ -64,13 +65,24 @@ def course_detail(request, course_id):
     )
 
     pending_assignments = Assignment.objects.none()
+    overdue_assignments = Assignment.objects.none()
 
     if request.user.role == 'student':
-        pending_assignments = Assignment.objects.filter(
+        now = timezone.now()
+
+        unsubmitted_assignments = Assignment.objects.filter(
             course = course,
             status = Assignment.Status.PUBLISHED
         ).exclude(
             submissions__student = request.user
+        )
+
+        overdue_assignments = unsubmitted_assignments.filter(
+            due_at__lt = now
+        ).order_by('due_at', 'title')
+
+        pending_assignments = unsubmitted_assignments.filter(
+            Q(due_at__gte = now) | Q(due_at__isnull = True)
         ).order_by('due_at', 'title')
 
     return render(
@@ -79,6 +91,7 @@ def course_detail(request, course_id):
         {
             'course': course,
             'pending_assignments': pending_assignments,
+            'overdue_assignments': overdue_assignments,
         }
     )
 
