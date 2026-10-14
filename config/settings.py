@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'accounts',
     'courses',
     'assessments',
+    'question_bank',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'
