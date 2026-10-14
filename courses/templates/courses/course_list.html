@@ -6,21 +6,51 @@
 <div class = "container">
     <h1 class = "mb-4">My Courses</h1>
 
+    <form method = "get" class = "mb-4">
+        <div class = "input-group">
+            <input
+                type = "text"
+                name = "search"
+                class = "form-control"
+                placeholder = "Search courses by name or section..."
+                value = "{{ search_query }}"
+                aria-label = "Search courses"
+            >
+
+            <button
+                type = "submit"
+                class = "btn btn-primary">
+                Search
+            </button>
+
+            {% if search_query %}
+                <a href = "{% url 'course_list' %}"
+                    class = "btn btn-outline-secondary">
+                    Clear
+                </a>
+            {% endif %}
+        </div>
+    </form>
+
     {% if not active_courses and not inactive_courses %}
         <div class = "text-center py-5">
-            <h2 class = "h4">No Courses Available</h2>
-            {% if user.role == 'teacher' %}
-                <p class = "text-muted">
-                    No courses have been created.
-                </p>
-            {% elif user.role == 'student' %}
-                <p class = "text-muted">
-                    Currently not enrolled in any courses.
-                </p>
-            {% else }
-                <p class = "text-muted">
-                    No courses available.
-                </p>
+            {% if search_query %}
+            <h2 class = "h4">No Matching Courses</h2>
+            <p class = "text-muted">
+                No courses match your search.
+                Please try another name or section.
+            </p>
+            {% else %}
+                <h2 class ="h4">No Courses Available</h2>
+                {% if user.role == 'teacher' %}
+                    <p class = "text-muted">
+                        No courses have been created.
+                    </p>
+                {% elif user.role == 'student' %}
+                    <p class = "text-muted">
+                        Currently not enrolled in any courses.
+                    </p>
+                {% endif %}
             {% endif %}
         </div>
     {% else %}
