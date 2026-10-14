@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Question Bank</title>
+</head>
+
+<Body>
+    <h1>Question Bank</h1>
+
+    <p>Course: {{ course.name }}</p>
+    <p>Browse the shared questions templates.</p>
+
+    <hr>
+
+    <h2>Search and Filter</h2>
+
+    <form method="get">
+        <label for="topic">Topic:</label>
+        <input type="text" id="topic" name="topic" value="{{ topic }}">
+    
+        <label for="subject">Subject:</label>
+        <input type="text" id="subject" name="subject" value="{{ subject }}">
+
+        <label for="difficulty">Difficulty:</label>
+        <select id="difficulty" name="difficulty">
+            <option value="">All Difficulties</option>
+            {% for value, label in difficulty_choices %}
+                <option value="{{ value }}" 
+                    {% if value == difficulty %}selected{% endif %}>
+                    {{ label }}
+                </option>
+            {% endfor %}
+
+        </select>
+
+        <label for="sort">Sort by:</label>
+        <select id="sort" name="sort">
+            <option value="">None</option>
+            <option value="topic" {% if sort == 'topic' %}selected{% endif %}>
+                Topic
+            </option>
+
+            <option value="difficulty" {% if sort == 'difficulty' %}selected{% endif %}>
+                Difficulty
+            </option>
+
+            <option value="subject" {% if sort == 'subject' %}selected{% endif %}>
+                Subject
+            </option>
+
+            <option value="unit" {% if sort == 'unit' %}selected{% endif %}>
+                Unit
+            </option>
+
+            <option value="newest" {% if sort == 'newest' %}selected{% endif %}>
+                Newest
+            </option>
+
+        </select>
+
+        <button type="submit">Apply Filters</button>
+
+        <a href="{% url 'question_bank:list' course.id %}">
+            Reset Filters
+        </a>
+
+    </form>
+
+    <hr>
+
+
+    <h2>Question Templates</h2>
+
+    {% for template in templates %}
+        <div>
+            <h3>
+                {{ template.topic }} - {{ template.get_difficulty_display }}
+            </h3>
+
+            <p>Subject: {{ template.subject }}</p>           
+            <p>Unit: {{ template.unit }}</p>
+            
+            <p>
+                Problem Type: {{ template.get_problem_type_display }}
+            </p>
+
+            <h4>Saved Variations</h4>
+
+            <ul>
+                {% for variation in template.variations.all %}
+                    <li>
+                        {{ variation.rendered_question}}
+                        <strong>
+                            Answer: {{ variation.correct_answer }}
+                        </strong>
+                    </li>
+                {% empty %}
+                    <li>No variations saved.</li>
+                {% endfor %}
+            </ul>
+
+            <hr>
+        </div>
+    {% empty %}
+
+        <p>No question templates match your criteria.</p>
+    
+    {% endfor %}
+
+</Body>
+</html>
