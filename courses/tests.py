@@ -362,3 +362,46 @@ class CourseListTests(TestCase):
         self.assertEqual(response.context['overall_grade'], 86.67)
         self.assertEqual(response.context['earned_points'], 130)
         self.assertEqual(response.context['possible_points'], 150)
+
+    """ Verifies that teacher can properly see class average """
+    def test_teacher_sees_class_average(self):
+        test_student = User.objects.create_user(
+            email = 'teststudent@example.com',
+            password = 'testpass123',
+            role = User.Role.STUDENT
+        )
+
+        Enrollment.objects.create(
+            course = self.course,
+            student = test_student
+        )
+
+        assignment = Assignment.objects.create(
+            course = self.course,
+            title = 'Test HW',
+            points_possible = 100,
+            status = Assignment.Status.PUBLISHED
+        )
+
+        Submission.objects.create(
+            assignment = assignment,
+            student = self.student,
+            score = 90
+        )
+
+        Submission.objects.create(
+            assignment = assignment,
+            student = test_student,
+            score = 70
+        )
+
+        self.client.force_login(self.teacher)
+
+        response = self.client.get(
+            reverse('course_detail', args=[self.course.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['class_average'], 80.0)
+        self.assertEqual(response.context['graded_student_count'], 2)
+        self.assertContains(response, '80.0%')

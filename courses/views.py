@@ -5,7 +5,7 @@ from django.http import HttpResponseForbidden
 from django.utils import timezone
 
 from assessments.models import Assignment, Submission
-from assessments.services import calculate_course_grade
+from assessments.services import calculate_course_grade, calculate_class_average
 from .forms import CourseForm
 from .models import Course
 
@@ -55,6 +55,8 @@ def course_detail(request, course_id):
     overall_grade = None
     earned_points = 0
     possible_points = 0
+    class_average = None
+    graded_student_count = 0
 
     if request.user.role == 'teacher':
         courses = Course.objects.filter(
@@ -82,6 +84,10 @@ def course_detail(request, course_id):
             'assignment',
             'student'
         ).order_by('submitted_at')
+
+        average_data = calculate_class_average(course)
+        class_average = average_data['class_average']
+        graded_student_count = average_data['graded_student_count']
 
     if request.user.role == 'student':
         now = timezone.now()
@@ -121,6 +127,8 @@ def course_detail(request, course_id):
             'overall_grade': overall_grade,
             'earned_points': earned_points,
             'possible_points': possible_points,
+            'class_average': class_average,
+            'graded_student_count': graded_student_count,
         }
     )
 
