@@ -118,6 +118,7 @@ class CourseListTests(TestCase):
 
         self.assertLess(content.index('Active Courses'), content.index('Inactive Courses'))
 
+    """ Verifies that the correct courses populate when searched for """
     def test_course_search_filters_by_name_and_section(self):
         Course.objects.create(
             name = 'Test Course',
@@ -139,4 +140,33 @@ class CourseListTests(TestCase):
         )
 
         self.assertContains(response, 'Test')
+        self.assertNotContains(response, 'Algebra')
+
+    """ Verifies that filtering by status works properly """
+    def test_filter_courses_by_status(self):
+        inactive_course = Course.objects.create(
+            name = 'Test Course 2',
+            section = '101',
+            teacher = self.teacher,
+            is_active = False
+        )
+
+        self.client.force_login(self.teacher)
+
+        response = self.client.get(
+            reverse('course_list'),
+            {'status': 'active'}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Test Course')
+        self.assertNotContains(response, 'Test Course 2')
+
+        response = self.client.get(
+            reverse('course_list'),
+            {'status': 'inactive'}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Test Course 2')
         self.assertNotContains(response, 'Algebra')
