@@ -323,3 +323,42 @@ class CourseListTests(TestCase):
             submission,
             response.context['awaiting_grading']
         )
+
+    """ Verifies that the grade calculation is correct """
+    def test_overall_grade_calculation(self):
+        assignment1 = Assignment.objects.create(
+            course = self.course,
+            title = "Test HW",
+            points_possible = 100,
+            status = Assignment.Status.PUBLISHED
+        )
+
+        assignment2 = Assignment.objects.create(
+            course = self.course,
+            title = "Test HW2",
+            points_possible = 50,
+            status = Assignment.Status.PUBLISHED
+        )
+
+        Submission.objects.create(
+            assignment = assignment1,
+            student = self.student,
+            score = 90
+        )
+
+        Submission.objects.create(
+            assignment = assignment2,
+            student = self.student,
+            score = 40
+        )
+
+        self.client.force_login(self.student)
+
+        response = self.client.get(
+            reverse('course_detail', args = [self.course.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['overall_grade'], 86.67)
+        self.assertEqual(response.context['earned_points'], 130)
+        self.assertEqual(response.context['possible_points'], 150)

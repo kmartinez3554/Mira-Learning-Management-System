@@ -5,6 +5,7 @@ from django.http import HttpResponseForbidden
 from django.utils import timezone
 
 from assessments.models import Assignment, Submission
+from assessments.services import calculate_course_grade
 from .forms import CourseForm
 from .models import Course
 
@@ -50,6 +51,11 @@ def course_list(request):
 
 @login_required(login_url='login')
 def course_detail(request, course_id):
+
+    overall_grade = None
+    earned_points = 0
+    possible_points = 0
+
     if request.user.role == 'teacher':
         courses = Course.objects.filter(
             teacher = request.user
@@ -95,6 +101,15 @@ def course_detail(request, course_id):
             Q(due_at__gte = now) | Q(due_at__isnull = True)
         ).order_by('due_at', 'title')
 
+        grade_data = calculate_course_grade(
+            course,
+            request.user
+        )
+
+        overall_grade = grade_data['overall_grade']
+        earned_points = grade_data['earned_points']
+        possible_points = grade_data['possible_points']
+
     return render(
         request,
         'courses/course_detail.html',
@@ -103,6 +118,9 @@ def course_detail(request, course_id):
             'pending_assignments': pending_assignments,
             'overdue_assignments': overdue_assignments,
             'awaiting_grading': awaiting_grading,
+            'overall_grade': overall_grade,
+            'earned_points': earned_points,
+            'possible_points': possible_points,
         }
     )
 
