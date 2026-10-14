@@ -2,6 +2,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 
+from assessments.models import Assignment, Submission
 from .models import Course, Enrollment 
 
 User = get_user_model()
@@ -236,3 +237,28 @@ class CourseListTests(TestCase):
         self.assertContains(response, 'Grades')
         self.assertContains(response, 'Quizzes')
         self.assertContains(response, 'Question Bank')
+
+    """ Verifies that unsubmitted assignments populate on student dashboard """
+    def test_student_sees_unsubmitted_assignments(self):
+        assignment = Assignment.objects.create(
+            course = self.course,
+            title = 'Algebra Assignment',
+            description = 'Complete Assignment',
+            status = Assignment.Status.PUBLISHED
+        )
+
+        self.client.force_login(self.student)
+
+        response = self.client.get(
+            reverse('course_detail', args = [self.course.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Pending Assignments')
+        self.assertContains(response, 'Algebra Assignment')
+        self.assertContains(response, 'Not Submitted')
+
+        self.assertIn(
+            assignment,
+            response.context['pending_assignments']
+        )

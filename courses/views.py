@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import HttpResponseForbidden
 
+from assessments.models import Assignment
 from .forms import CourseForm
 from .models import Course
 
@@ -62,10 +63,23 @@ def course_detail(request, course_id):
         pk = course_id
     )
 
+    pending_assignments = Assignment.objects.none()
+
+    if request.user.role == 'student':
+        pending_assignments = Assignment.objects.filter(
+            course = course,
+            status = Assignment.Status.PUBLISHED
+        ).exclude(
+            submissions__student = request.user
+        ).order_by('due_at', 'title')
+
     return render(
         request,
         'courses/course_detail.html',
-        {'course': course}
+        {
+            'course': course,
+            'pending_assignments': pending_assignments,
+        }
     )
 
 @login_required(login_url='login')
