@@ -21,6 +21,16 @@ def course_list(request):
         courses = courses.filter(
             Q(name__icontains = search_query) | Q(section__icontains = search_query)
         )
+    
+    status_filter = request.GET.get('status', 'all')
+
+    if status_filter not in ('all', 'active', 'inactive'):
+        section__icontains = 'all'
+
+    if status_filter == 'active':
+        courses = courses.filter(is_active = True)
+    elif status_filter == 'inactive':
+        courses = courses.filter(is_active = False)
 
     active_courses = courses.filter(is_active = True)
     inactive_courses = courses.filter(is_active = False)
@@ -30,5 +40,6 @@ def course_list(request):
             'active_courses': active_courses,
             'inactive_courses': inactive_courses,
             'search_query': search_query,
+            'status_filter': status_filter,
             }
     )
