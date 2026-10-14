@@ -1,7 +1,9 @@
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
+from django.http import HttpResponseForbidden
 
+from .forms import CourseForm
 from .models import Course
 
 @login_required(login_url='login')
@@ -64,4 +66,32 @@ def course_detail(request, course_id):
         request,
         'courses/course_detail.html',
         {'course': course}
+    )
+
+@login_required(login_url='login')
+def course_create(request):
+    if request.user.role != 'teacher':
+        return HttpResponseForbidden(
+            'Only teachers are allowed to create courses.'
+        )
+
+    if request.method == 'POST':
+        form = CourseForm(request.POST)
+
+        if form.is_valid():
+            course = form.save(commit = False)
+            course.teacher = request.user
+            course.save()
+
+            return redirect(
+                'course_detail',
+                course_id = course.id
+            )
+    else:
+        form = CourseForm()
+
+    return render(
+        request,
+        'courses/course_form.html',
+        {'form': form}
     )
