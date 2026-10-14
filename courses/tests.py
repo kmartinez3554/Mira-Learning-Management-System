@@ -170,3 +170,17 @@ class CourseListTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Test Course 2')
         self.assertNotContains(response, 'Algebra')
+
+    """ Verifies the course card leads to the correct course detail page """
+    def test_course_list_links_to_course_detail(self):
+        self.client.force_login(self.teacher)
+
+        response = self.client.get(reverse('course_list'))
+
+        course_url = reverse(
+            'course_detail',
+            args = [self.course.id]
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'href = "{course_url}"')
