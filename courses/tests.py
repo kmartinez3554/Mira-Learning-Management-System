@@ -88,3 +88,32 @@ class CourseListTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Currently not enrolled in any courses.')
+
+    """ Verifies that the correct courses are in the correct categories """
+    def test_active_courses_appear_above_inactive_courses(self):
+        inactive_course = Course.objects.create(
+            name = 'Test Course',
+            section = '101',
+            teacher = self.teacher,
+            is_active = False
+        )
+
+        self.client.force_login(self.teacher)
+
+        response = self.client.get(reverse('course_list'))
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertQuerySetEqual(
+            response.context['active_courses'],
+            [self.course]
+        )
+
+        self.assertQuerySetEqual(
+            response.context['inactive_courses'],
+            [inactive_course]
+        )
+
+        content = response.content.decode()
+
+        self.assertLess(content.index('Active Courses'), content.index('Inactive Courses'))

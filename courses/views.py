@@ -7,15 +7,16 @@ from .models import Course
 def course_list(request):
     if request.user.role == 'teacher':
         courses = Course.objects.filter(
-            teacher = request.user,
-            is_active = True
+            teacher = request.user
         )
     else:
         courses = Course.objects.filter(
-            enrollments__student = request.user,
-            is_active = True
+            enrollments__student = request.user
         )
 
+    active_courses = courses.filter(is_active = True)
+    inactive_courses = courses.filter(is_active = False)
+
     return render(
-        request, 'courses/course_list.html', {'courses': courses}
+        request, 'courses/course_list.html', {'active_courses': active_courses, 'inactive_courses': inactive_courses,}
     )
