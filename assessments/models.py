@@ -50,6 +50,16 @@ class Submission(models.Model):
         auto_now_add = True
     )
 
+    score = models.PositiveIntegerField(
+        null = True,
+        blank = True
+    )
+
+    graded_at = models.DateTimeField(
+        null = True,
+        blank = True
+    )
+
     class Meta:
         ordering = ('-submitted_at',)
         constraints = [
