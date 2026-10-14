@@ -9,7 +9,7 @@ from.models import QuestionTemplate
 def question_bank(request, course_id):
     #teacher access only to Question Bank
     if request.user.role != 'teacher':
-        return Http404("Access denied.")
+        raise Http404("Access denied.")
 
     #verify course and teacher
     course = get_object_or_404(Course, id=course_id, teacher=request.user)
