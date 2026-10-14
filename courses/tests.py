@@ -184,3 +184,24 @@ class CourseListTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, f'href = "{course_url}"')
+
+    """ Verifies that a teacher can access the course creation """
+    def test_teacher_can_create_course(self):
+        self.client.force_login(self.teacher)
+
+        response = self.client.post(
+            reverse('course_create'),
+            {
+                'name': 'Test Course 2',
+                'section': '101'
+            }
+        )
+
+        course = Course.objects.get(
+            name = 'Test Course 2'
+        )
+
+        self.assertEqual(course.section, '101')
+        self.assertEqual(course.teacher, self.teacher)
+        self.assertTrue(course.is_active)
+        self.assertRedirects(response, reverse('course_detail', args = [course.id]), fetch_redirect_response = False)
