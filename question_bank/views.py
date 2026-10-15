@@ -52,6 +52,7 @@ def question_bank(request, course_id):
         "templates": templates,
         "topic": topic,
         "difficulty": difficulty,
+        "difficulty_choices": QuestionTemplate.Difficulty.choices,
         "subject": subject,
         "unit": unit,
         "sort": sort,
