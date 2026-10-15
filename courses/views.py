@@ -1,3 +1,161 @@
-from django.shortcuts import render
+from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib.auth.decorators import login_required
+from django.db.models import Q
+from django.http import HttpResponseForbidden
+from django.utils import timezone
 
-# Create your views here.
+from assessments.models import Assignment, Submission
+from assessments.services import calculate_course_grade, calculate_class_average
+from .forms import CourseForm
+from .models import Course
+
+@login_required(login_url='login')
+def course_list(request):
+    if request.user.role == 'teacher':
+        courses = Course.objects.filter(
+            teacher = request.user
+        )
+    else:
+        courses = Course.objects.filter(
+            enrollments__student = request.user
+        )
+    
+    search_query = request.GET.get('search', '').strip()
+
+    if search_query:
+        courses = courses.filter(
+            Q(name__icontains = search_query) | Q(section__icontains = search_query)
+        )
+    
+    status_filter = request.GET.get('status', 'all')
+
+    if status_filter not in ('all', 'active', 'inactive'):
+        section__icontains = 'all'
+
+    if status_filter == 'active':
+        courses = courses.filter(is_active = True)
+    elif status_filter == 'inactive':
+        courses = courses.filter(is_active = False)
+
+    active_courses = courses.filter(is_active = True)
+    inactive_courses = courses.filter(is_active = False)
+
+    return render(
+        request, 'courses/course_list.html', {
+            'active_courses': active_courses,
+            'inactive_courses': inactive_courses,
+            'search_query': search_query,
+            'status_filter': status_filter,
+            }
+    )
+
+@login_required(login_url='login')
+def course_detail(request, course_id):
+
+    overall_grade = None
+    earned_points = 0
+    possible_points = 0
+    class_average = None
+    graded_student_count = 0
+
+    if request.user.role == 'teacher':
+        courses = Course.objects.filter(
+            teacher = request.user
+        )
+    else:
+        courses = Course.objects.filter(
+            enrollments__student = request.user 
+        )
+
+    course = get_object_or_404(
+        courses,
+        pk = course_id
+    )
+
+    awaiting_grading = Submission.objects.none()
+    pending_assignments = Assignment.objects.none()
+    overdue_assignments = Assignment.objects.none()
+
+    if request.user.role == 'teacher':
+        awaiting_grading = Submission.objects.filter(
+            assignment__course = course,
+            score__isnull = True
+        ).select_related(
+            'assignment',
+            'student'
+        ).order_by('submitted_at')
+
+        average_data = calculate_class_average(course)
+        class_average = average_data['class_average']
+        graded_student_count = average_data['graded_student_count']
+
+    if request.user.role == 'student':
+        now = timezone.now()
+
+        unsubmitted_assignments = Assignment.objects.filter(
+            course = course,
+            status = Assignment.Status.PUBLISHED
+        ).exclude(
+            submissions__student = request.user
+        )
+
+        overdue_assignments = unsubmitted_assignments.filter(
+            due_at__lt = now
+        ).order_by('due_at', 'title')
+
+        pending_assignments = unsubmitted_assignments.filter(
+            Q(due_at__gte = now) | Q(due_at__isnull = True)
+        ).order_by('due_at', 'title')
+
+        grade_data = calculate_course_grade(
+            course,
+            request.user
+        )
+
+        overall_grade = grade_data['overall_grade']
+        earned_points = grade_data['earned_points']
+        possible_points = grade_data['possible_points']
+
+    return render(
+        request,
+        'courses/course_detail.html',
+        {
+            'course': course,
+            'pending_assignments': pending_assignments,
+            'overdue_assignments': overdue_assignments,
+            'awaiting_grading': awaiting_grading,
+            'overall_grade': overall_grade,
+            'earned_points': earned_points,
+            'possible_points': possible_points,
+            'class_average': class_average,
+            'graded_student_count': graded_student_count,
+        }
+    )
+
+@login_required(login_url='login')
+def course_create(request):
+    if request.user.role != 'teacher':
+        return HttpResponseForbidden(
+            'Only teachers are allowed to create courses.'
+        )
+
+    if request.method == 'POST':
+        form = CourseForm(request.POST)
+
+        if form.is_valid():
+            course = form.save(commit = False)
+            course.teacher = request.user
+            course.save()
+
+            return redirect(
+                'course_detail',
+                course_id = course.id
+            )
+    else:
+        form = CourseForm()
+
+    return render(
+        request,
+        'courses/course_form.html',
+        {'form': form}
+    )

@@ -1,5 +1,5 @@
 from django.shortcuts import render
 
 
-def home(request):
-    return render(request, 'public/home.html')
+def landing(request):
+    return render(request, 'public/landing.html')

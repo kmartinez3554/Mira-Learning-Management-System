@@ -1,5 +1,6 @@
 from django.shortcuts import redirect, render
-from django.contrib.auth import authenticate, login as auth_login
+from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
+from django.views.decorators.http import require_POST
 
 # Create your views here.
 def login(request):
@@ -21,3 +22,9 @@ def login(request):
              {"error": "Invalid email or password", "email": email},)
         
     return render(request, "login.html")
+
+
+@require_POST
+def logout(request):
+    auth_logout(request)
+    return redirect('landing')
