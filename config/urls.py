@@ -16,10 +16,12 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
+from courses import views as course_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('public.urls')),
     path('', include('accounts.urls')),
     path('courses/', include('courses.urls')),
+    path('<int:course_id>/', course_views.course_detail, name='course_detail'),
 ]
