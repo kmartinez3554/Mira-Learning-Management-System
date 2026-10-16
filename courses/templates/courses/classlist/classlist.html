@@ -1,0 +1,61 @@
+{% extends "courses/course_base.html"%}
+
+{% block title %}Class List | {{ course.name }} | Mira{% endblock %}
+
+{% block content %}
+    <h1 class="h3">Class List</h1>
+    <p class="h4 mb-3">{{ course.name}} </p>
+    
+{# Start Teacher card #}
+    <section class="card mb-5">
+        <div class="card-body">
+            <span class="badge text-bg-primary mb-2">Teacher</span>
+
+            <div class="d-flex justify-content-between">
+                <h2 class="h5">
+                {{ course.teacher.get_full_name | default:"Teacher" }}
+                </h2>
+
+                <a href="mailto:{{ course.teacher.email }}">
+                    {{ course.teacher.email }}
+                </a>
+            </div>    
+        </div>
+    </section>
+{# End Teacher card #}
+
+{# Start Students card #}
+    <section class="card">
+        <div class="card-header">
+            <h2 class="h5">Students</h2>
+        </div>
+
+        
+        <ul class="list-group list-group-flush">
+            {# Iterate over the student roster #}
+            {% for enrollment in enrolled_students %}
+            <li class="list-group-item">
+                    <div class="d-flex justify-content-between">
+                        <span class="fw-semibold">
+                            {{ enrollment.student.get_full_name | default:"Name not provided" }}
+                        </span>
+                    
+
+                    {# Do not let students see emails #}
+                    {% if is_course_teacher %}
+                        <a class="small"
+                           href="mailto:{{ enrollment.student.email }}">
+                            {{ enrollment.student.email }}
+                        </a>
+                    {% endif %}
+                    </div>
+                    
+                </li>
+            {% endfor %}
+        </ul>
+        
+    </section>
+
+{# End Students card #}
+{% endblock %}
+
