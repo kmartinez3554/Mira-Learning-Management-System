@@ -4,6 +4,7 @@ from django.db import models
 
 class Course(models.Model):
     name = models.CharField(max_length=120)
+    course_code = models.CharField(blank=True, default='')
     section = models.CharField(max_length=50, blank=True)
     description = models.TextField(blank=True)
     start_date = models.DateField(null=True, blank=True)

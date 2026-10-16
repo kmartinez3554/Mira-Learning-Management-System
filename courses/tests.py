@@ -197,7 +197,11 @@ class CourseListTests(TestCase):
             reverse('course_create'),
             {
                 'name': 'Test Course 2',
-                'section': '101'
+                'section': '101',
+                'description': 'Course creation regression',
+                'start_date': '2026-10-16',
+                'end_date': '2026-10-31',
+                'semester': 'fall',
             }
         )
 
@@ -206,6 +210,11 @@ class CourseListTests(TestCase):
         )
 
         self.assertEqual(course.section, '101')
+        self.assertEqual(course.course_code, '')
+        self.assertEqual(course.description, 'Course creation regression')
+        self.assertEqual(course.start_date.isoformat(), '2026-10-16')
+        self.assertEqual(course.end_date.isoformat(), '2026-10-31')
+        self.assertEqual(course.semester, 'fall')
         self.assertEqual(course.teacher, self.teacher)
         self.assertTrue(course.is_active)
         self.assertRedirects(response, reverse('course_detail', args = [course.id]), fetch_redirect_response = False)
