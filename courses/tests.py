@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from datetime import timedelta
+from decimal import Decimal
 
 from assessments.models import Assignment, Submission
 from .models import Course, Enrollment 
@@ -328,7 +329,7 @@ class CourseListTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context['overall_grade'], 86.67)
+        self.assertEqual(response.context['overall_grade'], Decimal('86.67'))
         self.assertEqual(response.context['earned_points'], 130)
         self.assertEqual(response.context['possible_points'], 150)
 
@@ -371,6 +372,6 @@ class CourseListTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context['class_average'], 80.0)
+        self.assertEqual(response.context['class_average'], Decimal('80.00'))
         self.assertEqual(response.context['graded_student_count'], 2)
-        self.assertContains(response, '80.0%')
+        self.assertContains(response, '80.00%')

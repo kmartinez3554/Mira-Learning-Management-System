@@ -73,4 +73,58 @@ class QuizQuestion(models.Model):
     )
     points_possible = models.PositiveIntegerField(default=10)
     position = models.PositiveIntegerField(default=1)
+
+class QuizAttempt(models.Model):
+    class Status(models.TextChoices):
+        IN_PROGRESS = "in_progress", "In progress"
+        SUBMITTED = "submitted", "Submitted"
+
+    class GradingStatus(models.TextChoices):
+        PENDING = "pending", "Pending"
+        FINALIZED = "finalized", "Finalized"
+        ERROR = "error", "Grading failed"
+
+    quiz = models.ForeignKey(
+        "quizzes.Quiz",
+        on_delete=models.PROTECT,
+        related_name="attempts",
+    )
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="quiz_attempts",
+    )
+
+    attempt_number = models.PositiveIntegerField()
+
+    status = models.CharField(
+        max_length=12,
+        choices=Status.choices,
+        default=Status.IN_PROGRESS,
+    )
+    grading_status = models.CharField(
+        max_length=12,
+        choices=GradingStatus.choices,
+        default=GradingStatus.PENDING,
+    )
+
+    started_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    graded_at = models.DateTimeField(null=True, blank=True)
+
+    score = models.DecimalField(
+        max_digits=7, decimal_places=2, null=True, blank=True,
+    )
+    points_possible = models.DecimalField(
+        max_digits=7, decimal_places=2,
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["quiz", "student", "attempt_number"],
+                name="unique_student_quiz_attempt_number",
+            ),
+        ]
     
