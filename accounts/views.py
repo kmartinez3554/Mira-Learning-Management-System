@@ -11,7 +11,7 @@ def login(request):
         email = request.POST.get("email", "").strip()
         password = request.POST.get("password", "")
     
-        user = authenticate(request, username=email, password=password)
+        user = authenticate(request, username=email.casefold(), password=password)
 
         if user is not None:
             auth_login(request,user)
