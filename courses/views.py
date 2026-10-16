@@ -1,7 +1,7 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
-from django.http import HttpResponseForbidden
+
 from django.utils import timezone
 
 from assessments.models import Assignment, Submission
@@ -133,11 +133,9 @@ def course_detail(request, course_id):
     )
 
 @login_required(login_url='login')
-def course_create(request):
+def course_create(request):    
     if request.user.role != 'teacher':
-        return HttpResponseForbidden(
-            'Only teachers are allowed to create courses.'
-        )
+        return redirect('course_list')
 
     if request.method == 'POST':
         form = CourseForm(request.POST)
