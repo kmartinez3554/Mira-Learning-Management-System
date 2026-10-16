@@ -44,7 +44,7 @@ class UniqueAccountTests(TestCase):
             reverse("login"),
             {"email": "Student9@Example.com", "password": "Student9"},
         )
-        self.assertRedirects(response, "/courses", fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("course_list"), fetch_redirect_response=False)
         self.assertEqual(int(self.client.session["_auth_user_id"]), self.user.pk)
 
     

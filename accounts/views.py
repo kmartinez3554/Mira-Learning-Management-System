@@ -5,7 +5,7 @@ from django.views.decorators.http import require_POST
 # Create your views here.
 def login(request):
     if request.user.is_authenticated:
-        return redirect("/courses")
+        return redirect("course_list")
 
     if request.method == 'POST':
         email = request.POST.get("email", "").strip()
@@ -15,7 +15,7 @@ def login(request):
 
         if user is not None:
             auth_login(request,user)
-            return redirect("/courses")
+            return redirect("course_list")
         
         return render(
              request,"login.html",
