@@ -5,9 +5,9 @@ from .models import Course, Enrollment
 
 @admin.register(Course)
 class CourseAdmin(admin.ModelAdmin):
-    list_display = ('name', 'section', 'teacher', 'is_active')
+    list_display = ('course_code', 'name', 'section', 'teacher', 'is_active')
     list_filter = ('is_active',)
-    search_fields = ('name', 'section', 'teacher__email')
+    search_fields = ('course_code', 'name', 'section', 'teacher__email')
 
 
 @admin.register(Enrollment)

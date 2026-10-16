@@ -4,6 +4,10 @@ from django.db import models
 
 class Course(models.Model):
     name = models.CharField(max_length=120)
+    course_code = models.CharField(
+        blank=True,
+        default=""
+    )
     section = models.CharField(max_length=50, blank=True)
     teacher = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -14,7 +18,7 @@ class Course(models.Model):
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-
+ 
     class Meta:
         ordering = ('name', 'section')
 
