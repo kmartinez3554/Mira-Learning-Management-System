@@ -113,3 +113,71 @@ class BasicInfoTests(TestCase):
     def test_str_falls_back_to_email(self):
         user = User.objects.create_user(email="ada@example.com", password="Student1")
         self.assertEqual(str(user), "ada@example.com")
+
+
+
+class AccountUpdateTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="student9@example.com",
+            password="Student9",
+            first_name="Old",
+            last_name="Name",
+        )
+        self.other = User.objects.create_user(email="taken@example.com", password="Taken123")
+        self.url = reverse("account")
+
+    def post(self, **overrides):
+        data = {"first_name": "Ada", "last_name": "Lovelace", "email": "student9@example.com"}
+        data.update(overrides)
+        return self.client.post(self.url, data)
+
+    def test_anonymous_redirected_to_login(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("login", response.url)
+
+    def test_form_prefilled_with_current_info(self):
+        self.client.force_login(self.user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="Old"')
+        self.assertContains(response, 'value="student9@example.com"')
+
+    def test_update_names(self):
+        self.client.force_login(self.user)
+        response = self.post()
+        self.assertRedirects(response, f"{self.url}?saved=1")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.get_full_name(), "Ada Lovelace")
+
+    def test_update_email_is_normalized(self):
+        self.client.force_login(self.user)
+        self.post(email="  New.Address@Example.COM ")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "new.address@example.com")
+
+    def test_keeping_own_email_is_allowed(self):
+        self.client.force_login(self.user)
+        response = self.post(email="STUDENT9@example.com")
+        self.assertEqual(response.status_code, 302)
+
+    def test_email_taken_by_another_user_rejected(self):
+        self.client.force_login(self.user)
+        response = self.post(email="Taken@Example.com")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "An account with this email already exists.")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "student9@example.com")
+
+    def test_blank_email_rejected(self):
+        self.client.force_login(self.user)
+        response = self.post(email="")
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "student9@example.com")
+
+    def test_success_message_shown(self):
+        self.client.force_login(self.user)
+        response = self.client.get(f"{self.url}?saved=1")
+        self.assertContains(response, "Your account information was updated.")

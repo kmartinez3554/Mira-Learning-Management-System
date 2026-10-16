@@ -1,6 +1,10 @@
 from django.shortcuts import redirect, render
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
+from django.contrib.auth.decorators import login_required
+from django.urls import reverse
 from django.views.decorators.http import require_POST
+
+from .forms import AccountForm
 
 # Create your views here.
 def login(request):
@@ -28,3 +32,19 @@ def login(request):
 def logout(request):
     auth_logout(request)
     return redirect('landing')
+
+
+@login_required
+def account(request):
+    if request.method == "POST":
+        form = AccountForm(request.POST, instance=request.user)
+        if form.is_valid():
+            form.save()
+            return redirect(f"{reverse('account')}?saved=1")
+    else:
+        form = AccountForm(instance=request.user)
+    return render(
+        request,
+        "accounts/account.html",
+        {"form": form, "saved": request.GET.get("saved") == "1"},
+    )
