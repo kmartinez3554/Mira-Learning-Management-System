@@ -32,14 +32,14 @@ SECTIONS = (
     { # ALG 150-101 - Algebra I
                 "key": "algebra-i-101",
                 "course_code": "ALG 150",
-                "name": "Pre-Algebra",
+                "name": "Algebra I",
                 "section": "101",
                 "teacher_key": TEACHER_KEYS[1]
     },
     { # ALG 200-101 - Algebra II
                     "key": "algebra-ii-101",
-                    "course_code": "ALG 150",
-                    "name": "Pre-Algebra",
+                    "course_code": "ALG 200",
+                    "name": "Algebra II",
                     "section": "101",
                     "teacher_key": TEACHER_KEYS[1]
     },
