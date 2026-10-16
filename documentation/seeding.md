@@ -1,4 +1,7 @@
 # Current demonstration data
+
+The `seed` command lives in `infrastructure/management/commands/seed.py`. Django discovers it through the installed infrastructure app; the command name and startup behavior are unchanged.
+
 Each container start creates missing sample records without resetting existing passwords, names, or assignments:
 
 - Teachers: `teacher1@example.com` through `teacher3@example.com`.

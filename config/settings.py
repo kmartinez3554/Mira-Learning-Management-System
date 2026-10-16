@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'assessments',
     'question_bank',
     'quizzes',
+    'infrastructure.apps.InfrastructureConfig',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'

@@ -31,7 +31,7 @@ Open [Mira](http://localhost:8000). Startup applies migrations and runs the exis
 - `accounts/`, `courses/`, `assessments/`, `question_bank/`, `quizzes/`, and `public/`: Django apps, including their templates, tests, and migrations.
 - `config/`: Django settings and project routing.
 - `templates/`: shared page layouts.
-- `infrastructure/docker/`: Docker image definition and startup script.
+- `infrastructure/`: Django app for seeding, with Docker image and startup files in `docker/`.
 - `documentation/`: development and demonstration-data guides.
 - `.github/workflows/`: continuous integration.
 
