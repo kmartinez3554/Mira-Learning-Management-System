@@ -5,6 +5,21 @@ from django.db import models
 class Course(models.Model):
     name = models.CharField(max_length=120)
     section = models.CharField(max_length=50, blank=True)
+    description = models.TextField(blank=True)
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+
+    class Semester(models.TextChoices):
+        FALL = 'fall', 'Fall'
+        WINTER = 'winter', 'Winter'
+        SPRING = 'spring', 'Spring'
+        SUMMER = 'summer', 'Summer'
+
+    semester = models.CharField(
+        max_length=10,
+        choices=Semester.choices,
+        default=Semester.FALL,
+    )
     teacher = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
