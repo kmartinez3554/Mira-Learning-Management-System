@@ -45,6 +45,8 @@ class CourseForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['name'].required = True
         self.fields['section'].required = True
+        self.fields['semester'].required = False
+        self.fields['semester'].initial = Course.Semester.FALL
 
     def clean(self):
         cleaned_data = super().clean()
@@ -58,7 +60,7 @@ class CourseForm(forms.ModelForm):
                 'end_date',
                 'End date cannot be before the start date.'
             )
-            
+
         if name and section:
             duplicate = Course.objects.filter(
                 name__iexact=name,
