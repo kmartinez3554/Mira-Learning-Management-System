@@ -18,10 +18,10 @@ def login(request):
             return redirect("course_list")
         
         return render(
-             request,"login.html",
+             request,"accounts/login.html",
              {"error": "Invalid email or password", "email": email},)
         
-    return render(request, "login.html")
+    return render(request, "accounts/login.html")
 
 
 @require_POST

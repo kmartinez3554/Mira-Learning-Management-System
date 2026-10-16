@@ -13,4 +13,4 @@ COPY . .
 
 EXPOSE 8000
 
-CMD ["python", "scripts/start.py"]
+CMD ["python", "infrastructure/docker/start.py"]
