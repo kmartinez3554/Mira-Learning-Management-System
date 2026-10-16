@@ -9,7 +9,7 @@ from assessments.services import calculate_course_grade, calculate_class_average
 from .forms import CourseForm
 from .models import Course
 
-@login_required(login_url='login')
+@login_required
 def course_list(request):
     if request.user.role == 'teacher':
         courses = Course.objects.filter(
@@ -49,7 +49,7 @@ def course_list(request):
             }
     )
 
-@login_required(login_url='login')
+@login_required
 def course_detail(request, course_id):
 
     overall_grade = None
@@ -132,7 +132,7 @@ def course_detail(request, course_id):
         }
     )
 
-@login_required(login_url='login')
+@login_required
 def course_create(request):    
     if request.user.role != 'teacher':
         return redirect('course_list')
