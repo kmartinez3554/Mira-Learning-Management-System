@@ -251,3 +251,49 @@ class ProfilePictureTests(TestCase):
         self.post(profile_picture=make_image())
         response = self.client.get(self.url)
         self.assertContains(response, 'alt="Profile picture"')
+
+
+class AccountDisplayTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="student9@example.com",
+            password="Student9",
+            first_name="Ada",
+            last_name="Lovelace",
+        )
+        User.objects.create_user(email="taken@example.com", password="Taken123")
+        self.url = reverse("account")
+
+    def test_details_show_name_and_email(self):
+        self.client.force_login(self.user)
+        response = self.client.get(self.url)
+        self.assertContains(response, "Account details")
+        self.assertContains(response, '<dd id="account-name">Ada Lovelace</dd>', html=True)
+        self.assertContains(response, '<dd id="account-email" class="mb-0">student9@example.com</dd>', html=True)
+
+    def test_missing_name_shows_not_set(self):
+        user = User.objects.create_user(email="noname@example.com", password="Noname123")
+        self.client.force_login(user)
+        response = self.client.get(self.url)
+        self.assertContains(response, '<dd id="account-name">Not set</dd>', html=True)
+
+    def test_details_update_after_save(self):
+        self.client.force_login(self.user)
+        self.client.post(self.url, {"first_name": "Grace", "last_name": "Hopper", "email": "student9@example.com"})
+        response = self.client.get(self.url)
+        self.assertContains(response, '<dd id="account-name">Grace Hopper</dd>', html=True)
+
+    def test_failed_update_keeps_saved_details(self):
+        self.client.force_login(self.user)
+        response = self.client.post(self.url, {"first_name": "Ada", "last_name": "Lovelace", "email": "taken@example.com"})
+        self.assertContains(response, "An account with this email already exists.")
+        self.assertContains(response, '<dd id="account-email" class="mb-0">student9@example.com</dd>', html=True)
+
+    def test_nav_shows_my_account_when_logged_in(self):
+        self.client.force_login(self.user)
+        response = self.client.get(self.url)
+        self.assertContains(response, f'<a class="nav-link" href="{self.url}">My Account</a>', html=True)
+
+    def test_nav_hides_my_account_when_logged_out(self):
+        response = self.client.get(reverse("landing"))
+        self.assertNotContains(response, "My Account")

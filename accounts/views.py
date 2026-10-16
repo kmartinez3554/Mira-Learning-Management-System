@@ -1,5 +1,5 @@
 from django.shortcuts import redirect, render
-from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
+from django.contrib.auth import authenticate, get_user_model, login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -37,7 +37,8 @@ def logout(request):
 @login_required
 def account(request):
     if request.method == "POST":
-        form = AccountForm(request.POST, request.FILES, instance=request.user)
+        editable = get_user_model().objects.get(pk=request.user.pk)
+        form = AccountForm(request.POST, request.FILES, instance=editable)
         if form.is_valid():
             form.save()
             return redirect(f"{reverse('account')}?saved=1")
