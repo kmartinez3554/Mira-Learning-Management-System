@@ -3,11 +3,20 @@
 {% block course_navigation %}
 <ul class="nav nav-tabs">
   <li class="nav-item">
-    <a class="nav-link active" aria-current="page" href="#">Dashboard</a>
+    <a 
+    class="nav-link {% if request.resolver_match.url_name == 'course_detail' %} active {%endif%}" 
+    {% if request.resolver_match.url_name == 'course_detail' %} aria-current="page" {%endif%} 
+    href="{% url 'course_detail' course.id %}"
+    >Dashboard</a>
   </li>
+  
   <li class="nav-item">
-    <a class="nav-link" href="#">Classlist</a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'classlist' %} active {%endif%}" 
+    {% if request.resolver_match.url_name == 'classlist' %} aria-current="page" {%endif%}
+    href="{% url 'classlist' course.id %}">
+        Classlist</a>
   </li>
+
   <li class="nav-item">
     <a class="nav-link" href="#">Assignments</a>
   </li>

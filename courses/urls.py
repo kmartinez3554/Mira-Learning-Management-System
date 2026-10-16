@@ -9,4 +9,9 @@ urlpatterns = [
         views.course_detail,
         name='course_detail',
     ),
+    path(
+        '<int:course_id>/classlist/',
+        views.classlist,
+        name="classlist"
+    )
 ]
