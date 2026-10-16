@@ -76,6 +76,11 @@ class Submission(models.Model):
         blank = True
     )
 
+    grading_status = models.CharField(
+        choices=GradingStatus.choices,
+        default=GradingStatus.PENDING
+    )
+    
     class Meta:
         ordering = ('-submitted_at',)
         constraints = [
