@@ -29,6 +29,57 @@
         </div>
     </div>
 
+<!-- Start of Notifications section -->
+    <section class="card shadow-sm" aria-labelledby="notifications-title">
+        
+        <!-- Header -->
+        <div class="card-header bg-body d-flex justify-content-between align-items-center py-3">
+        <h2 id="notifications-title" class="h5 mb-0">
+                Notifications
+            </h2>
+
+            <span class="badge text-bg-primary rounded-pill">
+                3 unread
+            </span> 
+        </div>
+        <!-- Header -->
+
+        <div class="list-group">
+            <a href="#" class="list-group-item list-group-item-action" aria-current="true">
+                <div class="d-flex w-100 justify-content-between">
+                <h5 class="mb-1">Reminder: Due Date</h5>
+                <small>3 days ago</small>
+                </div>
+                <p class="mb-1">An assignment's due date is approaching.</p>
+                <small>Upcoming due date: 10/15 @ 11:59PM</small>
+            </a>
+            <a href="#" class="list-group-item list-group-item-action">
+                <div class="d-flex w-100 justify-content-between">
+                <h5 class="mb-1">Alert: Student At Risk</h5>
+                <small class="text-body-secondary">1 day ago</small>
+                </div>
+                <p class="mb-1">Student Jane Doe's grade has fallen below 50%. At risk of failing!</p>
+                <small class="text-body-secondary">Computed Grade: 43%</small>
+            </a>
+            <a href="#" class="list-group-item list-group-item-action">
+                <div class="d-flex w-100 justify-content-between">
+                <h5 class="mb-1">Message: From Jane Doe</h5>
+                <small class="text-body-secondary">0 days ago</small>
+                </div>
+                <p class="mb-1">Subject: Grade Inquiry - CSC 300 - Help!</p>
+                <small class="text-body-secondary">Message viewable in Notifications</small>
+            </a>
+        </div>
+
+        <!-- Footer -->
+        <div class="card-footer bg-body text-body-secondary small">
+        Showing 3 recent notifications
+        </div>
+        <!-- Footer -->
+
+    </section>
+<!-- End of Notifications section -->
+
     {% if user.role == 'student' %}
         <h2 class = "h4 mt-5 mb-3">Course Navigation</h2>
 
