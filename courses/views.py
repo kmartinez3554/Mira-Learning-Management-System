@@ -162,3 +162,34 @@ def course_create(request):
         'courses/course_form.html',
         {'form': form}
     )
+
+@login_required
+def classlist(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    is_course_teacher = (request.user.role == "teacher" and course.teacher_id == request.user.id)
+    is_enrolled_student = (request.user.role == "student" 
+                           and course.enrollments.filter(student=request.user).exists())
+
+    if not (is_course_teacher or is_enrolled_student):
+        return redirect("course_list")
+
+    enrolled_students = (
+        course.enrollments
+        .select_related("student")
+        .order_by(
+            "student__last_name",
+            "student__first_name",
+            "student__id",
+        )
+    )
+
+    return render(
+        request,
+        "courses/classlist/classlist.html",
+        {"course": course,
+         "enrolled_students": enrolled_students,
+         "is_course_teacher": is_course_teacher,
+         "teacher": course.teacher
+        }
+    )

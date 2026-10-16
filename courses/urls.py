@@ -10,4 +10,9 @@ urlpatterns = [
         RedirectView.as_view(pattern_name='course_detail', permanent=False),
         name='course_detail_legacy',
     ),
+    path(
+        '<int:course_id>/classlist/',
+        views.classlist,
+        name="classlist"
+    )
 ]
