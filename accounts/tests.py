@@ -72,3 +72,44 @@ class UniqueEmailTests(TestCase):
         with self.assertRaises(ValidationError) as ctx:
             user.full_clean()
         self.assertIn("email", ctx.exception.message_dict)
+
+
+
+class BasicInfoTests(TestCase):
+    def test_stores_first_last_and_email(self):
+        user = User.objects.create_user(
+            email="ada@example.com",
+            password="Student1",
+            first_name="Ada",
+            last_name="Lovelace",
+        )
+        user.refresh_from_db()
+        self.assertEqual(user.first_name, "Ada")
+        self.assertEqual(user.last_name, "Lovelace")
+        self.assertEqual(user.email, "ada@example.com")
+
+    def test_names_can_be_updated(self):
+        user = User.objects.create_user(email="ada@example.com", password="Student1")
+        user.first_name = "Grace"
+        user.last_name = "Hopper"
+        user.save()
+        user.refresh_from_db()
+        self.assertEqual(user.get_full_name(), "Grace Hopper")
+
+    def test_names_optional(self):
+        user = User.objects.create_user(email="ada@example.com", password="Student1")
+        self.assertEqual(user.first_name, "")
+        self.assertEqual(user.last_name, "")
+
+    def test_str_uses_full_name(self):
+        user = User.objects.create_user(
+            email="ada@example.com",
+            password="Student1",
+            first_name="Ada",
+            last_name="Lovelace",
+        )
+        self.assertEqual(str(user), "Ada Lovelace")
+
+    def test_str_falls_back_to_email(self):
+        user = User.objects.create_user(email="ada@example.com", password="Student1")
+        self.assertEqual(str(user), "ada@example.com")
