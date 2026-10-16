@@ -297,3 +297,34 @@ class AccountDisplayTests(TestCase):
     def test_nav_hides_my_account_when_logged_out(self):
         response = self.client.get(reverse("landing"))
         self.assertNotContains(response, "My Account")
+
+
+class AccountRoleTests(TestCase):
+    def setUp(self):
+        self.url = reverse("account")
+
+    def test_student_sees_student_role(self):
+        user = User.objects.create_user(email="s@example.com", password="Student1", role=User.Role.STUDENT)
+        self.client.force_login(user)
+        response = self.client.get(self.url)
+        self.assertContains(response, "Role")
+        self.assertContains(response, '<span class="badge text-bg-primary">Student</span>', html=True)
+
+    def test_teacher_sees_teacher_role(self):
+        user = User.objects.create_user(email="t@example.com", password="Teacher1", role=User.Role.TEACHER)
+        self.client.force_login(user)
+        response = self.client.get(self.url)
+        self.assertContains(response, '<span class="badge text-bg-primary">Teacher</span>', html=True)
+
+    def test_role_cannot_be_changed_from_account_page(self):
+        user = User.objects.create_user(email="s@example.com", password="Student1", role=User.Role.STUDENT)
+        self.client.force_login(user)
+        self.client.post(self.url, {
+            "first_name": "Sam",
+            "last_name": "Student",
+            "email": "s@example.com",
+            "role": User.Role.TEACHER,
+        })
+        user.refresh_from_db()
+        self.assertEqual(user.role, User.Role.STUDENT)
+        self.assertEqual(user.first_name, "Sam")

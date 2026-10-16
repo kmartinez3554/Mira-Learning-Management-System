@@ -26,6 +26,8 @@
           <dd id="account-name">{{ user.get_full_name|default:"Not set" }}</dd>
           <dt>Email</dt>
           <dd id="account-email" class="mb-0">{{ user.email }}</dd>
+          <dt class="mt-2">Role</dt>
+          <dd id="account-role" class="mb-0"><span class="badge text-bg-primary">{{ user.get_role_display }}</span></dd>
         </dl>
       </div>
     </section>
