@@ -3,6 +3,8 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
+from django.core.exceptions import FieldDoesNotExist
+
 
 User = get_user_model()
 
@@ -44,3 +46,29 @@ class UniqueAccountTests(TestCase):
         )
         self.assertRedirects(response, "/courses", fetch_redirect_response=False)
         self.assertEqual(int(self.client.session["_auth_user_id"]), self.user.pk)
+
+    
+
+class UniqueEmailTests(TestCase):
+    def test_email_field_is_unique(self):
+        self.assertTrue(User._meta.get_field("email").unique)
+
+    def test_case_insensitive_email_constraint_exists(self):
+        names = [c.name for c in User._meta.constraints]
+        self.assertIn("accounts_unique_email", names)
+
+    def test_email_is_login_field_and_no_username(self):
+        self.assertEqual(User.USERNAME_FIELD, "email")
+        with self.assertRaises(FieldDoesNotExist):
+            User._meta.get_field("username")
+
+    def test_email_required(self):
+        with self.assertRaises(ValueError):
+            User.objects.create_user(email="", password="Student1")
+
+    def test_invalid_email_rejected(self):
+        user = User(email="not-an-email")
+        user.set_password("Student1")
+        with self.assertRaises(ValidationError) as ctx:
+            user.full_clean()
+        self.assertIn("email", ctx.exception.message_dict)
