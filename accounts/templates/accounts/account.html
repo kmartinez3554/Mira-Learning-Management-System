@@ -7,7 +7,11 @@
 
 {% if saved %}<p class="success">Your account information was updated.</p>{% endif %}
 
-<form method="post" novalidate>
+{% if user.profile_picture %}
+<img src="{{ user.profile_picture.url }}" alt="Profile picture" width="120" height="120" style="object-fit: cover; border-radius: 50%;" />
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
 
     <label for="{{ form.first_name.id_for_label }}">First name</label>
@@ -23,6 +27,11 @@
     <label for="{{ form.email.id_for_label }}">Email</label>
     {{ form.email }}
     {% for error in form.email.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    <br /><br />
+
+    <label for="{{ form.profile_picture.id_for_label }}">Profile picture (optional)</label>
+    {{ form.profile_picture }}
+    {% for error in form.profile_picture.errors %}<p class="error">{{ error }}</p>{% endfor %}
     <br /><br />
 
     <button type="submit">Save changes</button>

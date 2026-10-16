@@ -7,7 +7,7 @@ User = get_user_model()
 class AccountForm(forms.ModelForm):
     class Meta:
         model = User
-        fields = ["first_name", "last_name", "email"]
+        fields = ["first_name", "last_name", "email", "profile_picture"]
 
     def clean_email(self):
         email = User.objects.normalize_email(self.cleaned_data["email"])

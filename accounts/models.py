@@ -44,6 +44,8 @@ class User(AbstractUser):
         default=Role.STUDENT,
     )
 
+    profile_picture = models.ImageField(upload_to='profile_pictures/', blank=True)
+
     def __str__(self):
         return self.get_full_name() or self.email
 
