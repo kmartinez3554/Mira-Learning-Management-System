@@ -116,9 +116,14 @@ def course_detail(request, course_id):
         earned_points = grade_data['earned_points']
         possible_points = grade_data['possible_points']
 
+    if request.user.role == "teacher":
+        template_name = "courses/course_detail_teacher.html"
+    else:
+        template_name = "courses/course_detail_student.html"
+
     return render(
         request,
-        'courses/course_detail.html',
+        template_name,
         {
             'course': course,
             'pending_assignments': pending_assignments,

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block course_navigation %}
+<ul class="nav nav-tabs">
+  <li class="nav-item">
+    <a class="nav-link active" aria-current="page" href="#">Dashboard</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="#">Classlist</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="#">Assignments</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="#">Quizzes</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="#">Grades</a>
+  </li>
+
+  {% if user.role == 'teacher' %}
+  <li class="nav-item">
+    <a class="nav-link" href="{% url 'question_bank:list' course.id %}">Question Bank</a>
+  </li>
+  {% endif %}
+</ul>
+{% endblock %}
