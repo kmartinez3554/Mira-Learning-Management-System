@@ -1,22 +1,31 @@
 # Current demonstration data
+The `PASSWORD` for the seeded users is the same. It is `Demoing1` 
 
 The `seed` command lives in `infrastructure/management/commands/seed.py`. 
+
+Use the `administration` page to view all the seeded users, courses, and enrollments.
+
 
 ## Seed Records
 To prevent re-generation of users that have already been created from seeding, we maintain keys and records mapping users to seeding.
 
 A key: `demo/student/pre-algebra-101`
 
-Mapped to user: `Jane Doe` w/ email ``
+Mapped to user: `Jane Doe` w/ email `Jane.Doe@example.com`
 
-### Emails
+Seeding is based on a `SEED_KEY`, which allows us all to have the same mock data.
+
+### Emails and Users
+`Faker` generates fake names for users.
+
 Emails are generated in the form of `first.last#@example.com`
 
 ### Teachers:
+Keys:
 - `"demo/teacher/1"` 
 - `"demo/teacher/2"`
 
-
+Find the teachers in the administration portal. You can sign into their accounts with the shared `PASSWORD` 
 ### Courses:
 | Course Name | Course Code | Section | Teacher
 |-----|-----|-----|----|
@@ -26,3 +35,6 @@ Algebra I | ALG 150 | 101 | `"demo/teacher/2"`
 Algebra II | ALG 200 | 101 | `"demo/teacher/2"`
 
 ### Students: 
+Seeding specifies that a range of 10-30 students are assigned to a class roster. Exclusive enrollment for now. 
+
+You can view them in the administration portal. Sign into them with the shared `PASSWORD`
