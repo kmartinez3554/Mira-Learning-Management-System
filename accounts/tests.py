@@ -181,3 +181,73 @@ class AccountUpdateTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get(f"{self.url}?saved=1")
         self.assertContains(response, "Your account information was updated.")
+
+
+import shutil
+import tempfile
+from io import BytesIO
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+from PIL import Image
+
+TEMP_MEDIA_ROOT = tempfile.mkdtemp()
+
+
+def make_image(name="pic.png"):
+    buffer = BytesIO()
+    Image.new("RGB", (10, 10), "blue").save(buffer, "PNG")
+    return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/png")
+
+
+@override_settings(MEDIA_ROOT=TEMP_MEDIA_ROOT)
+class ProfilePictureTests(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(TEMP_MEDIA_ROOT, ignore_errors=True)
+        super().tearDownClass()
+
+    def setUp(self):
+        self.user = User.objects.create_user(email="student9@example.com", password="Student9")
+        self.url = reverse("account")
+        self.client.force_login(self.user)
+
+    def post(self, **extra):
+        data = {"first_name": "Ada", "last_name": "Lovelace", "email": "student9@example.com"}
+        data.update(extra)
+        return self.client.post(self.url, data)
+
+    def test_picture_is_optional(self):
+        self.assertFalse(self.user.profile_picture)
+        response = self.post()
+        self.assertEqual(response.status_code, 302)
+
+    def test_upload_picture(self):
+        response = self.post(profile_picture=make_image())
+        self.assertEqual(response.status_code, 302)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.profile_picture.name.startswith("profile_pictures/"))
+
+    def test_replace_picture(self):
+        self.post(profile_picture=make_image("first.png"))
+        self.post(profile_picture=make_image("second.png"))
+        self.user.refresh_from_db()
+        self.assertIn("second", self.user.profile_picture.name)
+
+    def test_clear_picture(self):
+        self.post(profile_picture=make_image())
+        self.post(**{"profile_picture-clear": "on"})
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.profile_picture)
+
+    def test_non_image_rejected(self):
+        bad = SimpleUploadedFile("notes.txt", b"not an image", content_type="text/plain")
+        response = self.post(profile_picture=bad)
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.profile_picture)
+
+    def test_picture_shown_on_account_page(self):
+        self.post(profile_picture=make_image())
+        response = self.client.get(self.url)
+        self.assertContains(response, 'alt="Profile picture"')

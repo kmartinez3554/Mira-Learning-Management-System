@@ -37,7 +37,7 @@ def logout(request):
 @login_required
 def account(request):
     if request.method == "POST":
-        form = AccountForm(request.POST, instance=request.user)
+        form = AccountForm(request.POST, request.FILES, instance=request.user)
         if form.is_valid():
             form.save()
             return redirect(f"{reverse('account')}?saved=1")
