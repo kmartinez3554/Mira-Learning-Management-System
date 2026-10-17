@@ -3,7 +3,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from courses .models import Course
-from .models import QuestionTemplate
+from .models import QuestionTemplate, TemplateVariation
 
 class QuestionsBankAccessTests(TestCase):
     def setUp(self):
@@ -117,3 +117,112 @@ class QuestionsBankAccessTests(TestCase):
 
         #Shared template from course A should be visible in course B
         self.assertContains(response, "Algebra 1")
+
+    def test_example_question_and_answer_displayed(self):
+        #Create a variation for addition template
+        TemplateVariation.objects.create(
+            question_template=self.template,
+            parameters={"x": 5, "y": 3},
+            rendered_question="Solve: What is 3 + 5?",
+            correct_answer="8"
+        )
+
+        #Login as course teacher
+        self.client.force_login(self.teacher_a)
+
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id]
+        )
+
+        response = self.client.get(url)
+
+        #Check if example question appears
+        self.assertContains(response, "What is 3 + 5?")
+        
+        #Check if answer section appears
+        self.assertContains(response, "Correct Answer")
+        self.assertContains(response, "8")
+
+    def test_subject_filter_and_sort(self):
+        # Create a Science template.
+        QuestionTemplate.objects.create(
+            problem_type="short_answer",
+            subject="Science",
+            unit="Unit 2",
+            topic="Gravity",
+            formula={},
+            answer_template={},
+            difficulty="medium"
+        )
+
+        # Create an Art template.
+        QuestionTemplate.objects.create(
+            problem_type="short_answer",
+            subject="Art",
+            unit="Unit 1",
+            topic="Drawing",
+            formula={},
+            answer_template={},
+            difficulty="easy"
+        )
+
+        self.client.force_login(self.teacher_a)
+
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id]
+        )
+
+        # Test 1: Filter to Science.
+        response = self.client.get(
+            url,
+            {"subject": "Science"}
+        )
+
+        # Get the topics actually returned by the database.
+        topics = list(
+            response.context["templates"].values_list(
+                "topic",
+                flat=True
+            )
+        )
+
+        # Only the Science question should be returned.
+        self.assertEqual(topics, ["Gravity"])
+
+        # Test 2: Sort subjects A-Z.
+        response = self.client.get(
+            url,
+            {"sort": "subject"}
+        )
+
+        subjects = list(
+            response.context["templates"].values_list(
+                "subject",
+                flat=True
+            )
+        )
+
+        self.assertEqual(
+                subjects,
+                ["Art", "Mathematics", "Science"]
+            )
+
+        # Test 3: Sort subjects Z-A.
+        response = self.client.get(
+            url,
+            {"sort": "subject_desc"}
+        )
+
+        subjects = list(
+            response.context["templates"].values_list(
+                "subject",
+                flat=True
+            )
+        )
+
+        self.assertEqual(
+            subjects,
+            ["Science", "Mathematics", "Art"]
+        )
