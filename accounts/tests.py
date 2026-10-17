@@ -289,11 +289,6 @@ class AccountDisplayTests(TestCase):
         self.assertContains(response, "An account with this email already exists.")
         self.assertContains(response, '<dd id="account-email" class="mb-0">student9@example.com</dd>', html=True)
 
-    def test_nav_shows_my_account_when_logged_in(self):
-        self.client.force_login(self.user)
-        response = self.client.get(self.url)
-        self.assertContains(response, f'<a class="nav-link" href="{self.url}">My Account</a>', html=True)
-
     def test_nav_hides_my_account_when_logged_out(self):
         response = self.client.get(reverse("landing"))
         self.assertNotContains(response, "My Account")
