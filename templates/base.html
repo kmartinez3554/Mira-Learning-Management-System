@@ -20,30 +20,57 @@
           type="button"
           data-bs-toggle="collapse"
           data-bs-target="#mainNavigation"
-          aria-controls="mainNavigation"
-          aria-expanded="false"
-          aria-label="Toggle navigation"
         >
           <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="mainNavigation">
           <ul class="navbar-nav ms-auto">
-            <li class="nav-item">
-              <a class="nav-link" href="{% url 'landing' %}">Landing</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{% url 'admin:index' %}">Administration</a>
-            </li>
+            
             {% if user.is_authenticated %}
               <li class="nav-item">
-                <a class="nav-link" href="{% url 'account' %}">My Account</a>
+                <a class="nav-link" href="{% url 'course_list' %}">Courses</a>
               </li>
-              <li class="nav-item">
-                <form method="post" action="{% url 'logout' %}">
-                  {% csrf_token %}
-                  <button type="submit" class="nav-link">Log out</button>
-                </form>
-              </li>
+
+              <li class="nav-item dropdown">
+
+                  <button
+                    class="nav-link dropdown-toggle"
+                    type="button"
+                    id="accountDropdown"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                  >
+                    My Account
+                  </button>
+
+                  <ul
+                    class="dropdown-menu dropdown-menu-end"
+                  >
+                    <li>
+                      <span class="dropdown-header fs-5">Hi, {{ user.first_name|default:"there" }}</span>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                      <a class="dropdown-item" href="{% url 'account' %}">
+                        Account
+                      </a>
+                    </li>
+
+                    <li><hr class="dropdown-divider"></li>
+
+                    <li>
+                      <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button class="dropdown-item" type="submit">
+                          Log out
+                        </button>
+                      </form>
+                    </li>
+
+                  </ul>
+
+                </li>
+
             {% endif %}
           </ul>
         </div>
@@ -57,7 +84,7 @@
 
     <footer class="bg-body border-top py-4">
       <div class="container d-flex flex-column flex-sm-row justify-content-between gap-3">
-        <span class="text-body-secondary">Mira learning management system</span>
+        <span class="text-body-secondary">Mira LMS by Chalkline</span>
         <nav aria-label="Footer navigation">
           <a class="link-secondary text-decoration-none me-3" href="{% url 'landing' %}">Landing</a>
           <a class="link-secondary text-decoration-none" href="{% url 'admin:index' %}">Administration</a>

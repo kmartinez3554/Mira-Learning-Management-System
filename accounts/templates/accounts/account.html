@@ -18,7 +18,7 @@
         <img src="{{ user.profile_picture.url }}" alt="Profile picture" width="120" height="120" class="rounded-circle mb-3" style="object-fit: cover;" />
         {% else %}
         <div class="rounded-circle bg-secondary-subtle d-inline-flex align-items-center justify-content-center mb-3" style="width: 120px; height: 120px;" aria-hidden="true">
-          <span class="fs-2 text-body-secondary">{{ user.email|first|upper }}</span>
+          <span class="fs-2 text-body-secondary">{% if user.first_name or user.last_name %}{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}{% else %}{{ user.email|first|upper }}{% endif %}</span>
         </div>
         {% endif %}
         <dl class="text-start mb-0">
