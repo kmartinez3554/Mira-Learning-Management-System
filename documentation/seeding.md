@@ -5,6 +5,18 @@ The `seed` command lives in `infrastructure/management/commands/seed.py`.
 
 Use the `administration` page to view all the seeded users, courses, and enrollments.
 
+## Seed Data
+Use this command to run seeding.
+```powershell
+docker compose exec -T web python manage.py seed 
+```
+
+### Admin Superuser
+An admin superuser is created when seeding. The credentials are below.
+
+Email: `admin@example.com`
+
+Password: `Demoing1`
 
 ## Seed Records
 To prevent re-generation of users that have already been created from seeding, we maintain keys and records mapping users to seeding.
