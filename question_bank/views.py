@@ -15,7 +15,7 @@ def question_bank(request, course_id):
     course = get_object_or_404(Course, id=course_id, teacher=request.user)
 
     #Get all templates from shared question bank
-    templates = QuestionTemplate.objects.all()
+    templates = QuestionTemplate.objects.prefetch_related("variations")
 
     #pull filters
     topic = request.GET.get('topic', '').strip() 
@@ -36,11 +36,12 @@ def question_bank(request, course_id):
 
     #allowed sort fields
     sort_options = {
-        'topic': 'topic',
-        'difficulty': 'difficulty',
-        'subject': 'subject',
-        'unit': 'unit',
-        'newest': '-created_at',
+    'topic': 'topic',
+    'difficulty': 'difficulty',
+    'subject': 'subject',
+    'subject_desc': '-subject',
+    'unit': 'unit',
+    'newest': '-created_at',
     }
 
     sort_field = sort_options.get(sort, 'topic')
