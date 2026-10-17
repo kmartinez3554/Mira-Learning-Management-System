@@ -36,3 +36,7 @@ Open [Mira](http://localhost:8000). Startup applies migrations and runs the exis
 - `.github/workflows/`: continuous integration.
 
 Compose, environment examples, dependencies, and `manage.py` stay at the repository root. Uploaded media and database files are runtime data and are not source code.
+
+Attribution:
+Knowledge base icon created by HideMaru —
+[Flaticon](https://www.flaticon.com/free-icons/knowledge-base).
