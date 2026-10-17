@@ -11,8 +11,8 @@ class SeededUserAdmin(admin.ModelAdmin):
         "user__first_name",
         "user__last_name",
     )
-    list_filter = ("user__role")
-    list_select_related = ("user")
+    list_filter = ("user__role",)
+    list_select_related = ("user",)
 
 
 @admin.register(SeededCourse)
@@ -24,4 +24,4 @@ class SeededCourseAdmin(admin.ModelAdmin):
         "course__name",
         "course__section",
     )
-    list_select_related = ("course")
+    list_select_related = ("course",)
