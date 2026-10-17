@@ -21,9 +21,12 @@ Seeding is based on a `SEED_KEY`, which allows us all to have the same mock data
 Emails are generated in the form of `first.last#@example.com`
 
 ### Teachers:
-Keys:
-- `"demo/teacher/1"` 
-- `"demo/teacher/2"`
+Key | Name | Email | Password
+|---|---|---|---|
+`"demo/teacher/1"`| Kelly Obrein | kelly.obrein@example.com | `Demoing1`
+`"demo/teacher/2"` | Mark Bailey | mark.bailey@example.com | `Demoing1`
+
+
 
 Find the teachers in the administration portal. You can sign into their accounts with the shared `PASSWORD` 
 ### Courses:
