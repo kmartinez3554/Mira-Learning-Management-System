@@ -4,6 +4,8 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import FileResponse, Http404
+from django.urls import reverse
+from django.views.decorators.http import require_POST
 
 from django.utils import timezone
 
@@ -205,6 +207,13 @@ def visible_assignments(course, is_course_teacher):
     return assignments
 
 
+def int_param(request, name):
+    try:
+        return int(request.GET.get(name, ""))
+    except ValueError:
+        return None
+
+
 @login_required
 def assignment_list(request, course_id):
     course = get_object_or_404(Course, pk=course_id)
@@ -216,13 +225,25 @@ def assignment_list(request, course_id):
     if not (is_course_teacher or is_enrolled_student):
         return redirect("course_list")
 
+    assignments = list(visible_assignments(course, is_course_teacher))
+
+    if is_enrolled_student:
+        my_submissions = {
+            submission.assignment_id: submission
+            for submission in Submission.objects.filter(student=request.user, assignment__course=course)
+        }
+        for assignment in assignments:
+            assignment.my_submission = my_submissions.get(assignment.id)
+
     return render(
         request,
         "courses/assignments/assignment_list.html",
         {
             "course": course,
-            "assignments": visible_assignments(course, is_course_teacher),
+            "assignments": assignments,
             "is_course_teacher": is_course_teacher,
+            "submitted_id": int_param(request, "submitted"),
+            "missing_id": int_param(request, "missing"),
         }
     )
 
@@ -248,3 +269,32 @@ def assignment_download(request, course_id, assignment_id):
         as_attachment=True,
         filename=os.path.basename(assignment.attachment.name),
     )
+
+
+@login_required
+@require_POST
+def assignment_submit(request, course_id, assignment_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    is_enrolled_student = (request.user.role == "student"
+                           and course.enrollments.filter(student=request.user).exists())
+
+    if not is_enrolled_student:
+        return redirect("course_list")
+
+    assignment = get_object_or_404(
+        course.assignments,
+        pk=assignment_id,
+        status=Assignment.Status.PUBLISHED,
+    )
+    list_url = reverse("assignment_list", args=[course.id])
+
+    if Submission.objects.filter(assignment=assignment, student=request.user).exists():
+        return redirect(f"{list_url}?submitted={assignment.id}")
+
+    uploaded = request.FILES.get("file")
+    if not uploaded:
+        return redirect(f"{list_url}?missing={assignment.id}")
+
+    Submission.objects.create(assignment=assignment, student=request.user, file=uploaded)
+    return redirect(f"{list_url}?submitted={assignment.id}")

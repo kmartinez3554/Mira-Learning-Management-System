@@ -24,4 +24,9 @@ urlpatterns = [
         views.assignment_download,
         name='assignment_download',
     ),
+    path(
+        '<int:course_id>/assignments/<int:assignment_id>/submit/',
+        views.assignment_submit,
+        name='assignment_submit',
+    ),
 ]

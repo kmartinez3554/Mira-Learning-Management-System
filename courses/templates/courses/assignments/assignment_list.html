@@ -33,11 +33,36 @@
         <p class="card-text">{{ assignment.description }}</p>
         {% endif %}
 
+        {% if submitted_id == assignment.id %}
+        <div class="alert alert-success py-2 small">Your work was submitted.</div>
+        {% elif missing_id == assignment.id %}
+        <div class="alert alert-danger py-2 small">Choose a file before submitting.</div>
+        {% endif %}
+
         <div class="mt-auto pt-2">
           {% if assignment.attachment %}
           <a class="btn btn-outline-primary btn-sm" href="{% url 'assignment_download' course.id assignment.id %}">Download file</a>
           {% else %}
           <span class="text-body-secondary small">No file attached</span>
+          {% endif %}
+
+          {% if not is_course_teacher %}
+            {% if assignment.my_submission %}
+            <p class="text-success small mb-0 mt-3">
+              <strong>Submitted</strong> {{ assignment.my_submission.submitted_at|date:"M d, Y g:i A" }}
+            </p>
+            {% elif assignment.status == "published" %}
+            <form method="post" action="{% url 'assignment_submit' course.id assignment.id %}" enctype="multipart/form-data" class="mt-3">
+              {% csrf_token %}
+              <label class="form-label small" for="submission-file-{{ assignment.id }}">Upload your work</label>
+              <div class="input-group input-group-sm">
+                <input type="file" name="file" id="submission-file-{{ assignment.id }}" class="form-control" required>
+                <button type="submit" class="btn btn-primary">Submit</button>
+              </div>
+            </form>
+            {% else %}
+            <p class="text-body-secondary small mb-0 mt-3">Submissions are closed.</p>
+            {% endif %}
           {% endif %}
         </div>
       </div>

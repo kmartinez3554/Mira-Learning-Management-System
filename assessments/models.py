@@ -52,7 +52,10 @@ class Submission(models.Model):
         on_delete = models.CASCADE,
         related_name = 'submissions',
         limit_choices_to = {'role': 'student'}
+        
     )
+
+    file = models.FileField(upload_to='submissions/', blank=True)
 
     submitted_at = models.DateTimeField(
         auto_now_add = True
