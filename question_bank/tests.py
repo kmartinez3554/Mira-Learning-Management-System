@@ -260,3 +260,70 @@ class QuestionsBankAccessTests(TestCase):
             selected.question_template,
             self.template,
         )
+
+    def test_cannot_add_question_to_published_assignment(self):
+
+        assignment = Assignment.objects.create(
+            course=self.course_a,
+            title="Published Algebra Homework",
+            status=Assignment.Status.PUBLISHED,
+        )
+
+        self.client.force_login(self.teacher_a)
+
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id],
+        )
+
+        response = self.client.post(
+            url,
+            {
+                "assignment_id": assignment.id,
+                "question_template_id": self.template.id,
+            }
+        )
+
+        # Published assignments should not be editable.
+        self.assertEqual(response.status_code, 404)
+
+        # No question should have been added.
+        self.assertEqual(
+            AssignmentQuestion.objects.filter(
+                assignment=assignment
+            ).count(),
+            0
+        )
+
+    def test_other_teacher_cannot_add_question(self):
+
+        assignment = Assignment.objects.create(
+            course=self.course_a,
+            title="Teacher A Homework",
+            status=Assignment.Status.DRAFT,
+        )
+
+        # Log in as a different teacher.
+        self.client.force_login(self.teacher_b)
+
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id],
+        )
+
+        response = self.client.post(
+            url,
+            {
+                "assignment_id": assignment.id,
+                "question_template_id": self.template.id,
+            }
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+        self.assertEqual(
+            AssignmentQuestion.objects.filter(
+                assignment=assignment
+            ).count(),
+            0
+        )
