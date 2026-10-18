@@ -53,10 +53,28 @@
             <p class="text-success small mb-0 mt-3">
               <strong>Submitted</strong> {{ assignment.my_submission.submitted_at|date:"M d, Y g:i A" }}
             </p>
+
+            {% if assignment.my_submission.grading_status == "excused" %}
+            <p class="small mb-0 mt-1"><span class="badge text-bg-info">Excused</span></p>
+            {% elif assignment.my_submission.score is not None %}
+            <p class="small mb-0 mt-1 submission-grade">
+              <strong>Grade:</strong> {{ assignment.my_submission.score|floatformat:"-2" }} / {{ assignment.points_possible }}
+            </p>
+            {% else %}
+            <p class="text-body-secondary small mb-0 mt-1">Not graded yet</p>
+            {% endif %}
+
             {% if assignment.my_submission.comment %}
             <div class="border rounded p-2 mt-2 small">
               <div class="text-body-secondary mb-1">Your comment</div>
               <div class="submission-comment">{{ assignment.my_submission.comment|linebreaksbr }}</div>
+            </div>
+            {% endif %}
+
+            {% if assignment.my_submission.feedback %}
+            <div class="border border-primary-subtle bg-primary-subtle rounded p-2 mt-2 small">
+              <div class="fw-semibold mb-1">Teacher feedback</div>
+              <div class="submission-feedback">{{ assignment.my_submission.feedback|linebreaksbr }}</div>
             </div>
             {% endif %}
             {% elif assignment.status == "published" %}

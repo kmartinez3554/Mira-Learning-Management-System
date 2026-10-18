@@ -57,6 +57,7 @@ class Submission(models.Model):
 
     file = models.FileField(upload_to='submissions/', blank=True)
     comment = models.TextField(blank=True)
+    feedback = models.TextField(blank=True)
 
     submitted_at = models.DateTimeField(
         auto_now_add = True
