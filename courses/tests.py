@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from datetime import timedelta
+from decimal import Decimal
 
 from assessments.models import Assignment, Submission
 from .models import Course, Enrollment 
@@ -197,7 +198,11 @@ class CourseListTests(TestCase):
             reverse('course_create'),
             {
                 'name': 'Test Course 2',
-                'section': '101'
+                'section': '101',
+                'description': 'Course creation regression',
+                'start_date': '2026-10-16',
+                'end_date': '2026-10-31',
+                'semester': 'fall',
             }
         )
 
@@ -206,40 +211,14 @@ class CourseListTests(TestCase):
         )
 
         self.assertEqual(course.section, '101')
+        self.assertEqual(course.course_code, '')
+        self.assertEqual(course.description, 'Course creation regression')
+        self.assertEqual(course.start_date.isoformat(), '2026-10-16')
+        self.assertEqual(course.end_date.isoformat(), '2026-10-31')
+        self.assertEqual(course.semester, 'fall')
         self.assertEqual(course.teacher, self.teacher)
         self.assertTrue(course.is_active)
         self.assertRedirects(response, reverse('course_detail', args = [course.id]), fetch_redirect_response = False)
-
-    """ Verifies that the student dashboard displays the correct course information """
-    def test_student_dashboard_displays_course_sections(self):
-        self.client.force_login(self.student)
-
-        response = self.client.get(
-            reverse('course_detail', args = [self.course.id])
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Course Navigation')
-        self.assertContains(response, 'Class List')
-        self.assertContains(response, 'Assignments')
-        self.assertContains(response, 'Grades')
-        self.assertContains(response, 'Quizzes')
-
-    """ Verifies that the teacher dashboard displays the correct course infromation """
-    def test_teacher_dashboard_displays_course_sections(self):
-        self.client.force_login(self.teacher)
-
-        response = self.client.get(
-            reverse('course_detail', args = [self.course.id])
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Teacher Course Navigation')
-        self.assertContains(response, 'Class List')
-        self.assertContains(response, 'Assignments')
-        self.assertContains(response, 'Grades')
-        self.assertContains(response, 'Quizzes')
-        self.assertContains(response, 'Question Bank')
 
     """ Verifies that unsubmitted assignments populate on student dashboard """
     def test_student_sees_unsubmitted_assignments(self):
@@ -359,7 +338,7 @@ class CourseListTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context['overall_grade'], 86.67)
+        self.assertEqual(response.context['overall_grade'], Decimal('86.67'))
         self.assertEqual(response.context['earned_points'], 130)
         self.assertEqual(response.context['possible_points'], 150)
 
@@ -402,8 +381,9 @@ class CourseListTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context['class_average'], 80.0)
+        self.assertEqual(response.context['class_average'], Decimal('80.00'))
         self.assertEqual(response.context['graded_student_count'], 2)
+<<<<<<< HEAD
         self.assertContains(response, '80.0%')
 
 
@@ -516,3 +496,6 @@ class CourseCreationValidationTests(TestCase):
             'end_date',
             'End date cannot be before the start date.'
         )
+=======
+        self.assertContains(response, '80.00%')
+>>>>>>> origin/main

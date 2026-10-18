@@ -18,6 +18,7 @@ services:
     container_name: web_app
     build:
       context: .
+      dockerfile: infrastructure/docker/Dockerfile
     init: true
     env_file:
       - .env

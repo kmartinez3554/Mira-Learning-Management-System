@@ -1,0 +1,40 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Django Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checks out repository
+        uses: actions/checkout@v4
+
+      - name: Create env file
+        run: cp .env.example .env
+
+      - name: Build and start containers
+        run: docker compose up --build -d
+
+      - name: Show running containers
+        run: docker compose ps
+
+      - name: Run Django tests
+        run: docker compose exec -T web python manage.py test --verbosity 2 --noinput
+
+      - name: Show logs if tests fail
+        if: failure()
+        run: docker compose logs
+
+      - name: Shut down containers
+        if: always()
+        run: docker compose down

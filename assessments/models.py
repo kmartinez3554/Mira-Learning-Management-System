@@ -33,6 +33,13 @@ class Assignment(models.Model):
 
 """ Submissions model created to track if an assignment has been submitted or not """
 class Submission(models.Model):
+
+    class GradingStatus(models.TextChoices):
+        PENDING = "pending", "Pending grading"
+        REVIEW = "review", "Awaiting review"
+        FINALIZED = "finalized", "Grade submitted"
+        EXCUSED = "excused", "Excused"
+
     assignment = models.ForeignKey(
         Assignment,
         on_delete = models.CASCADE,
@@ -50,7 +57,16 @@ class Submission(models.Model):
         auto_now_add = True
     )
 
-    score = models.PositiveIntegerField(
+    score = models.DecimalField(
+        max_digits=7,
+        decimal_places=2,
+        null = True,
+        blank = True
+    )
+
+    proposed_score = models.DecimalField(
+        max_digits=7,
+        decimal_places=2,
         null = True,
         blank = True
     )
@@ -60,6 +76,11 @@ class Submission(models.Model):
         blank = True
     )
 
+    grading_status = models.CharField(
+        choices=GradingStatus.choices,
+        default=GradingStatus.PENDING
+    )
+    
     class Meta:
         ordering = ('-submitted_at',)
         constraints = [

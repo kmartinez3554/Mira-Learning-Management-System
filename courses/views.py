@@ -1,7 +1,7 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
-from django.http import HttpResponseForbidden
+
 from django.utils import timezone
 
 from assessments.models import Assignment, Submission
@@ -9,7 +9,7 @@ from assessments.services import calculate_course_grade, calculate_class_average
 from .forms import CourseForm
 from .models import Course
 
-@login_required(login_url='login')
+@login_required
 def course_list(request):
     if request.user.role == 'teacher':
         courses = Course.objects.filter(
@@ -49,7 +49,7 @@ def course_list(request):
             }
     )
 
-@login_required(login_url='login')
+@login_required
 def course_detail(request, course_id):
 
     overall_grade = None
@@ -116,9 +116,14 @@ def course_detail(request, course_id):
         earned_points = grade_data['earned_points']
         possible_points = grade_data['possible_points']
 
+    if request.user.role == "teacher":
+        template_name = "courses/course_detail_teacher.html"
+    else:
+        template_name = "courses/course_detail_student.html"
+
     return render(
         request,
-        'courses/course_detail.html',
+        template_name,
         {
             'course': course,
             'pending_assignments': pending_assignments,
@@ -132,12 +137,10 @@ def course_detail(request, course_id):
         }
     )
 
-@login_required(login_url='login')
-def course_create(request):
+@login_required
+def course_create(request):    
     if request.user.role != 'teacher':
-        return HttpResponseForbidden(
-            'Only teachers are allowed to create courses.'
-        )
+        return redirect('course_list')
 
     if request.method == 'POST':
         form = CourseForm(request.POST)
@@ -158,4 +161,35 @@ def course_create(request):
         request,
         'courses/course_form.html',
         {'form': form}
+    )
+
+@login_required
+def classlist(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    is_course_teacher = (request.user.role == "teacher" and course.teacher_id == request.user.id)
+    is_enrolled_student = (request.user.role == "student" 
+                           and course.enrollments.filter(student=request.user).exists())
+
+    if not (is_course_teacher or is_enrolled_student):
+        return redirect("course_list")
+
+    enrolled_students = (
+        course.enrollments
+        .select_related("student")
+        .order_by(
+            "student__last_name",
+            "student__first_name",
+            "student__id",
+        )
+    )
+
+    return render(
+        request,
+        "courses/classlist/classlist.html",
+        {"course": course,
+         "enrolled_students": enrolled_students,
+         "is_course_teacher": is_course_teacher,
+         "teacher": course.teacher
+        }
     )

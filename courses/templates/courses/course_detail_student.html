@@ -1,0 +1,112 @@
+{% extends "courses/course_detail.html" %}
+
+{% block dashboard_content %}
+
+    {% if user.role == 'student' %}
+
+            <section class = "mt-5">
+                <h2 class = "h4 mb-3">Overdue Assignments</h2>
+                <div class = "row g-3">
+                    {% for assignment in overdue_assignments %}
+                        <div class = "col-md-6">
+                            <div class = "card h-100 border-danger shadow-sm">
+                                <div class = "card-body">
+                                    <div class = "d-flex justify-content-between align-items-start mb-2">
+                                        <h3 class = "h5">
+                                            {{ assignment.title }}
+                                        </h3>
+
+                                        <span class = "badge bg-danger">
+                                            Overdue
+                                        </span>
+                                    </div>
+
+                                    <p class = "text-danger small">
+                                        Due:
+                                        {{ assignment.due_at|date:"M d, Y g:i A" }}
+                                    </p>
+
+                                    {% if assignment.description %}
+                                        <p class = "card-text">
+                                            {{ assignment.description }}
+                                        </p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class = "col-12">
+                            <p class = "text-muted">
+                                No overdue assignments at this time.
+                            </p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+
+            <section class = "mt-5">
+                <h2 class = "h4 mb-3">Pending Assignments</h2>
+
+                <div class = "row g-3">
+                    {% for assignment in pending_assignments %}
+                        <div class = "col-md-6">
+                            <div class = "card h-100 shadow-sm">
+                                <div class = "card-body">
+                                    <div class = "d-flex justify-content-between align-items-start mb-2">
+                                        <h3 class = "h5">
+                                            {{ assignment.title }}
+                                        </h3>
+
+                                        <span class = "badge bg-warning text-dark">
+                                            Not Submitted
+                                        </span>
+                                    </div>
+
+                                    {% if assignment.due_at %}
+                                        <p class = "text-muted small">
+                                            Due:
+                                            {{ assignment.due_at|date:"M d, Y g:i A" }}
+                                        </p>
+                                    {% else %}
+                                        <p class = "text-muted small">
+                                            No due date
+                                        </p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class = "col-12">
+                            <p class = "text-muted">
+                                No pending assignments.
+                            </p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+
+            <section class="mt-5">
+                <h2 class="h4 mb-3">Overall Course Grade</h2>
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        {% if overall_grade is not None %}
+                            <h3 class="display-6 mb-2">
+                                {{ overall_grade }}%
+                            </h3>
+                            <p class="text-muted">
+                                {{ earned_points }} out of
+                                {{ possible_points }} points earned
+                            </p>
+                        {% else %}
+                            <p class="text-muted">
+                                No Assignments Graded yet.
+                            </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+        </div>
+    {% endif %}
+{% endblock %}
