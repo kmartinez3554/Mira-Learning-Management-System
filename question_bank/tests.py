@@ -350,3 +350,67 @@ class QuestionsBankAccessTests(TestCase):
             response,
             "question_bank/create_assignment.html",
         )
+
+    def test_other_teacher_cannot_create_assignment(self):
+
+        # Log in as Teacher B.
+        self.client.force_login(self.teacher_b)
+
+        # Try to create an assignment in Teacher A's course.
+        url = reverse(
+            "question_bank:create_assignment",
+            args=[self.course_a.id],
+        )
+
+        response = self.client.post(
+            url,
+            {
+                "title": "Unauthorized Homework",
+                "description": "This should not be saved.",
+                "points_possible": 100,
+                "due_at": "",
+                "question_templates": [self.template.id],
+            },
+        )
+
+        # Teacher B should be denied access.
+        self.assertEqual(response.status_code, 404)
+
+        # Verify the assignment was never created.
+        self.assertFalse(
+            Assignment.objects.filter(
+                course=self.course_a,
+                title="Unauthorized Homework",
+            ).exists()
+        )
+
+    def test_cannot_create_assignment_without_questions(self):
+
+        self.client.force_login(self.teacher_a)
+
+        url = reverse(
+            "question_bank:create_assignment",
+            args=[self.course_a.id],
+        )
+
+        response = self.client.post(
+            url,
+            {
+                "title": "Empty Homework",
+                "description": "No questions selected.",
+                "points_possible": 100,
+                "due_at": "",
+                "question_templates": [],
+            },
+        )
+
+        # Invalid form should display again.
+        self.assertEqual(response.status_code, 200)
+
+        # An assignment should not have been created.
+        self.assertFalse(
+            Assignment.objects.filter(
+                course=self.course_a,
+                title="Empty Homework",
+            ).exists()
+        )
