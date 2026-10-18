@@ -327,3 +327,26 @@ class QuestionsBankAccessTests(TestCase):
             ).count(),
             0
         )
+
+    def test_teacher_can_open_create_assignment_page(self):
+
+        # Log in as a teacher.
+        self.client.force_login(self.teacher_a)
+
+        # Find the Create Assignment URL.
+        url = reverse(
+            "question_bank:create_assignment",
+            args=[self.course_a.id],
+        )
+
+        # Simulate opening the page.
+        response = self.client.get(url)
+
+        # The page should load successfully.
+        self.assertEqual(response.status_code, 200)
+
+        # Make sure the correct HTML template is used.
+        self.assertTemplateUsed(
+            response,
+            "question_bank/create_assignment.html",
+        )

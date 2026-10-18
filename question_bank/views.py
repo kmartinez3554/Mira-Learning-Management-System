@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render, redirect
 
@@ -7,6 +8,7 @@ from courses.models import Course
 from assessments.models import Assignment
 
 from .models import QuestionTemplate, AssignmentQuestion
+from .forms import QuestionBankAssignmentForm
 
 @login_required
 def question_bank(request, course_id):
@@ -116,3 +118,84 @@ def question_bank(request, course_id):
     }
 
     return render(request, 'question_bank/list.html', context)
+
+@login_required
+def create_assignment(request, course_id):
+
+    # Only teachers can create assignments.
+    if request.user.role != "teacher":
+        raise Http404("Access denied.")
+
+    # Verify that the teacher owns this course.
+    course = get_object_or_404(
+        Course,
+        id=course_id,
+        teacher=request.user,
+    )
+
+    # Handle the submitted form.
+    if request.method == "POST":
+
+        form = QuestionBankAssignmentForm(request.POST)
+
+        if form.is_valid():
+
+            # Save the assignment and questions together.
+            with transaction.atomic():
+
+                assignment = form.save(commit=False)
+
+                # Set the course and draft status.
+                assignment.course = course
+                assignment.status = Assignment.Status.DRAFT
+
+                # Save the assignment to the database.
+                assignment.save()
+
+                # Connect each selected question template.
+                for template in form.cleaned_data["question_templates"]:
+
+                    AssignmentQuestion.objects.create(
+                        assignment=assignment,
+                        question_template=template,
+                    )
+
+            messages.success(
+                request,
+                "Assignment created with selected questions!"
+            )
+
+            return redirect(
+                "question_bank:list",
+                course_id=course.id,
+            )
+
+    # Handle opening the page (GET request).
+    else:
+        form = QuestionBankAssignmentForm()
+
+    # Retrieve shared question templates.
+    templates = QuestionTemplate.objects.prefetch_related(
+        "variations"
+    ).order_by("subject", "unit", "topic", "id")
+
+    # Remember selected checkboxes if form is invalid.
+    selected_ids = []
+
+    if request.method == "POST":
+        selected_ids = request.POST.getlist("question_templates")
+
+    # Prepare the info for the HTML page.
+    context = {
+        "course": course,
+        "form": form,
+        "templates": templates,
+        "selected_ids": selected_ids,
+    }
+
+    # Display Create Assignment webpage.
+    return render(
+        request,
+        "question_bank/create_assignment.html",
+        context,
+    )
