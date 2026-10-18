@@ -17,6 +17,7 @@ class Assignment(models.Model):
     description = models.TextField(blank=True)
     due_at = models.DateTimeField(null=True, blank=True)
     points_possible = models.PositiveIntegerField(default=100)
+    attachment = models.FileField(upload_to='assignments/', blank=True)
     status = models.CharField(
         max_length=10,
         choices=Status.choices,

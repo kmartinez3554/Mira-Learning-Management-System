@@ -28,7 +28,10 @@
     </li>
 
     <li class="nav-item">
-      <a class="nav-link" href="#">Assignments</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'assignment_list' %} active {%endif%}"
+      {% if request.resolver_match.url_name == 'assignment_list' %} aria-current="page" {%endif%}
+      href="{% url 'assignment_list' course.id %}">
+          Assignments</a>
     </li>
     <li class="nav-item">
       <a class="nav-link" href="#">Quizzes</a>

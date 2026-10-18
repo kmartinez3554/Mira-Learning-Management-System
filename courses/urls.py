@@ -13,5 +13,15 @@ urlpatterns = [
         '<int:course_id>/classlist/',
         views.classlist,
         name="classlist"
-    )
+    ),
+    path(
+        '<int:course_id>/assignments/',
+        views.assignment_list,
+        name='assignment_list',
+    ),
+    path(
+        '<int:course_id>/assignments/<int:assignment_id>/download/',
+        views.assignment_download,
+        name='assignment_download',
+    ),
 ]

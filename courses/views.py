@@ -1,6 +1,9 @@
+import os
+
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
+from django.http import FileResponse, Http404
 
 from django.utils import timezone
 
@@ -192,4 +195,56 @@ def classlist(request, course_id):
          "is_course_teacher": is_course_teacher,
          "teacher": course.teacher
         }
+    )
+
+
+def visible_assignments(course, is_course_teacher):
+    assignments = course.assignments.all()
+    if not is_course_teacher:
+        assignments = assignments.exclude(status=Assignment.Status.DRAFT)
+    return assignments
+
+
+@login_required
+def assignment_list(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    is_course_teacher = (request.user.role == "teacher" and course.teacher_id == request.user.id)
+    is_enrolled_student = (request.user.role == "student"
+                           and course.enrollments.filter(student=request.user).exists())
+
+    if not (is_course_teacher or is_enrolled_student):
+        return redirect("course_list")
+
+    return render(
+        request,
+        "courses/assignments/assignment_list.html",
+        {
+            "course": course,
+            "assignments": visible_assignments(course, is_course_teacher),
+            "is_course_teacher": is_course_teacher,
+        }
+    )
+
+
+@login_required
+def assignment_download(request, course_id, assignment_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    is_course_teacher = (request.user.role == "teacher" and course.teacher_id == request.user.id)
+    is_enrolled_student = (request.user.role == "student"
+                           and course.enrollments.filter(student=request.user).exists())
+
+    if not (is_course_teacher or is_enrolled_student):
+        return redirect("course_list")
+
+    assignment = get_object_or_404(visible_assignments(course, is_course_teacher), pk=assignment_id)
+
+    if not assignment.attachment:
+        raise Http404("This assignment has no file.")
+
+    return FileResponse(
+        assignment.attachment.open("rb"),
+        as_attachment=True,
+        filename=os.path.basename(assignment.attachment.name),
     )
