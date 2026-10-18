@@ -37,6 +37,8 @@
         <div class="alert alert-success py-2 small">Your work was submitted.</div>
         {% elif missing_id == assignment.id %}
         <div class="alert alert-danger py-2 small">Choose a file before submitting.</div>
+        {% elif too_long_id == assignment.id %}
+        <div class="alert alert-danger py-2 small">Comments can be at most {{ comment_max_length }} characters.</div>
         {% endif %}
 
         <div class="mt-auto pt-2">
@@ -51,14 +53,20 @@
             <p class="text-success small mb-0 mt-3">
               <strong>Submitted</strong> {{ assignment.my_submission.submitted_at|date:"M d, Y g:i A" }}
             </p>
+            {% if assignment.my_submission.comment %}
+            <div class="border rounded p-2 mt-2 small">
+              <div class="text-body-secondary mb-1">Your comment</div>
+              <div class="submission-comment">{{ assignment.my_submission.comment|linebreaksbr }}</div>
+            </div>
+            {% endif %}
             {% elif assignment.status == "published" %}
             <form method="post" action="{% url 'assignment_submit' course.id assignment.id %}" enctype="multipart/form-data" class="mt-3">
               {% csrf_token %}
               <label class="form-label small" for="submission-file-{{ assignment.id }}">Upload your work</label>
-              <div class="input-group input-group-sm">
-                <input type="file" name="file" id="submission-file-{{ assignment.id }}" class="form-control" required>
-                <button type="submit" class="btn btn-primary">Submit</button>
-              </div>
+              <input type="file" name="file" id="submission-file-{{ assignment.id }}" class="form-control form-control-sm mb-2" required>
+              <label class="form-label small" for="submission-comment-{{ assignment.id }}">Comment for your teacher (optional)</label>
+              <textarea name="comment" id="submission-comment-{{ assignment.id }}" class="form-control form-control-sm mb-2" rows="2" maxlength="{{ comment_max_length }}"></textarea>
+              <button type="submit" class="btn btn-primary btn-sm">Submit</button>
             </form>
             {% else %}
             <p class="text-body-secondary small mb-0 mt-3">Submissions are closed.</p>

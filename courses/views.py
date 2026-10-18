@@ -14,6 +14,8 @@ from assessments.services import calculate_course_grade, calculate_class_average
 from .forms import CourseForm
 from .models import Course
 
+COMMENT_MAX_LENGTH = 1000
+
 @login_required
 def course_list(request):
     if request.user.role == 'teacher':
@@ -244,6 +246,8 @@ def assignment_list(request, course_id):
             "is_course_teacher": is_course_teacher,
             "submitted_id": int_param(request, "submitted"),
             "missing_id": int_param(request, "missing"),
+            "too_long_id": int_param(request, "toolong"),
+            "comment_max_length": COMMENT_MAX_LENGTH,
         }
     )
 
@@ -296,5 +300,14 @@ def assignment_submit(request, course_id, assignment_id):
     if not uploaded:
         return redirect(f"{list_url}?missing={assignment.id}")
 
-    Submission.objects.create(assignment=assignment, student=request.user, file=uploaded)
+    comment = request.POST.get("comment", "").strip()
+    if len(comment) > COMMENT_MAX_LENGTH:
+        return redirect(f"{list_url}?toolong={assignment.id}")
+
+    Submission.objects.create(
+        assignment=assignment,
+        student=request.user,
+        file=uploaded,
+        comment=comment,
+    )
     return redirect(f"{list_url}?submitted={assignment.id}")
