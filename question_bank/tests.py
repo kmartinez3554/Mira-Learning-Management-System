@@ -2,8 +2,13 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from assessments.models import Assignment
 from courses .models import Course
-from .models import QuestionTemplate, TemplateVariation
+from .models import (
+    QuestionTemplate,
+    TemplateVariation,
+    AssignmentQuestion,
+)
 
 class QuestionsBankAccessTests(TestCase):
     def setUp(self):
@@ -225,4 +230,33 @@ class QuestionsBankAccessTests(TestCase):
         self.assertEqual(
             subjects,
             ["Science", "Mathematics", "Art"]
+        )
+
+    def test_template_can_be_added_to_assignment(self):
+        #create assignment in Course A
+        assignment = Assignment.objects.create(
+            course=self.course_a,
+            title="Chapter 1 Homework",
+            description="Practice linear equations.",
+            status=Assignment.Status.DRAFT,
+        )
+
+        #selects a template question
+        AssignmentQuestion.objects.create(
+            assignment=assignment,
+            question_template=self.template,
+        )
+
+        #verify the assignment has a questiontemplate
+        self.assertEqual(
+            assignment.selected_questions.count(),
+            1,
+        )
+
+        #verifies the correct template
+        selected = assignment.selected_questions.first()
+
+        self.assertEqual(
+            selected.question_template,
+            self.template,
         )

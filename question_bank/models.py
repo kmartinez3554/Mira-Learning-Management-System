@@ -57,3 +57,37 @@ class TemplateVariation(models.Model):
 
     def __str__(self):
         return f"Variation {self.pk} of Template {self.question_template_id}"
+
+class AssignmentQuestion(models.Model):
+    # assignment receiving question
+    assignment = models.ForeignKey(
+        "assessments.Assignment",
+        on_delete=models.CASCADE,
+        related_name="selected_questions",
+    )
+
+    #question template selcted from bank
+    question_template = models.ForeignKey(
+        QuestionTemplate,
+        on_delete=models.PROTECT,
+        related_name="assignment_links",
+    )
+
+    #Date and time the template was added
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("added_at", "id")
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["assignment", "question_template"],
+                name="unique_assignment_question_template",
+            )
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.assignment.title}: "
+            f"{self.question_template.topic}"
+        )
