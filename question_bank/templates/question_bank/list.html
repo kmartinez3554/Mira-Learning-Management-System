@@ -6,6 +6,26 @@
 
 <div class="container">
 
+{% if messages %}
+    {% for message in messages %}
+
+        <div class="alert
+                    {% if message.tags == 'error' %}
+                        alert-danger
+                    {% elif message.tags == 'info' %}
+                        alert-info
+                    {% else %}
+                        alert-success
+                    {% endif %}"
+             role="alert">
+
+            {{ message }}
+
+        </div>
+
+    {% endfor %}
+{% endif %}
+
     <!--Header-->
     <div class="mb-4">
         <a href="{% url 'course_list' %}"
@@ -245,6 +265,61 @@
 
 
                     {% endwith %}
+
+                    <!-- Add Template to Assignment -->
+                    {% if draft_assignments %}
+
+                        <form method="post"
+                            action="{% url 'question_bank:list' course.id %}"
+                            class="border-top pt-3 mt-3">
+
+                            {% csrf_token %}
+
+                            <!-- Identify the selected question template -->
+                            <input
+                                type="hidden"
+                                name="question_template_id"
+                                value="{{ template.id }}"
+                            >
+
+                            <label for="assignment-{{ template.id }}"
+                                class="form-label">
+                                Add to Assignment
+                            </label>
+
+                            <select
+                                name="assignment_id"
+                                id="assignment-{{ template.id }}"
+                                class="form-select mb-3"
+                                required
+                            >
+
+                                <option value="">
+                                    Choose a draft assignment
+                                </option>
+
+                                {% for assignment in draft_assignments %}
+                                    <option value="{{ assignment.id }}">
+                                        {{ assignment.title }}
+                                    </option>
+                                {% endfor %}
+
+                            </select>
+
+                            <button type="submit"
+                                    class="btn btn-outline-primary">
+                                Add to Assignment
+                            </button>
+
+                        </form>
+
+                    {% else %}
+
+                        <p class="text-muted small mt-3 mb-0">
+                            No draft assignments are available for this course.
+                        </p>
+
+                    {% endif %}    
 
                     </div>
                 </div>
