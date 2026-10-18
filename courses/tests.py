@@ -405,3 +405,114 @@ class CourseListTests(TestCase):
         self.assertEqual(response.context['class_average'], 80.0)
         self.assertEqual(response.context['graded_student_count'], 2)
         self.assertContains(response, '80.0%')
+
+
+class CourseCreationValidationTests(TestCase):
+
+    def setUp(self):
+        self.teacher = User.objects.create_user(
+            email='validation_teacher@example.com',
+            password='testpassword123',
+            role=User.Role.TEACHER
+        )
+        self.client.force_login(self.teacher)
+
+    def test_valid_course_creation(self):
+        response = self.client.post(
+            reverse('course_create'),
+            {
+                'name': 'Validation Test Course',
+                'section': '202',
+                'description': 'Test course description',
+                'start_date': '2026-10-16',
+                'end_date': '2026-12-10',
+                'semester': 'fall'
+            }
+        )
+
+        course = Course.objects.get(name='Validation Test Course')
+        self.assertEqual(course.teacher, self.teacher)
+        self.assertTrue(course.is_active)
+        self.assertEqual(course.semester, 'fall')
+        self.assertRedirects(
+            response,
+            reverse('course_detail', args=[course.id]),
+            fetch_redirect_response=False
+        )
+
+    def test_missing_course_name(self):
+        response = self.client.post(
+            reverse('course_create'),
+            {'name': '', 'section': '202'}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Course.objects.filter(section='202').exists())
+        self.assertFormError(
+            response.context['form'],
+            'name',
+            'This field is required.'
+        )
+
+    def test_missing_section(self):
+        response = self.client.post(
+            reverse('course_create'),
+            {'name': 'Missing Section Test', 'section': ''}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            Course.objects.filter(name='Missing Section Test').exists()
+        )
+        self.assertFormError(
+            response.context['form'],
+            'section',
+            'This field is required.'
+        )
+
+    def test_duplicate_course(self):
+        Course.objects.create(
+            name='Duplicate Test Course',
+            section='202',
+            teacher=self.teacher
+        )
+
+        response = self.client.post(
+            reverse('course_create'),
+            {'name': 'Duplicate Test Course', 'section': '202'}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            Course.objects.filter(
+                name='Duplicate Test Course',
+                section='202'
+            ).count(),
+            1
+        )
+        self.assertContains(
+            response,
+            'A course with this name and section already exists.'
+        )
+
+    def test_end_date_before_start_date(self):
+        response = self.client.post(
+            reverse('course_create'),
+            {
+                'name': 'Invalid Date Test',
+                'section': '203',
+                'start_date': '2026-12-10',
+                'end_date': '2026-10-16',
+                'semester': 'fall'
+            }
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            Course.objects.filter(name='Invalid Date Test').exists()
+        )
+        self.assertFormError(
+            response.context['form'],
+            'end_date',
+            'End date cannot be before the start date.'
+        )
