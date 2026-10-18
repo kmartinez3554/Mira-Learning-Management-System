@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Create Assignment | Mira{% endblock %}
+
+{% block content %}
+
+<div class="container py-4">
+
+    <a href="{% url 'question_bank:list' course.id %}"
+       class="btn btn-outline-secondary mb-4">
+        Back to Question Bank
+    </a>
+
+    <h1 class="h3">Create Assignment</h1>
+
+    <p class="text-muted">
+        Course: {{ course.name }}
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+
+                <h2 class="h5 mb-3">Assignment Information</h2>
+
+                {{ form.non_field_errors }}
+
+                <div class="mb-3">
+                    <label class="form-label">Title</label>
+                    {{ form.title }}
+                    {{ form.title.errors }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    {{ form.description }}
+                    {{ form.description.errors }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Due Date</label>
+                    {{ form.due_at }}
+                    {{ form.due_at.errors }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Points Possible</label>
+                    {{ form.points_possible }}
+                    {{ form.points_possible.errors }}
+                </div>
+
+            </div>
+        </div>
+
+        <h2 class="h4 mb-3">
+            Select Questions from Question Bank
+        </h2>
+
+        {% if form.question_templates.errors %}
+            <div class="alert alert-danger">
+                {{ form.question_templates.errors }}
+            </div>
+        {% endif %}
+
+        <div class="row g-3 mb-4">
+
+            {% for template in templates %}
+
+                <div class="col-md-6">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+
+                            <div class="form-check mb-3">
+
+                                <input
+                                    type="checkbox"
+                                    class="form-check-input"
+                                    name="question_templates"
+                                    value="{{ template.id }}"
+                                    id="template-{{ template.id }}"
+                                    {% if template.id|stringformat:"s" in selected_ids %}checked{% endif %}
+                                >
+
+                                <label
+                                    class="form-check-label fw-bold"
+                                    for="template-{{ template.id }}">
+                                    {{ template.topic }}
+                                </label>
+
+                            </div>
+
+                            <p class="text-muted small">
+                                {{ template.subject }} |
+                                {{ template.unit }} |
+                                {{ template.get_difficulty_display }}
+                            </p>
+
+                            {% with example=template.variations.all|first %}
+
+                                {% if example %}
+
+                                    <p class="fw-semibold">
+                                        Example Question:
+                                    </p>
+
+                                    <p>{{ example.rendered_question }}</p>
+
+                                    <p class="text-muted small">
+                                        Answer: {{ example.correct_answer }}
+                                    </p>
+
+                                {% else %}
+
+                                    <p class="text-muted">
+                                        No example available.
+                                    </p>
+
+                                {% endif %}
+
+                            {% endwith %}
+
+                        </div>
+                    </div>
+                </div>
+
+            {% empty %}
+
+                <p>No question templates available.</p>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+
+            <a href="{% url 'question_bank:list' course.id %}"
+               class="btn btn-outline-secondary">
+                Cancel
+            </a>
+
+            <button type="submit" class="btn btn-primary">
+                Create Draft Assignment
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}
