@@ -28,13 +28,15 @@
     </li>
 
     <li class="nav-item">
-      <a class="nav-link" href="#">Assignments</a>
+      <a class="nav-link disabled" href="#">Assignments</a>
     </li>
     <li class="nav-item">
-      <a class="nav-link" href="#">Quizzes</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'viewAllQuizzes' %} active {% endif %}"
+        {% if request.resolver_match.url_name == 'viewAllQuizzes' %} aria-current="page" {% endif %}
+        href="{% url 'quizzes:viewAllQuizzes' course.id %}">Quizzes</a>
     </li>
     <li class="nav-item">
-      <a class="nav-link" href="#">Grades</a>
+      <a class="nav-link disabled" href="#">Grades</a>
     </li>
 
     {% if user.role == 'teacher' %}

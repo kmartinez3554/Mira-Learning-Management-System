@@ -23,7 +23,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
 
     path('courses/', include('question_bank.urls')),
-
+    path('courses/', include('quizzes.urls')),
     path('', include('public.urls')),
     path('', include('accounts.urls')),
     path('courses/', include('courses.urls')),
