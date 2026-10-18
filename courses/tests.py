@@ -383,8 +383,7 @@ class CourseListTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['class_average'], Decimal('80.00'))
         self.assertEqual(response.context['graded_student_count'], 2)
-<<<<<<< HEAD
-        self.assertContains(response, '80.0%')
+        self.assertContains(response, '80.00%')
 
 
 class CourseCreationValidationTests(TestCase):
@@ -496,6 +495,3 @@ class CourseCreationValidationTests(TestCase):
             'end_date',
             'End date cannot be before the start date.'
         )
-=======
-        self.assertContains(response, '80.00%')
->>>>>>> origin/main
