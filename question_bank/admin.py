@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import QuestionTemplate, TemplateVariation
+from .models import QuestionTemplate, TemplateVariation, AssignmentQuestion
 
 @admin.register(QuestionTemplate)
 class QuestionTemplateAdmin(admin.ModelAdmin):
@@ -39,4 +39,17 @@ class TemplateVariationAdmin(admin.ModelAdmin):
     
     search_fields = (
         "rendered_question",
+    )
+
+@admin.register(AssignmentQuestion)
+class AssignmentQuestionAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "assignment",
+        "question_template",
+        "added_at",
+    )
+
+    list_filter = (
+        "assignment__course",
     )

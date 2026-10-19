@@ -9,10 +9,12 @@ class AssignmentAdmin(admin.ModelAdmin):
     list_filter = ('status', 'course')
     search_fields = ('title', 'course__name', 'course__section')
 
-
-
 @admin.register(Submission)
 class SubmissionAdmin(admin.ModelAdmin):
-    list_display = ('assignment', 'student', 'score', 'grading_status', 'submitted_at')
-    list_filter = ('grading_status', 'assignment__course')
-    search_fields = ('student__email', 'assignment__title')
+    list_display = (
+        "student", "assignment", "score",
+        "grading_status", "submitted_at",
+    )
+    list_filter = ("grading_status", "assignment__course")
+    search_fields = ("student__email", "assignment__title")
+    list_select_related = ("student", "assignment")

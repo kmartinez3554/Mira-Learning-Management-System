@@ -2,8 +2,13 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from assessments.models import Assignment
 from courses .models import Course
-from .models import QuestionTemplate
+from .models import (
+    QuestionTemplate,
+    TemplateVariation,
+    AssignmentQuestion,
+)
 
 class QuestionsBankAccessTests(TestCase):
     def setUp(self):
@@ -117,3 +122,295 @@ class QuestionsBankAccessTests(TestCase):
 
         #Shared template from course A should be visible in course B
         self.assertContains(response, "Algebra 1")
+
+    def test_example_question_and_answer_displayed(self):
+        #Create a variation for addition template
+        TemplateVariation.objects.create(
+            question_template=self.template,
+            parameters={"x": 5, "y": 3},
+            rendered_question="Solve: What is 3 + 5?",
+            correct_answer="8"
+        )
+
+        #Login as course teacher
+        self.client.force_login(self.teacher_a)
+
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id]
+        )
+
+        response = self.client.get(url)
+
+        #Check if example question appears
+        self.assertContains(response, "What is 3 + 5?")
+        
+        #Check if answer section appears
+        self.assertContains(response, "Correct Answer")
+        self.assertContains(response, "8")
+
+    def test_subject_filter_and_sort(self):
+        # Create a Science template.
+        QuestionTemplate.objects.create(
+            problem_type="short_answer",
+            subject="Science",
+            unit="Unit 2",
+            topic="Gravity",
+            formula={},
+            answer_template={},
+            difficulty="medium"
+        )
+
+        # Create an Art template.
+        QuestionTemplate.objects.create(
+            problem_type="short_answer",
+            subject="Art",
+            unit="Unit 1",
+            topic="Drawing",
+            formula={},
+            answer_template={},
+            difficulty="easy"
+        )
+
+        self.client.force_login(self.teacher_a)
+
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id]
+        )
+
+        # Test 1: Filter to Science.
+        response = self.client.get(
+            url,
+            {"subject": "Science"}
+        )
+
+        # Get the topics actually returned by the database.
+        topics = list(
+            response.context["templates"].values_list(
+                "topic",
+                flat=True
+            )
+        )
+
+        # Only the Science question should be returned.
+        self.assertEqual(topics, ["Gravity"])
+
+        # Test 2: Sort subjects A-Z.
+        response = self.client.get(
+            url,
+            {"sort": "subject"}
+        )
+
+        subjects = list(
+            response.context["templates"].values_list(
+                "subject",
+                flat=True
+            )
+        )
+
+        self.assertEqual(
+                subjects,
+                ["Art", "Mathematics", "Science"]
+            )
+
+        # Test 3: Sort subjects Z-A.
+        response = self.client.get(
+            url,
+            {"sort": "subject_desc"}
+        )
+
+        subjects = list(
+            response.context["templates"].values_list(
+                "subject",
+                flat=True
+            )
+        )
+
+        self.assertEqual(
+            subjects,
+            ["Science", "Mathematics", "Art"]
+        )
+
+    def test_template_can_be_added_to_assignment(self):
+        #create assignment in Course A
+        assignment = Assignment.objects.create(
+            course=self.course_a,
+            title="Chapter 1 Homework",
+            description="Practice linear equations.",
+            status=Assignment.Status.DRAFT,
+        )
+
+        #selects a template question
+        AssignmentQuestion.objects.create(
+            assignment=assignment,
+            question_template=self.template,
+        )
+
+        #verify the assignment has a questiontemplate
+        self.assertEqual(
+            assignment.selected_questions.count(),
+            1,
+        )
+
+        #verifies the correct template
+        selected = assignment.selected_questions.first()
+
+        self.assertEqual(
+            selected.question_template,
+            self.template,
+        )
+
+    def test_cannot_add_question_to_published_assignment(self):
+
+        assignment = Assignment.objects.create(
+            course=self.course_a,
+            title="Published Algebra Homework",
+            status=Assignment.Status.PUBLISHED,
+        )
+
+        self.client.force_login(self.teacher_a)
+
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id],
+        )
+
+        response = self.client.post(
+            url,
+            {
+                "assignment_id": assignment.id,
+                "question_template_id": self.template.id,
+            }
+        )
+
+        # Published assignments should not be editable.
+        self.assertEqual(response.status_code, 404)
+
+        # No question should have been added.
+        self.assertEqual(
+            AssignmentQuestion.objects.filter(
+                assignment=assignment
+            ).count(),
+            0
+        )
+
+    def test_other_teacher_cannot_add_question(self):
+
+        assignment = Assignment.objects.create(
+            course=self.course_a,
+            title="Teacher A Homework",
+            status=Assignment.Status.DRAFT,
+        )
+
+        # Log in as a different teacher.
+        self.client.force_login(self.teacher_b)
+
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id],
+        )
+
+        response = self.client.post(
+            url,
+            {
+                "assignment_id": assignment.id,
+                "question_template_id": self.template.id,
+            }
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+        self.assertEqual(
+            AssignmentQuestion.objects.filter(
+                assignment=assignment
+            ).count(),
+            0
+        )
+
+    def test_teacher_can_open_create_assignment_page(self):
+
+        # Log in as a teacher.
+        self.client.force_login(self.teacher_a)
+
+        # Find the Create Assignment URL.
+        url = reverse(
+            "question_bank:create_assignment",
+            args=[self.course_a.id],
+        )
+
+        # Simulate opening the page.
+        response = self.client.get(url)
+
+        # The page should load successfully.
+        self.assertEqual(response.status_code, 200)
+
+        # Make sure the correct HTML template is used.
+        self.assertTemplateUsed(
+            response,
+            "question_bank/create_assignment.html",
+        )
+
+    def test_other_teacher_cannot_create_assignment(self):
+
+        # Log in as Teacher B.
+        self.client.force_login(self.teacher_b)
+
+        # Try to create an assignment in Teacher A's course.
+        url = reverse(
+            "question_bank:create_assignment",
+            args=[self.course_a.id],
+        )
+
+        response = self.client.post(
+            url,
+            {
+                "title": "Unauthorized Homework",
+                "description": "This should not be saved.",
+                "points_possible": 100,
+                "due_at": "",
+                "question_templates": [self.template.id],
+            },
+        )
+
+        # Teacher B should be denied access.
+        self.assertEqual(response.status_code, 404)
+
+        # Verify the assignment was never created.
+        self.assertFalse(
+            Assignment.objects.filter(
+                course=self.course_a,
+                title="Unauthorized Homework",
+            ).exists()
+        )
+
+    def test_cannot_create_assignment_without_questions(self):
+
+        self.client.force_login(self.teacher_a)
+
+        url = reverse(
+            "question_bank:create_assignment",
+            args=[self.course_a.id],
+        )
+
+        response = self.client.post(
+            url,
+            {
+                "title": "Empty Homework",
+                "description": "No questions selected.",
+                "points_possible": 100,
+                "due_at": "",
+                "question_templates": [],
+            },
+        )
+
+        # Invalid form should display again.
+        self.assertEqual(response.status_code, 200)
+
+        # An assignment should not have been created.
+        self.assertFalse(
+            Assignment.objects.filter(
+                course=self.course_a,
+                title="Empty Homework",
+            ).exists()
+        )

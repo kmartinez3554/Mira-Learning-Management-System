@@ -43,16 +43,6 @@ Open the application at [http://localhost:8000](http://localhost:8000)
 
 After creating a superuser, open [http://localhost:8000/admin/](http://localhost:8000/admin/) and sign in with its email and password.
 
-Use the admin panel to create initial data in this order:
-
-1. Users: assign each account the Teacher or Student role. Ordinary accounts do not need staff or superuser permissions.
-2. Courses: select a teacher.
-3. Enrollments: select a course and student.
-4. Assignments: select a course and enter the assignment details.
-
-The admin account and records persist between normal container restarts. Recreate them only after resetting the database.
-
-If your database was migrated before the custom user model was added, it may require a reset or data migration. Do not delete a database containing data you need to preserve.
 
 ### Demonstration data
 
@@ -68,13 +58,6 @@ docker compose exec -T web python manage.py test --verbosity 2 --noinput
 
 Django creates a separate test database and removes it when the suite finishes. The GitHub Actions workflow runs the same suite using Docker Compose.
 
-### Infrastructure layout
-
-`compose.yaml` builds from the repository root using `infrastructure/docker/Dockerfile`. The image keeps `/app` as its working directory and launches `infrastructure/docker/start.py`. Startup applies migrations, runs the existing `seed` command, and starts the development server in that order. A migration or seed failure stops startup.
-
-The root build context preserves the Dockerfile's copy paths. Compose keeps the source bind mount, PostgreSQL and media volumes, service names, and ports in its root configuration.
-
-Feature templates belong in each app's `templates/<app_name>/` directory. Shared layouts remain in the root `templates/` directory.
 
 ### Stop the application
 
