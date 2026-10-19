@@ -1,0 +1,103 @@
+{% extends "courses/course_base.html" %}
+
+{% block title %}Assignments | {{ course.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h1 class="h2 mb-0">Assignments</h1>
+  <span class="text-body-secondary">{{ course.name }} · Section {{ course.section }}</span>
+</div>
+
+<div class="row g-3">
+  {% for assignment in assignments %}
+  <div class="col-md-6">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <h2 class="h5 mb-0">{{ assignment.title }}</h2>
+          {% if assignment.status == "published" %}
+          <span class="badge text-bg-success">Open</span>
+          {% elif assignment.status == "closed" %}
+          <span class="badge text-bg-secondary">Closed</span>
+          {% else %}
+          <span class="badge text-bg-warning">Draft</span>
+          {% endif %}
+        </div>
+
+        <p class="text-body-secondary small mb-2">
+          {% if assignment.due_at %}Due {{ assignment.due_at|date:"M d, Y g:i A" }}{% else %}No due date{% endif %}
+          · {{ assignment.points_possible }} points
+        </p>
+
+        {% if assignment.description %}
+        <p class="card-text">{{ assignment.description }}</p>
+        {% endif %}
+
+        {% if submitted_id == assignment.id %}
+        <div class="alert alert-success py-2 small">Your work was submitted.</div>
+        {% elif missing_id == assignment.id %}
+        <div class="alert alert-danger py-2 small">Choose a file before submitting.</div>
+        {% elif too_long_id == assignment.id %}
+        <div class="alert alert-danger py-2 small">Comments can be at most {{ comment_max_length }} characters.</div>
+        {% endif %}
+
+        <div class="mt-auto pt-2">
+          {% if assignment.attachment %}
+          <a class="btn btn-outline-primary btn-sm" href="{% url 'assignment_download' course.id assignment.id %}">Download file</a>
+          {% else %}
+          <span class="text-body-secondary small">No file attached</span>
+          {% endif %}
+
+          {% if not is_course_teacher %}
+            {% if assignment.my_submission %}
+            <p class="text-success small mb-0 mt-3">
+              <strong>Submitted</strong> {{ assignment.my_submission.submitted_at|date:"M d, Y g:i A" }}
+            </p>
+
+            {% if assignment.my_submission.grading_status == "excused" %}
+            <p class="small mb-0 mt-1"><span class="badge text-bg-info">Excused</span></p>
+            {% elif assignment.my_submission.score is not None %}
+            <p class="small mb-0 mt-1 submission-grade">
+              <strong>Grade:</strong> {{ assignment.my_submission.score|floatformat:"-2" }} / {{ assignment.points_possible }}
+            </p>
+            {% else %}
+            <p class="text-body-secondary small mb-0 mt-1">Not graded yet</p>
+            {% endif %}
+
+            {% if assignment.my_submission.comment %}
+            <div class="border rounded p-2 mt-2 small">
+              <div class="text-body-secondary mb-1">Your comment</div>
+              <div class="submission-comment">{{ assignment.my_submission.comment|linebreaksbr }}</div>
+            </div>
+            {% endif %}
+
+            {% if assignment.my_submission.feedback %}
+            <div class="border border-primary-subtle bg-primary-subtle rounded p-2 mt-2 small">
+              <div class="fw-semibold mb-1">Teacher feedback</div>
+              <div class="submission-feedback">{{ assignment.my_submission.feedback|linebreaksbr }}</div>
+            </div>
+            {% endif %}
+            {% elif assignment.status == "published" %}
+            <form method="post" action="{% url 'assignment_submit' course.id assignment.id %}" enctype="multipart/form-data" class="mt-3">
+              {% csrf_token %}
+              <label class="form-label small" for="submission-file-{{ assignment.id }}">Upload your work</label>
+              <input type="file" name="file" id="submission-file-{{ assignment.id }}" class="form-control form-control-sm mb-2" required>
+              <label class="form-label small" for="submission-comment-{{ assignment.id }}">Comment for your teacher (optional)</label>
+              <textarea name="comment" id="submission-comment-{{ assignment.id }}" class="form-control form-control-sm mb-2" rows="2" maxlength="{{ comment_max_length }}"></textarea>
+              <button type="submit" class="btn btn-primary btn-sm">Submit</button>
+            </form>
+            {% else %}
+            <p class="text-body-secondary small mb-0 mt-3">Submissions are closed.</p>
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <p class="text-body-secondary">No assignments have been posted yet.</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

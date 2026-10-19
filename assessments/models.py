@@ -17,6 +17,7 @@ class Assignment(models.Model):
     description = models.TextField(blank=True)
     due_at = models.DateTimeField(null=True, blank=True)
     points_possible = models.PositiveIntegerField(default=100)
+    attachment = models.FileField(upload_to='assignments/', blank=True)
     status = models.CharField(
         max_length=10,
         choices=Status.choices,
@@ -51,7 +52,12 @@ class Submission(models.Model):
         on_delete = models.CASCADE,
         related_name = 'submissions',
         limit_choices_to = {'role': 'student'}
+        
     )
+
+    file = models.FileField(upload_to='submissions/', blank=True)
+    comment = models.TextField(blank=True)
+    feedback = models.TextField(blank=True)
 
     submitted_at = models.DateTimeField(
         auto_now_add = True

@@ -1,6 +1,11 @@
+import os
+
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
+from django.http import FileResponse, Http404
+from django.urls import reverse
+from django.views.decorators.http import require_POST
 
 from django.utils import timezone
 
@@ -8,6 +13,8 @@ from assessments.models import Assignment, Submission
 from assessments.services import calculate_course_grade, calculate_class_average
 from .forms import CourseForm
 from .models import Course
+
+COMMENT_MAX_LENGTH = 1000
 
 @login_required
 def course_list(request):
@@ -193,3 +200,114 @@ def classlist(request, course_id):
          "teacher": course.teacher
         }
     )
+
+
+def visible_assignments(course, is_course_teacher):
+    assignments = course.assignments.all()
+    if not is_course_teacher:
+        assignments = assignments.exclude(status=Assignment.Status.DRAFT)
+    return assignments
+
+
+def int_param(request, name):
+    try:
+        return int(request.GET.get(name, ""))
+    except ValueError:
+        return None
+
+
+@login_required
+def assignment_list(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    is_course_teacher = (request.user.role == "teacher" and course.teacher_id == request.user.id)
+    is_enrolled_student = (request.user.role == "student"
+                           and course.enrollments.filter(student=request.user).exists())
+
+    if not (is_course_teacher or is_enrolled_student):
+        return redirect("course_list")
+
+    assignments = list(visible_assignments(course, is_course_teacher))
+
+    if is_enrolled_student:
+        my_submissions = {
+            submission.assignment_id: submission
+            for submission in Submission.objects.filter(student=request.user, assignment__course=course)
+        }
+        for assignment in assignments:
+            assignment.my_submission = my_submissions.get(assignment.id)
+
+    return render(
+        request,
+        "courses/assignments/assignment_list.html",
+        {
+            "course": course,
+            "assignments": assignments,
+            "is_course_teacher": is_course_teacher,
+            "submitted_id": int_param(request, "submitted"),
+            "missing_id": int_param(request, "missing"),
+            "too_long_id": int_param(request, "toolong"),
+            "comment_max_length": COMMENT_MAX_LENGTH,
+        }
+    )
+
+
+@login_required
+def assignment_download(request, course_id, assignment_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    is_course_teacher = (request.user.role == "teacher" and course.teacher_id == request.user.id)
+    is_enrolled_student = (request.user.role == "student"
+                           and course.enrollments.filter(student=request.user).exists())
+
+    if not (is_course_teacher or is_enrolled_student):
+        return redirect("course_list")
+
+    assignment = get_object_or_404(visible_assignments(course, is_course_teacher), pk=assignment_id)
+
+    if not assignment.attachment:
+        raise Http404("This assignment has no file.")
+
+    return FileResponse(
+        assignment.attachment.open("rb"),
+        as_attachment=True,
+        filename=os.path.basename(assignment.attachment.name),
+    )
+
+
+@login_required
+@require_POST
+def assignment_submit(request, course_id, assignment_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    is_enrolled_student = (request.user.role == "student"
+                           and course.enrollments.filter(student=request.user).exists())
+
+    if not is_enrolled_student:
+        return redirect("course_list")
+
+    assignment = get_object_or_404(
+        course.assignments,
+        pk=assignment_id,
+        status=Assignment.Status.PUBLISHED,
+    )
+    list_url = reverse("assignment_list", args=[course.id])
+
+    if Submission.objects.filter(assignment=assignment, student=request.user).exists():
+        return redirect(f"{list_url}?submitted={assignment.id}")
+
+    uploaded = request.FILES.get("file")
+    if not uploaded:
+        return redirect(f"{list_url}?missing={assignment.id}")
+
+    comment = request.POST.get("comment", "").strip()
+    if len(comment) > COMMENT_MAX_LENGTH:
+        return redirect(f"{list_url}?toolong={assignment.id}")
+
+    Submission.objects.create(
+        assignment=assignment,
+        student=request.user,
+        file=uploaded,
+        comment=comment,
+    )
+    return redirect(f"{list_url}?submitted={assignment.id}")
