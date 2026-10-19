@@ -44,6 +44,9 @@ class QuestionTemplate(models.Model):
     def __str__(self):
         return f"{self.topic} - {self.get_difficulty_display()}"
 
+    class Meta:
+        verbose_name = "Question Template"
+
 class TemplateVariation(models.Model):
     question_template = models.ForeignKey(
         QuestionTemplate,
@@ -57,6 +60,9 @@ class TemplateVariation(models.Model):
 
     def __str__(self):
         return f"Variation {self.pk} of Template {self.question_template_id}"
+
+    class Meta:
+        verbose_name = "Template Variation"
 
 class AssignmentQuestion(models.Model):
     # assignment receiving question
@@ -85,6 +91,7 @@ class AssignmentQuestion(models.Model):
                 name="unique_assignment_question_template",
             )
         ]
+        verbose_name = "Assignment Question"
 
     def __str__(self):
         return (

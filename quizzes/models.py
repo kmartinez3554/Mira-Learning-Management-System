@@ -43,6 +43,8 @@ class Quiz(models.Model):
     
     class Meta:
         ordering = ('due_at', 'title')
+        verbose_name = "Quiz"
+        verbose_name_plural = "Quizzes"
     
     def __str__(self):
         return f'{self.course}: {self.title}'
@@ -73,6 +75,10 @@ class QuizQuestion(models.Model):
     )
     points_possible = models.PositiveIntegerField(default=10)
     position = models.PositiveIntegerField(default=1)
+    
+    class Meta:
+        verbose_name = "Quiz Question"
+        verbose_name_plural = "Quiz Questions"
 
 class QuizAttempt(models.Model):
     class Status(models.TextChoices):
@@ -127,4 +133,6 @@ class QuizAttempt(models.Model):
                 name="unique_student_quiz_attempt_number",
             ),
         ]
+        verbose_name = "Quiz Attempt"
+        verbose_name_plural = "Quiz Attempts"
     

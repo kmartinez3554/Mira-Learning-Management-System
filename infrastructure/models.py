@@ -13,6 +13,9 @@ class SeededUser(models.Model): # Represents that a user has been seeded, if not
     def __str__(self):
         return self.key
 
+    class Meta:
+         verbose_name = "Seeded User"
+
 class SeededCourse(models.Model):
     key = models.CharField(unique=True)
 
@@ -22,5 +25,8 @@ class SeededCourse(models.Model):
         related_name="seed_record"
     )
 
+    class Meta:
+         verbose_name = "Seeded Course"
+         
     def __str__(self):
             return self.key
