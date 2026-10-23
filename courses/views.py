@@ -2,7 +2,7 @@ import os
 
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import FileResponse, Http404
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -11,7 +11,10 @@ from django.utils import timezone
 
 from assessments.models import Assignment, Submission
 from assessments.services import calculate_course_grade, calculate_class_average
+from assessments.forms import AssignmentForm
+from question_bank.models import AssignmentQuestion
 from .forms import CourseForm
+from .documents import generate_assignment_files
 from .models import Course
 
 COMMENT_MAX_LENGTH = 1000
@@ -216,20 +219,23 @@ def int_param(request, name):
         return None
 
 
-@login_required
-def assignment_list(request, course_id):
-    course = get_object_or_404(Course, pk=course_id)
+def is_teacher_of(request, course):
+    return request.user.role == "teacher" and course.teacher_id == request.user.id
 
-    is_course_teacher = (request.user.role == "teacher" and course.teacher_id == request.user.id)
-    is_enrolled_student = (request.user.role == "student"
-                           and course.enrollments.filter(student=request.user).exists())
 
-    if not (is_course_teacher or is_enrolled_student):
-        return redirect("course_list")
-
+def assignment_page(request, course, is_course_teacher, form=None):
     assignments = list(visible_assignments(course, is_course_teacher))
 
-    if is_enrolled_student:
+    if is_course_teacher:
+        problem_counts = dict(
+            AssignmentQuestion.objects.filter(assignment__course=course)
+            .order_by()
+            .values_list("assignment")
+            .annotate(total=Count("id"))
+        )
+        for assignment in assignments:
+            assignment.problem_count = problem_counts.get(assignment.id, 0)
+    else:
         my_submissions = {
             submission.assignment_id: submission
             for submission in Submission.objects.filter(student=request.user, assignment__course=course)
@@ -244,19 +250,37 @@ def assignment_list(request, course_id):
             "course": course,
             "assignments": assignments,
             "is_course_teacher": is_course_teacher,
+            "form": (form or AssignmentForm()) if is_course_teacher else None,
+            "show_form": form is not None,
             "submitted_id": int_param(request, "submitted"),
             "missing_id": int_param(request, "missing"),
             "too_long_id": int_param(request, "toolong"),
+            "created_id": int_param(request, "created"),
+            "published_id": int_param(request, "published"),
             "comment_max_length": COMMENT_MAX_LENGTH,
         }
     )
 
 
 @login_required
+def assignment_list(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    is_course_teacher = is_teacher_of(request, course)
+    is_enrolled_student = (request.user.role == "student"
+                           and course.enrollments.filter(student=request.user).exists())
+
+    if not (is_course_teacher or is_enrolled_student):
+        return redirect("course_list")
+
+    return assignment_page(request, course, is_course_teacher)
+
+
+@login_required
 def assignment_download(request, course_id, assignment_id):
     course = get_object_or_404(Course, pk=course_id)
 
-    is_course_teacher = (request.user.role == "teacher" and course.teacher_id == request.user.id)
+    is_course_teacher = is_teacher_of(request, course)
     is_enrolled_student = (request.user.role == "student"
                            and course.enrollments.filter(student=request.user).exists())
 
@@ -311,3 +335,140 @@ def assignment_submit(request, course_id, assignment_id):
         comment=comment,
     )
     return redirect(f"{list_url}?submitted={assignment.id}")
+
+
+@login_required
+@require_POST
+def assignment_create(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    form = AssignmentForm(request.POST, request.FILES)
+    if not form.is_valid():
+        return assignment_page(request, course, True, form=form)
+
+    assignment = form.save(commit=False)
+    assignment.course = course
+    assignment.save()
+    return redirect(f"{reverse('assignment_list', args=[course.id])}?created={assignment.id}")
+
+
+@login_required
+@require_POST
+def assignment_publish(request, course_id, assignment_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    assignment = get_object_or_404(
+        course.assignments,
+        pk=assignment_id,
+        status=Assignment.Status.DRAFT,
+    )
+    assignment.status = Assignment.Status.PUBLISHED
+    assignment.save()
+    return redirect(f"{reverse('assignment_list', args=[course.id])}?published={assignment.id}")
+
+
+def assignment_problems(assignment):
+    links = (
+        AssignmentQuestion.objects.filter(assignment=assignment)
+        .select_related("question_template")
+        .prefetch_related("question_template__variations")
+    )
+    problems = []
+    for link in links:
+        variation = min(link.question_template.variations.all(), key=lambda v: v.pk, default=None)
+        problems.append({
+            "link": link,
+            "template": link.question_template,
+            "variation": variation,
+            "text": variation.rendered_question if variation else "",
+        })
+    return problems
+
+
+@login_required
+def assignment_document(request, course_id, assignment_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    assignment = get_object_or_404(course.assignments, pk=assignment_id)
+
+    return render(
+        request,
+        "courses/assignments/assignment_document.html",
+        {
+            "course": course,
+            "assignment": assignment,
+            "problems": assignment_problems(assignment),
+            "removed": request.GET.get("removed") == "1",
+            "generated": request.GET.get("generated") == "1",
+            "no_problems": request.GET.get("noproblems") == "1",
+        }
+    )
+
+
+@login_required
+@require_POST
+def assignment_remove_question(request, course_id, assignment_id, link_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    assignment = get_object_or_404(
+        course.assignments,
+        pk=assignment_id,
+        status=Assignment.Status.DRAFT,
+    )
+    link = get_object_or_404(AssignmentQuestion, pk=link_id, assignment=assignment)
+    link.delete()
+    return redirect(f"{reverse('assignment_document', args=[course.id, assignment.id])}?removed=1")
+
+
+@login_required
+@require_POST
+def assignment_generate_files(request, course_id, assignment_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    assignment = get_object_or_404(
+        course.assignments,
+        pk=assignment_id,
+        status=Assignment.Status.DRAFT,
+    )
+    document_url = reverse("assignment_document", args=[course.id, assignment.id])
+
+    problems = assignment_problems(assignment)
+    if not problems:
+        return redirect(f"{document_url}?noproblems=1")
+
+    generate_assignment_files(assignment, problems)
+    return redirect(f"{document_url}?generated=1")
+
+
+@login_required
+def assignment_answer_key(request, course_id, assignment_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    assignment = get_object_or_404(course.assignments, pk=assignment_id)
+
+    if not assignment.answer_key:
+        raise Http404("This assignment has no answer key.")
+
+    return FileResponse(
+        assignment.answer_key.open("rb"),
+        as_attachment=True,
+        filename=os.path.basename(assignment.answer_key.name),
+    )

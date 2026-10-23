@@ -29,4 +29,37 @@ urlpatterns = [
         views.assignment_submit,
         name='assignment_submit',
     ),
+
+    path(
+        '<int:course_id>/assignments/new/',
+        views.assignment_create,
+        name='assignment_create',
+    ),
+    path(
+        '<int:course_id>/assignments/<int:assignment_id>/publish/',
+        views.assignment_publish,
+        name='assignment_publish',
+    ),
+
+    path(
+        '<int:course_id>/assignments/<int:assignment_id>/problems/',
+        views.assignment_document,
+        name='assignment_document',
+    ),
+    path(
+        '<int:course_id>/assignments/<int:assignment_id>/problems/<int:link_id>/remove/',
+        views.assignment_remove_question,
+        name='assignment_remove_question',
+    ),
+
+    path(
+        '<int:course_id>/assignments/<int:assignment_id>/generate-files/',
+        views.assignment_generate_files,
+        name='assignment_generate_files',
+    ),
+    path(
+        '<int:course_id>/assignments/<int:assignment_id>/answer-key/',
+        views.assignment_answer_key,
+        name='assignment_answer_key',
+    ),
 ]
