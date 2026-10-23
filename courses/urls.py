@@ -29,4 +29,15 @@ urlpatterns = [
         views.assignment_submit,
         name='assignment_submit',
     ),
+
+    path(
+        '<int:course_id>/assignments/new/',
+        views.assignment_create,
+        name='assignment_create',
+    ),
+    path(
+        '<int:course_id>/assignments/<int:assignment_id>/publish/',
+        views.assignment_publish,
+        name='assignment_publish',
+    ),
 ]

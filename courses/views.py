@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from assessments.models import Assignment, Submission
 from assessments.services import calculate_course_grade, calculate_class_average
+from assessments.forms import AssignmentForm
 from .forms import CourseForm
 from .models import Course
 
@@ -216,20 +217,10 @@ def int_param(request, name):
         return None
 
 
-@login_required
-def assignment_list(request, course_id):
-    course = get_object_or_404(Course, pk=course_id)
-
-    is_course_teacher = (request.user.role == "teacher" and course.teacher_id == request.user.id)
-    is_enrolled_student = (request.user.role == "student"
-                           and course.enrollments.filter(student=request.user).exists())
-
-    if not (is_course_teacher or is_enrolled_student):
-        return redirect("course_list")
-
+def assignment_page(request, course, is_course_teacher, form=None):
     assignments = list(visible_assignments(course, is_course_teacher))
 
-    if is_enrolled_student:
+    if not is_course_teacher:
         my_submissions = {
             submission.assignment_id: submission
             for submission in Submission.objects.filter(student=request.user, assignment__course=course)
@@ -244,12 +235,30 @@ def assignment_list(request, course_id):
             "course": course,
             "assignments": assignments,
             "is_course_teacher": is_course_teacher,
+            "form": (form or AssignmentForm()) if is_course_teacher else None,
+            "show_form": form is not None,
             "submitted_id": int_param(request, "submitted"),
             "missing_id": int_param(request, "missing"),
             "too_long_id": int_param(request, "toolong"),
+            "created_id": int_param(request, "created"),
+            "published_id": int_param(request, "published"),
             "comment_max_length": COMMENT_MAX_LENGTH,
         }
     )
+
+
+@login_required
+def assignment_list(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    is_course_teacher = (request.user.role == "teacher" and course.teacher_id == request.user.id)
+    is_enrolled_student = (request.user.role == "student"
+                           and course.enrollments.filter(student=request.user).exists())
+
+    if not (is_course_teacher or is_enrolled_student):
+        return redirect("course_list")
+
+    return assignment_page(request, course, is_course_teacher)
 
 
 @login_required
@@ -311,3 +320,39 @@ def assignment_submit(request, course_id, assignment_id):
         comment=comment,
     )
     return redirect(f"{list_url}?submitted={assignment.id}")
+
+
+@login_required
+@require_POST
+def assignment_create(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not (request.user.role == "teacher" and course.teacher_id == request.user.id):
+        return redirect("course_list")
+
+    form = AssignmentForm(request.POST, request.FILES)
+    if not form.is_valid():
+        return assignment_page(request, course, True, form=form)
+
+    assignment = form.save(commit=False)
+    assignment.course = course
+    assignment.save()
+    return redirect(f"{reverse('assignment_list', args=[course.id])}?created={assignment.id}")
+
+
+@login_required
+@require_POST
+def assignment_publish(request, course_id, assignment_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not (request.user.role == "teacher" and course.teacher_id == request.user.id):
+        return redirect("course_list")
+
+    assignment = get_object_or_404(
+        course.assignments,
+        pk=assignment_id,
+        status=Assignment.Status.DRAFT,
+    )
+    assignment.status = Assignment.Status.PUBLISHED
+    assignment.save()
+    return redirect(f"{reverse('assignment_list', args=[course.id])}?published={assignment.id}")
