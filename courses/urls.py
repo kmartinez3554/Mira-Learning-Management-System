@@ -40,4 +40,15 @@ urlpatterns = [
         views.assignment_publish,
         name='assignment_publish',
     ),
+
+    path(
+        '<int:course_id>/assignments/<int:assignment_id>/problems/',
+        views.assignment_document,
+        name='assignment_document',
+    ),
+    path(
+        '<int:course_id>/assignments/<int:assignment_id>/problems/<int:link_id>/remove/',
+        views.assignment_remove_question,
+        name='assignment_remove_question',
+    ),
 ]

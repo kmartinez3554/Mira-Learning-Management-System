@@ -83,13 +83,16 @@
           <span class="text-body-secondary small">No file attached</span>
           {% endif %}
 
-          {% if is_course_teacher %}
-            {% if assignment.status == "draft" %}
-            <form method="post" action="{% url 'assignment_publish' course.id assignment.id %}" class="mt-3">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-success btn-sm">Publish</button>
-            </form>
-            {% endif %}
+                    {% if is_course_teacher %}
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              <a class="btn btn-outline-secondary btn-sm" href="{% url 'assignment_document' course.id assignment.id %}">Problems ({{ assignment.problem_count }})</a>
+              {% if assignment.status == "draft" %}
+              <form method="post" action="{% url 'assignment_publish' course.id assignment.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-success btn-sm">Publish</button>
+              </form>
+              {% endif %}
+            </div>
           {% else %}
             {% if assignment.my_submission %}
             <p class="text-success small mb-0 mt-3">
