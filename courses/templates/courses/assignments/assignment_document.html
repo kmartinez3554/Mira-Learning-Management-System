@@ -23,11 +23,43 @@
 
 {% if removed %}
 <div class="alert alert-success d-print-none">Problem removed.</div>
+{% elif generated %}
+<div class="alert alert-success d-print-none">Assignment and answer key files created.</div>
+{% elif no_problems %}
+<div class="alert alert-danger d-print-none">Add at least one problem before creating files.</div>
 {% endif %}
 
 {% if assignment.status != "draft" %}
 <p class="text-body-secondary small d-print-none">This assignment is {{ assignment.get_status_display|lower }}, so its problems can't be changed.</p>
 {% endif %}
+
+<section class="card shadow-sm mb-4 d-print-none" aria-labelledby="files-heading">
+  <div class="card-body">
+    <h2 id="files-heading" class="h6 mb-2">Assignment files</h2>
+    {% if assignment.attachment or assignment.answer_key %}
+    <div class="d-flex flex-wrap gap-2 mb-2">
+      {% if assignment.attachment %}
+      <a class="btn btn-outline-primary btn-sm" href="{% url 'assignment_download' course.id assignment.id %}">Download assignment</a>
+      {% endif %}
+      {% if assignment.answer_key %}
+      <a class="btn btn-outline-primary btn-sm" href="{% url 'assignment_answer_key' course.id assignment.id %}">Download answer key</a>
+      {% endif %}
+    </div>
+    {% else %}
+    <p class="text-body-secondary small mb-2">No files yet.</p>
+    {% endif %}
+
+    {% if assignment.status == "draft" and problems %}
+    <form method="post" action="{% url 'assignment_generate_files' course.id assignment.id %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary btn-sm">
+        {% if assignment.answer_key %}Re-create assignment files{% else %}Create assignment files{% endif %}
+      </button>
+      <span class="text-body-secondary small ms-2">Creates the student assignment and a teacher-only answer key. Replaces any file already attached.</span>
+    </form>
+    {% endif %}
+  </div>
+</section>
 
 {% if assignment.description %}
 <p>{{ assignment.description }}</p>

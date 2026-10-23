@@ -51,4 +51,15 @@ urlpatterns = [
         views.assignment_remove_question,
         name='assignment_remove_question',
     ),
+
+    path(
+        '<int:course_id>/assignments/<int:assignment_id>/generate-files/',
+        views.assignment_generate_files,
+        name='assignment_generate_files',
+    ),
+    path(
+        '<int:course_id>/assignments/<int:assignment_id>/answer-key/',
+        views.assignment_answer_key,
+        name='assignment_answer_key',
+    ),
 ]

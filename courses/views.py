@@ -14,6 +14,7 @@ from assessments.services import calculate_course_grade, calculate_class_average
 from assessments.forms import AssignmentForm
 from question_bank.models import AssignmentQuestion
 from .forms import CourseForm
+from .documents import generate_assignment_files
 from .models import Course
 
 COMMENT_MAX_LENGTH = 1000
@@ -407,6 +408,8 @@ def assignment_document(request, course_id, assignment_id):
             "assignment": assignment,
             "problems": assignment_problems(assignment),
             "removed": request.GET.get("removed") == "1",
+            "generated": request.GET.get("generated") == "1",
+            "no_problems": request.GET.get("noproblems") == "1",
         }
     )
 
@@ -427,3 +430,45 @@ def assignment_remove_question(request, course_id, assignment_id, link_id):
     link = get_object_or_404(AssignmentQuestion, pk=link_id, assignment=assignment)
     link.delete()
     return redirect(f"{reverse('assignment_document', args=[course.id, assignment.id])}?removed=1")
+
+
+@login_required
+@require_POST
+def assignment_generate_files(request, course_id, assignment_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    assignment = get_object_or_404(
+        course.assignments,
+        pk=assignment_id,
+        status=Assignment.Status.DRAFT,
+    )
+    document_url = reverse("assignment_document", args=[course.id, assignment.id])
+
+    problems = assignment_problems(assignment)
+    if not problems:
+        return redirect(f"{document_url}?noproblems=1")
+
+    generate_assignment_files(assignment, problems)
+    return redirect(f"{document_url}?generated=1")
+
+
+@login_required
+def assignment_answer_key(request, course_id, assignment_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    assignment = get_object_or_404(course.assignments, pk=assignment_id)
+
+    if not assignment.answer_key:
+        raise Http404("This assignment has no answer key.")
+
+    return FileResponse(
+        assignment.answer_key.open("rb"),
+        as_attachment=True,
+        filename=os.path.basename(assignment.answer_key.name),
+    )
