@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
 
 User = get_user_model()
 
@@ -21,3 +22,22 @@ class AccountForm(forms.ModelForm):
         if taken:
             raise forms.ValidationError("An account with this email already exists.")
         return email
+
+
+class ForgotPasswordForm(PasswordResetForm):
+    email = forms.EmailField(
+        label="Account email",
+        max_length=254,
+        widget=forms.EmailInput(attrs={"class": "form-control", "autocomplete": "email"}),
+    )
+
+
+class ResetPasswordForm(SetPasswordForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["new_password1"].label = "New Password"
+        self.fields["new_password2"].label = "Confirm Password"
+        for field in self.fields.values():
+            field.help_text = ""
+            field.widget.attrs["class"] = "form-control"
+            field.widget.attrs["autocomplete"] = "new-password"

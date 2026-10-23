@@ -1,3 +1,7 @@
+from django.contrib.auth.tokens import default_token_generator
+from django.core import mail
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
@@ -323,3 +327,112 @@ class AccountRoleTests(TestCase):
         user.refresh_from_db()
         self.assertEqual(user.role, User.Role.STUDENT)
         self.assertEqual(user.first_name, "Sam")
+
+class ResetPasswordTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="teacher9@example.com",
+            password="OldSecret123!",
+            first_name="Tina",
+            role=User.Role.TEACHER,
+        )
+        self.forgot_url = reverse("forgot_password")
+
+    def reset_url(self, token=None):
+        uid = urlsafe_base64_encode(force_bytes(self.user.pk))
+        return reverse("reset_password", args=[uid, token or default_token_generator.make_token(self.user)])
+
+    def new_password(self, first="NewSecret987!", second="NewSecret987!"):
+        return {"new_password1": first, "new_password2": second}
+
+    def test_forgot_page_has_labeled_email_field(self):
+        response = self.client.get(self.forgot_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Account email")
+        self.assertContains(response, 'name="email"')
+
+    def test_known_email_sends_link(self):
+        response = self.client.post(self.forgot_url, {"email": "teacher9@example.com"})
+        self.assertRedirects(response, f"{self.forgot_url}?sent=1")
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["teacher9@example.com"])
+        self.assertIn("/reset-password/", mail.outbox[0].body)
+
+    def test_email_is_case_insensitive(self):
+        self.client.post(self.forgot_url, {"email": "Teacher9@Example.com"})
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_unknown_email_accepted_without_sending(self):
+        response = self.client.post(self.forgot_url, {"email": "nobody@example.com"})
+        self.assertRedirects(response, f"{self.forgot_url}?sent=1")
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_sent_message_does_not_reveal_account(self):
+        response = self.client.get(f"{self.forgot_url}?sent=1")
+        self.assertContains(response, "If an account exists for that email")
+
+    def test_invalid_email_rejected(self):
+        response = self.client.post(self.forgot_url, {"email": "not-an-email"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_logged_in_user_redirected_from_forgot(self):
+        self.client.force_login(self.user)
+        response = self.client.get(self.forgot_url)
+        self.assertRedirects(response, reverse("course_list"), fetch_redirect_response=False)
+
+    def test_reset_page_shows_labeled_fields(self):
+        response = self.client.get(self.reset_url())
+        self.assertContains(response, "Account email")
+        self.assertContains(response, 'value="teacher9@example.com"')
+        self.assertContains(response, "New Password")
+        self.assertContains(response, "Confirm Password")
+        self.assertContains(response, ">Save<")
+
+    def test_reset_uses_bootstrap(self):
+        response = self.client.get(self.reset_url())
+        self.assertContains(response, "form-control")
+        self.assertContains(response, "btn btn-primary")
+
+    def test_reset_saves_logs_in_and_redirects_to_courses(self):
+        response = self.client.post(self.reset_url(), self.new_password())
+        self.assertRedirects(response, reverse("course_list"), fetch_redirect_response=False)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("NewSecret987!"))
+        self.assertEqual(int(self.client.session["_auth_user_id"]), self.user.pk)
+
+    def test_login_works_with_new_password(self):
+        self.client.post(self.reset_url(), self.new_password())
+        self.client.logout()
+        response = self.client.post(reverse("login"), {"email": "teacher9@example.com", "password": "NewSecret987!"})
+        self.assertRedirects(response, reverse("course_list"), fetch_redirect_response=False)
+
+    def test_mismatched_passwords_rejected(self):
+        response = self.client.post(self.reset_url(), self.new_password("NewSecret987!", "Different987!"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("new_password2", response.context["form"].errors)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("OldSecret123!"))
+
+    def test_weak_password_rejected(self):
+        response = self.client.post(self.reset_url(), self.new_password("123", "123"))
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("OldSecret123!"))
+
+    def test_bad_token_shows_expired(self):
+        response = self.client.post(self.reset_url(token="bad-token"), self.new_password())
+        self.assertContains(response, "invalid or has expired")
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("OldSecret123!"))
+
+    def test_bad_uid_shows_expired(self):
+        response = self.client.get(reverse("reset_password", args=["bad", "token"]))
+        self.assertContains(response, "invalid or has expired")
+
+    def test_link_works_only_once(self):
+        url = self.reset_url()
+        self.client.post(url, self.new_password())
+        self.client.logout()
+        response = self.client.get(url)
+        self.assertContains(response, "invalid or has expired")

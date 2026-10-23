@@ -1,10 +1,13 @@
 from django.shortcuts import redirect, render
 from django.contrib.auth import authenticate, get_user_model, login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.tokens import default_token_generator
 from django.urls import reverse
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
 from django.views.decorators.http import require_POST
 
-from .forms import AccountForm
+from .forms import AccountForm, ForgotPasswordForm, ResetPasswordForm
 
 # Create your views here.
 def login(request):
@@ -48,4 +51,58 @@ def account(request):
         request,
         "accounts/account.html",
         {"form": form, "saved": request.GET.get("saved") == "1"},
+    )
+
+
+def forgot_password(request):
+    if request.user.is_authenticated:
+        return redirect("course_list")
+
+    if request.method == "POST":
+        form = ForgotPasswordForm(request.POST)
+        if form.is_valid():
+            form.save(
+                request=request,
+                use_https=request.is_secure(),
+                subject_template_name="accounts/password_reset_subject.txt",
+                email_template_name="accounts/password_reset_email.txt",
+            )
+            return redirect(f"{reverse('forgot_password')}?sent=1")
+    else:
+        form = ForgotPasswordForm()
+
+    return render(
+        request,
+        "accounts/forgot_password.html",
+        {"form": form, "sent": request.GET.get("sent") == "1"},
+    )
+
+
+def user_from_uid(uidb64):
+    User = get_user_model()
+    try:
+        return User.objects.get(pk=force_str(urlsafe_base64_decode(uidb64)))
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+        return None
+
+
+def reset_password(request, uidb64, token):
+    user = user_from_uid(uidb64)
+
+    if user is None or not default_token_generator.check_token(user, token):
+        return render(request, "accounts/reset_password.html", {"valid_link": False})
+
+    if request.method == "POST":
+        form = ResetPasswordForm(user, request.POST)
+        if form.is_valid():
+            form.save()
+            auth_login(request, user)
+            return redirect("course_list")
+    else:
+        form = ResetPasswordForm(user)
+
+    return render(
+        request,
+        "accounts/reset_password.html",
+        {"valid_link": True, "form": form, "reset_user": user},
     )
