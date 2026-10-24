@@ -436,3 +436,13 @@ class ResetPasswordTests(TestCase):
         self.client.logout()
         response = self.client.get(url)
         self.assertContains(response, "invalid or has expired")
+
+class ResetPasswordNavigationTests(TestCase):
+        
+    def test_login_page_links_to_forgot_password(self):
+        response = self.client.get(reverse("login"))
+        self.assertContains(response, f'href="{reverse("forgot_password")}"')
+
+    def test_footer_links_to_mailpit(self):
+        response = self.client.get(reverse("login"))
+        self.assertContains(response, 'href="http://localhost:8025"')
