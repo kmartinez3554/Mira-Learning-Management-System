@@ -20,7 +20,7 @@ class Migration(migrations.Migration):
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('title', models.CharField(max_length=200)),
                 ('description', models.TextField(blank=True)),
-                ('quiz_type', models.CharField(choices=[('multiple_choice', 'Multiple Choice'), ('true_false', 'True/False'), ('short_answer', 'Short Answer')], default='true_false', max_length=20)),
+                ('quiz_type', models.CharField(choices=[('multiple_choice', 'Multiple Choice'), ('true_false', 'True/False'), ('arithmetic', 'Arithmetic')], default='true_false', max_length=20)),
                 ('due_at', models.DateTimeField(blank=True, null=True)),
                 ('weight', models.PositiveIntegerField(default=100, help_text='Points/weight this quiz holds in the course')),
                 ('attempts_allowed', models.PositiveIntegerField(blank=True, default=1, null=True)),

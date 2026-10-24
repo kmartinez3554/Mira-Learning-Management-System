@@ -1,7 +1,14 @@
 from django.contrib import admin
 from .models import Quiz, QuizQuestion, QuizAttempt
 
-admin.site.register(Quiz)
+
+@admin.register(Quiz)
+class QuizAdmin(admin.ModelAdmin):
+    list_display = ('title', 'course', 'status', 'due_at', 'weight')
+    list_filter = ('status', 'course')
+    search_fields = ('title', 'course__name')
+
+
 admin.site.register(QuizQuestion)
 
 @admin.register(QuizAttempt)

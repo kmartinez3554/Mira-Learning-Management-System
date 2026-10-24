@@ -5,7 +5,7 @@ class QuestionTemplate(models.Model):
     class ProblemType(models.TextChoices):
         MULTIPLE_CHOICE = "multiple_choice", "Multiple Choice"
         TRUE_FALSE = "true_false", "True/False"
-        SHORT_ANSWER = "short_answer", "Short Answer"
+        ARITHMETIC = "arithmetic", "Arithmetic"
 
     class Difficulty(models.TextChoices):
         EASY = "easy", "Easy"

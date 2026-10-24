@@ -48,7 +48,7 @@ class QuestionsBankAccessTests(TestCase):
         #question template
         self.template = QuestionTemplate.objects.create(
             course=self.course_a,
-            problem_type="short_answer",
+            problem_type=QuestionTemplate.ProblemType.ARITHMETIC,
             subject="Mathematics",
             unit="Unit 1",
             topic="Algebra 1",
@@ -152,7 +152,7 @@ class QuestionsBankAccessTests(TestCase):
     def test_subject_filter_and_sort(self):
         # Create a Science template.
         QuestionTemplate.objects.create(
-            problem_type="short_answer",
+            problem_type=QuestionTemplate.ProblemType.ARITHMETIC,
             subject="Science",
             unit="Unit 2",
             topic="Gravity",
@@ -163,7 +163,7 @@ class QuestionsBankAccessTests(TestCase):
 
         # Create an Art template.
         QuestionTemplate.objects.create(
-            problem_type="short_answer",
+            problem_type=QuestionTemplate.ProblemType.ARITHMETIC,
             subject="Art",
             unit="Unit 1",
             topic="Drawing",

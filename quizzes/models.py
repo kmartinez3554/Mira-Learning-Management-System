@@ -5,13 +5,11 @@ from django.utils import timezone
 # Create your models here.
 
 class Quiz(models.Model):
-    # TQUIZ-1: 3 (out of 5 planned) Test Types
-    class QuizType(models.TextChoices):
-        MULTIPLE_CHOICE = "multiple_choice", "Multiple Choice"
-        TRUE_FALSE = "true_false", "True/False"
-        SHORT_ANSWER = "short_answer", "Short Answer"
+    class Status(models.TextChoices):
+        DRAFT = 'draft', 'Draft'
+        PUBLISHED = 'published', 'Published'
+        CLOSED = 'closed', 'Closed'
 
-    #TQUIZ-2
     course = models.ForeignKey(
         'courses.Course',
         on_delete=models.CASCADE,
@@ -19,12 +17,6 @@ class Quiz(models.Model):
     )
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
-    
-    quiz_type = models.CharField(
-        max_length=20,
-        choices=QuizType.choices,
-        default=QuizType.TRUE_FALSE,
-    )
     due_at = models.DateTimeField(null=True, blank=True)
     weight = models.PositiveIntegerField(
         default=100,
@@ -38,7 +30,12 @@ class Quiz(models.Model):
         default=1
     )
     
-    is_published = models.BooleanField(default=True)    
+    status = models.CharField(
+        max_length=10,
+        choices=Status.choices,
+        default=Status.DRAFT,
+    )
+    is_published = models.BooleanField(default=False)    
     created_at = models.DateTimeField(auto_now_add=True)
     
     class Meta:
