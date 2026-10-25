@@ -14,6 +14,8 @@ class Command(BaseCommand):
                 "Demo data seeded: "
                 f"{counts['teachers']} teachers, "
                 f"{counts['courses']} sections, "
-                f"{counts['students']} students processed."
+                f"{counts['students']} students processed, "
+                f"{counts['questions']} questions, "
+                f"{counts['quizzes']} quiz."
             )
         )

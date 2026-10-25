@@ -1,0 +1,60 @@
+{% extends "courses/course_base.html" %}
+
+{% block title %}{{ quiz.title }} | Problems | {{ course.name }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'quizzes:viewAllQuizzes' course.id %}" class="small d-print-none">&larr; Back to quizzes</a>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mt-2 mb-4">
+  <div>
+    <h1 class="h2 mb-1">{{ quiz.title }}</h1>
+    <p class="text-body-secondary mb-0">
+      {{ course.name }} · Section {{ course.section }} · {{ quiz.weight }} points
+      {% if quiz.due_at %} · Due {{ quiz.due_at|date:"M d, Y g:i A" }}{% endif %}
+      · <span class="badge {% if quiz.status == 'published' %}text-bg-success{% else %}text-bg-warning{% endif %}">{{ quiz.get_status_display }}</span>
+    </p>
+  </div>
+  <div class="d-flex gap-2 d-print-none">
+    {% if is_course_teacher and quiz.status == "draft" %}
+    <div class="dropdown">
+      <button class="btn btn-primary dropdown-toggle" type="button" id="addExistingDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+        Add Existing
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="addExistingDropdown">
+        {% for p_type, p_label in question_types %}
+        <li>
+          <a class="dropdown-item" href="{% url 'quizzes:quiz_add_existing' course.id quiz.id %}?type={{ p_type }}">
+            {{ p_label }}
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if quiz.description %}
+<p>{{ quiz.description }}</p>
+{% endif %}
+
+<h2 class="h5 mb-3">Quiz Questions</h2>
+
+{% if quiz.questions.all %}
+<ol class="list-group list-group-numbered">
+  {% for q in quiz.questions.all %}
+  <li class="list-group-item d-flex justify-content-between align-items-start gap-3">
+    <div class="ms-2 me-auto">
+      <div class="fw-bold">{{ q.question_template.topic }}</div>
+      <div>{{ q.template_variation.rendered_question }}</div>
+      <div class="text-muted small">
+        Type: {{ q.question_template.get_problem_type_display }} · {{ q.points_possible }} points
+      </div>
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<p class="text-muted">No questions added yet. Use "Add Existing" above to add questions by type.</p>
+{% endif %}
+{% endblock %}

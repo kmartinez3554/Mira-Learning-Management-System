@@ -17,7 +17,7 @@ class Migration(migrations.Migration):
             name='QuestionTemplate',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('problem_type', models.CharField(choices=[('multiple_choice', 'Multiple Choice'), ('true_false', 'True/False'), ('short_answer', 'Short Answer')], max_length=20)),
+                ('problem_type', models.CharField(choices=[('multiple_choice', 'Multiple Choice'), ('true_false', 'True/False'), ('arithmetic', 'Arithmetic')], max_length=20)),
                 ('subject', models.CharField(max_length=100)),
                 ('unit', models.CharField(blank=True, max_length=100)),
                 ('topic', models.CharField(max_length=100)),

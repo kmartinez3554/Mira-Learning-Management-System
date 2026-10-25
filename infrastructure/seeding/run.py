@@ -3,6 +3,9 @@ from .teachers import seed_teachers
 from .courses import seed_courses
 from .students import seed_students
 from .admin import seed_admin
+from .questions import seed_questions
+from .quizzes import seed_premade_quizzes
+
 
 @transaction.atomic
 def run_seed():
@@ -10,6 +13,8 @@ def run_seed():
     courses = seed_courses(teachers)
     rosters = seed_students(courses)
     admin = seed_admin()
+    questions = seed_questions()
+    premade_quizzes = seed_premade_quizzes(questions)
 
     return {
         "teachers": len(teachers),
@@ -17,4 +22,7 @@ def run_seed():
         "students": sum(
             len(students) for students in rosters.values()
         ),
+        "questions": len(questions),
+        "quizzes": len(premade_quizzes),
+
     }

@@ -528,7 +528,7 @@ class AssignmentDocumentTests(TestCase):
         self.published = Assignment.objects.create(course=self.course, title="Live Practice", status=Assignment.Status.PUBLISHED)
 
         self.linear = QuestionTemplate.objects.create(
-            problem_type=QuestionTemplate.ProblemType.SHORT_ANSWER,
+            problem_type=QuestionTemplate.ProblemType.ARITHMETIC,
             subject="Algebra",
             topic="Linear equations",
         )
@@ -538,7 +538,7 @@ class AssignmentDocumentTests(TestCase):
             correct_answer={"value": 2},
         )
         self.factoring = QuestionTemplate.objects.create(
-            problem_type=QuestionTemplate.ProblemType.SHORT_ANSWER,
+            problem_type=QuestionTemplate.ProblemType.ARITHMETIC,
             subject="Algebra",
             topic="Factoring",
         )
@@ -657,7 +657,7 @@ class AssignmentFilesTests(TestCase):
         )
 
         self.linear = QuestionTemplate.objects.create(
-            problem_type=QuestionTemplate.ProblemType.SHORT_ANSWER,
+            problem_type=QuestionTemplate.ProblemType.ARITHMETIC,
             subject="Algebra",
             topic="Linear equations",
         )
@@ -667,7 +667,7 @@ class AssignmentFilesTests(TestCase):
             correct_answer={"value": 2},
         )
         self.slope = QuestionTemplate.objects.create(
-            problem_type=QuestionTemplate.ProblemType.SHORT_ANSWER,
+            problem_type=QuestionTemplate.ProblemType.ARITHMETIC,
             subject="Algebra",
             topic="Slope",
         )
@@ -677,7 +677,7 @@ class AssignmentFilesTests(TestCase):
             correct_answer={"value": 2, "units": "rise over run"},
         )
         self.factoring = QuestionTemplate.objects.create(
-            problem_type=QuestionTemplate.ProblemType.SHORT_ANSWER,
+            problem_type=QuestionTemplate.ProblemType.ARITHMETIC,
             subject="Algebra",
             topic="Factoring",
         )
