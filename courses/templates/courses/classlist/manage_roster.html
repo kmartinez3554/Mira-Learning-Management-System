@@ -1,4 +1,5 @@
 {% extends "courses/course_base.html" %}
+{% load static %}
 
 {% block title %}Manage Roster | {{ course.name }} | Mira{% endblock %}
 
@@ -11,13 +12,26 @@
         <a class="btn btn-outline-secondary" href="{% url 'classlist' course.id %}">Back to Classlist</a>
     </div>
     {# Start Search bar #}
-    <div class="mb-4">
+    <div id="roster-editor" class="mb-4" data-search-url="{% url 'roster_student_search' course.id %}"
+         data-update-url="{% url 'roster_update' course.id %}">
+        {% csrf_token %}
         <label for="student-search" class="form-label">Search students by name or email</label>
+        <div id="student-picker" class="position-relative">
         <div class="input-group">
             <input type="search" id="student-search" class="form-control"
-                   placeholder="Enter a name or email address" aria-describedby="search-help" disabled>
-            <button type="button" class="btn btn-outline-primary" disabled>Add by email</button>
+                   placeholder="Enter a name or email address" aria-describedby="search-help"
+                   aria-expanded="false"
+                   aria-controls="student-options" autocomplete="off">
+            <button id="add-by-email" type="button" class="btn btn-outline-primary">Add by email</button>
         </div>
+        <div id="student-dropdown" class="dropdown-menu w-100 shadow-sm" hidden>
+            <h2 id="available-heading" class="dropdown-header">Students available to add</h2>
+            <div id="student-options" role="listbox" aria-labelledby="available-heading"
+                 class="overflow-y-auto" style="max-height: 18rem;"></div>
+            <p id="search-status" class="small text-body-secondary px-3 py-2 mb-0" role="status"></p>
+        </div>
+        </div>
+        <p id="search-help" class="form-text mb-0">Choose a student to add or enter an exact email. Typing also filters the current roster below.</p>
     </div>
     {# End Search bar #}
     
@@ -26,7 +40,7 @@
             <h2 id="roster-heading" class="h5 mb-0">Current roster</h2>
         </div>
         {# Start roster list #}
-        <ul class="list-group list-group-flush">
+        <ul id="roster-list" class="list-group list-group-flush">
 
             {% for enrollment in enrolled_students %}
                 <li class="list-group-item">
@@ -38,7 +52,8 @@
                         </div>
 
                         <button type="button" class="btn btn-sm btn-outline-danger flex-shrink-0"
-                                aria-label="Remove {{ enrollment.student.get_full_name|default:enrollment.student.email }}" disabled>
+                                data-student-id="{{ enrollment.student_id }}"
+                                aria-label="Remove {{ enrollment.student.get_full_name|default:enrollment.student.email }}">
                             <span aria-hidden="true">&minus;</span>
                         </button>
 
@@ -51,8 +66,36 @@
         {# End roster list #}
     </section>
 
-    <div class="d-flex gap-2">
-        <button type="button" class="btn btn-primary" disabled>Save Roster</button>
-        <a class="btn btn-outline-secondary" href="{% url 'classlist' course.id %}">Cancel</a>
+    <div class="modal fade" id="remove-student-modal" tabindex="-1" aria-labelledby="remove-title" aria-describedby="remove-description" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="remove-title">Remove student?</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="remove-description" class="mb-0"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" id="confirm-remove" class="btn btn-danger">Remove student</button>
+                </div>
+            </div>
+        </div>
     </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite" aria-atomic="true">
+        <div id="roster-toast" class="toast" role="status" aria-atomic="true">
+            <div class="toast-header">
+                <strong class="me-auto">Roster</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div id="roster-toast-message" class="toast-body"></div>
+        </div>
+    </div>
+    {{ roster_students|json_script:"initial-roster" }}
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'courses/js/manage_roster.js' %}"></script>
 {% endblock %}

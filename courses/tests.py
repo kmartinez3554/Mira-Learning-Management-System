@@ -1421,3 +1421,55 @@ class TeacherCreateAssignmentTests(TestCase):
         self.client.force_login(self.teacher)
         response = self.client.post(self.publish_url(published))
         self.assertEqual(response.status_code, 404)
+
+
+class RosterUpdateTests(TestCase):
+    def setUp(self):
+        self.teacher = User.objects.create_user(email='teacher@example.com', role='teacher')
+        self.student = User.objects.create_user(
+            email='student@example.com', first_name='Alex', last_name='Smith', role='student',
+        )
+        self.course = Course.objects.create(name='Algebra', teacher=self.teacher)
+        self.update_url = reverse('roster_update', args=[self.course.pk])
+        self.classlist_url = reverse('classlist', args=[self.course.pk])
+        self.client.force_login(self.teacher)
+
+    def test_add_student_stays_in_classlist(self):
+        response = self.client.post(self.update_url, {
+            'action': 'add', 'email': self.student.email,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(Enrollment.objects.filter(course=self.course, student=self.student).exists())
+        self.assertContains(self.client.get(self.classlist_url), 'Alex Smith')
+
+    def test_adding_same_student_twice_does_not_duplicate(self):
+        for _ in range(2):
+            response = self.client.post(self.update_url, {
+                'action': 'add', 'email': self.student.email,
+            })
+            self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.course.enrollments.count(), 1)
+        self.assertEqual(response.json()['message'], 'Student already in the roster.')
+
+    def test_remove_student_preserves_their_work(self):
+        Enrollment.objects.create(course=self.course, student=self.student)
+        assignment = Assignment.objects.create(course=self.course, title='Homework')
+        submission = Submission.objects.create(assignment=assignment, student=self.student, score=8)
+
+        response = self.client.post(self.update_url, {
+            'action': 'remove', 'student_id': self.student.pk,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Enrollment.objects.filter(course=self.course, student=self.student).exists())
+        self.assertNotContains(self.client.get(self.classlist_url), 'Alex Smith')
+        submission.refresh_from_db()
+        self.assertEqual(submission.score, 8)
+        self.assertTrue(User.objects.filter(pk=self.student.pk).exists())
+
+    def test_unknown_email_does_not_add_student(self):
+        response = self.client.post(self.update_url, {
+            'action': 'add', 'email': 'missing@example.com',
+        })
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()['error'], "Student couldn't be found.")
+        self.assertFalse(self.course.enrollments.exists())

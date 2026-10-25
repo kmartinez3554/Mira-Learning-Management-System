@@ -20,6 +20,16 @@ urlpatterns = [
         name='manage_roster',
     ),
     path(
+        '<int:course_id>/classlist/manage-roster/students/',
+        views.roster_student_search,
+        name='roster_student_search',
+    ),
+    path(
+        '<int:course_id>/classlist/manage-roster/update/',
+        views.roster_update,
+        name='roster_update',
+    ),
+    path(
         '<int:course_id>/assignments/',
         views.assignment_list,
         name='assignment_list',
