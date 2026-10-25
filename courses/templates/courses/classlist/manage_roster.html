@@ -1,0 +1,58 @@
+{% extends "courses/course_base.html" %}
+
+{% block title %}Manage Roster | {{ course.name }} | Mira{% endblock %}
+
+{% block content %}
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h1 class="h3">Manage Roster</h1>
+            <p class="h4 mb-0">{{ course.name }}</p>
+        </div>
+        <a class="btn btn-outline-secondary" href="{% url 'classlist' course.id %}">Back to Classlist</a>
+    </div>
+    {# Start Search bar #}
+    <div class="mb-4">
+        <label for="student-search" class="form-label">Search students by name or email</label>
+        <div class="input-group">
+            <input type="search" id="student-search" class="form-control"
+                   placeholder="Enter a name or email address" aria-describedby="search-help" disabled>
+            <button type="button" class="btn btn-outline-primary" disabled>Add by email</button>
+        </div>
+    </div>
+    {# End Search bar #}
+    
+    <section class="card mb-4" aria-labelledby="roster-heading">
+        <div class="card-header">
+            <h2 id="roster-heading" class="h5 mb-0">Current roster</h2>
+        </div>
+        {# Start roster list #}
+        <ul class="list-group list-group-flush">
+
+            {% for enrollment in enrolled_students %}
+                <li class="list-group-item">
+                    <div class="d-flex align-items-center gap-3">
+                        
+                        <div class="d-flex flex-column flex-sm-row justify-content-between flex-grow-1 gap-1 gap-sm-3 overflow-hidden">
+                            <span class="fw-semibold text-break">{{ enrollment.student.get_full_name|default:"Name not provided" }}</span>
+                            <a class="small text-break" href="mailto:{{ enrollment.student.email }}">{{ enrollment.student.email }}</a>
+                        </div>
+
+                        <button type="button" class="btn btn-sm btn-outline-danger flex-shrink-0"
+                                aria-label="Remove {{ enrollment.student.get_full_name|default:enrollment.student.email }}" disabled>
+                            <span aria-hidden="true">&minus;</span>
+                        </button>
+
+                    </div>
+                </li>
+            {% empty %}
+                <li class="list-group-item text-body-secondary">No students are enrolled in this course.</li>
+            {% endfor %}
+        </ul>
+        {# End roster list #}
+    </section>
+
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-primary" disabled>Save Roster</button>
+        <a class="btn btn-outline-secondary" href="{% url 'classlist' course.id %}">Cancel</a>
+    </div>
+{% endblock %}

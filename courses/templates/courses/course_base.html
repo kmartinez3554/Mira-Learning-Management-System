@@ -21,8 +21,8 @@
     </li>
     
     <li class="nav-item">
-      <a class="nav-link {% if request.resolver_match.url_name == 'classlist' %} active {%endif%}" 
-      {% if request.resolver_match.url_name == 'classlist' %} aria-current="page" {%endif%}
+      <a class="nav-link {% if request.resolver_match.url_name == 'classlist' or request.resolver_match.url_name == 'manage_roster' %} active {%endif%}"
+      {% if request.resolver_match.url_name == 'classlist' or request.resolver_match.url_name == 'manage_roster' %} aria-current="page" {%endif%}
       href="{% url 'classlist' course.id %}">
           Classlist</a>
     </li>

@@ -5,7 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
 from django.http import FileResponse, Http404
 from django.urls import reverse
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from django.utils import timezone
 
@@ -203,6 +203,22 @@ def classlist(request, course_id):
          "teacher": course.teacher
         }
     )
+
+
+@login_required
+@require_GET
+def manage_roster(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+    if request.user.role != 'teacher' or course.teacher_id != request.user.id:
+        return redirect('course_list')
+
+    enrolled_students = course.enrollments.select_related('student').order_by(
+        'student__last_name', 'student__first_name', 'student__id',
+    )
+    return render(request, 'courses/classlist/manage_roster.html', {
+        'course': course,
+        'enrolled_students': enrolled_students,
+    })
 
 
 def visible_assignments(course, is_course_teacher):
