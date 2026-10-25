@@ -2,8 +2,11 @@ import os
 
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db.models import Count, Q
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, JsonResponse
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
@@ -15,7 +18,7 @@ from assessments.forms import AssignmentForm
 from question_bank.models import AssignmentQuestion
 from .forms import CourseForm
 from .documents import generate_assignment_files
-from .models import Course
+from .models import Course, Enrollment
 
 COMMENT_MAX_LENGTH = 1000
 
@@ -218,6 +221,82 @@ def manage_roster(request, course_id):
     return render(request, 'courses/classlist/manage_roster.html', {
         'course': course,
         'enrolled_students': enrolled_students,
+        'roster_students': [roster_student_data(enrollment.student) for enrollment in enrolled_students],
+    })
+
+
+def roster_student_data(student):
+    return {
+        'id': student.pk,
+        'name': student.get_full_name() or 'Name not provided',
+        'first_name': student.first_name,
+        'last_name': student.last_name,
+        'email': student.email,
+    }
+
+
+@login_required
+@require_GET
+def roster_student_search(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+    if request.user.role != 'teacher' or course.teacher_id != request.user.id:
+        return JsonResponse({'error': 'Only the course teacher can search students.'}, status=403)
+
+    students = get_user_model().objects.filter(
+        role='student', is_active=True, is_staff=False, is_superuser=False,
+    ).exclude(pk__in=course.enrollments.values_list('student_id', flat=True))
+    for term in request.GET.get('q', '').strip().split():
+        students = students.filter(
+            Q(first_name__icontains=term) | Q(last_name__icontains=term) | Q(email__icontains=term)
+        )
+    students = list(students.order_by('last_name', 'first_name', 'pk')[:21])
+    return JsonResponse({
+        'students': [roster_student_data(student) for student in students[:20]],
+        'has_more': len(students) > 20,
+    })
+
+
+@login_required
+@require_POST
+def roster_update(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+    if request.user.role != 'teacher' or course.teacher_id != request.user.id:
+        return JsonResponse({'error': 'Only the course teacher can manage students.'}, status=403)
+
+    action = request.POST.get('action')
+    if action == 'add':
+        email = request.POST.get('email', '').strip()
+        try:
+            validate_email(email)
+        except ValidationError:
+            return JsonResponse({'error': 'Enter a valid email address.'}, status=400)
+        student = get_user_model().objects.filter(email__iexact=email).first()
+        if student is None:
+            return JsonResponse({'error': "Student couldn't be found."}, status=404)
+        if student.role != 'student' or not student.is_active or student.is_staff or student.is_superuser:
+            return JsonResponse({'error': 'This account is not eligible for enrollment.'}, status=400)
+        # The unique enrollment constraint also prevents duplicate requests.
+        _, created = Enrollment.objects.get_or_create(course=course, student=student)
+        message = 'Student added to roster.' if created else 'Student already in the roster.'
+    elif action == 'remove':
+        try:
+            student_id = int(request.POST.get('student_id', ''))
+            if not 0 < student_id <= 9223372036854775807:
+                raise ValueError
+        except ValueError:
+            return JsonResponse({'error': 'Invalid student.'}, status=400)
+        # Delete membership only; coursework remains attached to the student.
+        deleted, _ = course.enrollments.filter(student_id=student_id).delete()
+        message = 'Student removed from roster.' if deleted else 'Student is no longer in the roster.'
+    else:
+        return JsonResponse({'error': 'Invalid roster action.'}, status=400)
+
+    enrollments = course.enrollments.select_related('student').order_by(
+        'student__last_name', 'student__first_name', 'student__id',
+    )
+    return JsonResponse({
+        'message': message,
+        'students': [roster_student_data(enrollment.student) for enrollment in enrollments],
     })
 
 
