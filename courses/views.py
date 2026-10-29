@@ -156,7 +156,7 @@ def course_create(request):
         return redirect('course_list')
 
     if request.method == 'POST':
-        form = CourseForm(request.POST)
+        form = CourseForm(request.POST, request.FILES)
 
         if form.is_valid():
             course = form.save(commit = False)
