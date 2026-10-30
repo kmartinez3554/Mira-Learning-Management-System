@@ -8,6 +8,18 @@
         class = "btn btn-outline-secondary mb-4">
         Back to Courses
     </a>
+     
+    {% if course.banner %}
+        <div class="mb-4">
+            <img
+                src="{{ course.banner.url }}"
+                alt="Banner for {{ course.name }}"
+                class="img-fluid rounded w-100"
+                style="height: 220px; object-fit: cover;"
+            >
+        </div>
+    {% endif %}
+  
 
     <div class = "card shadow-sm">
         <div class = "card-body">

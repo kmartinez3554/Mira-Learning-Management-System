@@ -6,7 +6,7 @@ from .models import Course
 class CourseForm(forms.ModelForm):
     class Meta:
         model = Course
-        fields = ['name', 'section', 'description', 'start_date', 'end_date', 'semester']
+        fields = ['name', 'section', 'description', 'start_date', 'end_date', 'semester', 'banner']
 
         widgets = {
             'name': forms.TextInput(attrs={
@@ -38,6 +38,10 @@ class CourseForm(forms.ModelForm):
             ),
             'semester': forms.Select(attrs={
                 'class': 'form-select'
+            }),
+            'banner': forms.ClearableFileInput(attrs={
+                'class': 'form-control',
+                'accept': 'image/*'
             }),
         }
 
