@@ -1,0 +1,357 @@
+
+{% extends "courses/course_base.html" %}
+
+{% block title %}Grades | {{ course.name }} | Mira{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 mb-2">Grades</h1>
+  <p class="text-body-secondary mb-4">
+    {{ course.name }}
+    {% if course.section %}— Section {{ course.section }}{% endif %}
+  </p>
+
+  {% if is_course_teacher %}
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h5">Class Average</h2>
+        {% if class_average is not None %}
+          <p class="display-6 mb-0">{{ class_average }}%</p>
+        {% else %}
+          <p class="text-body-secondary mb-0">
+            No graded work yet.
+          </p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-header">
+        <h2 class="h5 mb-0">Student Grades</h2>
+      </div>
+      <div class="card-body">
+        {% if students %}
+          <div class="table-responsive">
+            <table class="table table-striped align-middle">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Email</th>
+                  <th>Overall Grade</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in students %}
+                <tr>
+                  <td>{{ item.student }}</td>
+                  <td>{{ item.student.email }}</td>
+                  <td>
+                    {% if item.grade.overall_grade is not None %}
+                      <strong>{{ item.grade.overall_grade }}%</strong>
+                    {% else %}
+                      <span class="text-body-secondary">Not graded</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="mb-0">No students enrolled.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-header">
+        <h2 class="h5 mb-0">Assignment Point Values</h2>
+      </div>
+      <div class="card-body">
+        <p class="text-body-secondary">
+          Point values determine how much each graded assignment
+          contributes to the overall grade.
+        </p>
+
+        {% for assignment in assignments %}
+          <form
+            method="post"
+            action="{% url 'grade_assignment_points' course.id assignment.id %}"
+            class="row g-2 align-items-end mb-3"
+          >
+            {% csrf_token %}
+            <div class="col-md-6">
+              <label class="form-label">
+                {{ assignment.title }}
+              </label>
+            </div>
+            <div class="col-md-3">
+              <label
+                for="points-{{ assignment.id }}"
+                class="form-label"
+              >
+                Points possible
+              </label>
+              <input
+                id="points-{{ assignment.id }}"
+                type="number"
+                name="points_possible"
+                class="form-control"
+                min="1"
+                max="100000"
+                value="{{ assignment.points_possible }}"
+                required
+              >
+            </div>
+            <div class="col-md-3">
+              <button class="btn btn-outline-primary w-100" type="submit">
+                Update Points
+              </button>
+            </div>
+          </form>
+        {% empty %}
+          <p class="mb-0">No published or closed assignments.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-header">
+        <h2 class="h5 mb-0">Grade Submissions</h2>
+      </div>
+      <div class="card-body">
+        {% for submission in submissions %}
+          <div class="border rounded p-3 mb-3">
+            <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+              <div>
+                <h3 class="h6 mb-1">
+                  {{ submission.assignment.title }}
+                </h3>
+                <div class="text-body-secondary">
+                  {{ submission.student }}
+                  — {{ submission.student.email }}
+                </div>
+              </div>
+              <span class="badge text-bg-secondary">
+                {{ submission.get_grading_status_display }}
+              </span>
+            </div>
+
+            {% if submission.grading_status == "review" %}
+              <div class="alert alert-warning py-2">
+                This submission needs teacher review.
+                {% if submission.proposed_score is not None %}
+                  Proposed score: {{ submission.proposed_score }}
+                {% endif %}
+              </div>
+            {% endif %}
+
+            <form
+              method="post"
+              action="{% url 'grade_submission' course.id submission.id %}"
+            >
+              {% csrf_token %}
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <label for="score-{{ submission.id }}" class="form-label">
+                    Score / {{ submission.assignment.points_possible }}
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="{{ submission.assignment.points_possible }}"
+                    id="score-{{ submission.id }}"
+                    name="score"
+                    class="form-control"
+                    value="{{ submission.score|default_if_none:'' }}"
+                  >
+                </div>
+                <div class="col-md-4">
+                  <label for="status-{{ submission.id }}" class="form-label">
+                    Grading Status
+                  </label>
+                  <select
+                    id="status-{{ submission.id }}"
+                    name="grading_status"
+                    class="form-select"
+                  >
+                    <option value="pending" {% if submission.grading_status == "pending" %}selected{% endif %}>Pending</option>
+                    <option value="review" {% if submission.grading_status == "review" %}selected{% endif %}>Needs Review</option>
+                    <option value="finalized" {% if submission.grading_status == "finalized" %}selected{% endif %}>Finalized</option>
+                    <option value="excused" {% if submission.grading_status == "excused" %}selected{% endif %}>Excused</option>
+                  </select>
+                </div>
+                <div class="col-md-12">
+                  <label for="feedback-{{ submission.id }}" class="form-label">
+                    Teacher Comments
+                  </label>
+                  <textarea
+                    id="feedback-{{ submission.id }}"
+                    name="feedback"
+                    class="form-control"
+                    rows="3"
+                    maxlength="5000"
+                  >{{ submission.feedback }}</textarea>
+                </div>
+                <div class="col-12">
+                  <button type="submit" class="btn btn-primary">
+                    Save Grade and Comments
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        {% empty %}
+          <p class="mb-0">
+            No assignment submissions available to grade.
+          </p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-header">
+        <h2 class="h5 mb-0">Course Quizzes</h2>
+      </div>
+      <div class="card-body">
+        {% for quiz in quizzes %}
+          <div class="d-flex justify-content-between border-bottom py-2">
+            <span>{{ quiz.title }}</span>
+            <span class="text-body-secondary">
+              Weight: {{ quiz.weight }} points
+            </span>
+          </div>
+        {% empty %}
+          <p class="mb-0">No published or closed quizzes.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+  {% else %}
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h5">Overall Course Grade</h2>
+        {% if overall_grade is not None %}
+          <p class="display-6 mb-1">{{ overall_grade }}%</p>
+          <p class="text-body-secondary mb-0">
+            {{ earned_points }} / {{ possible_points }}
+            weighted points from currently graded work
+          </p>
+        {% else %}
+          <p class="text-body-secondary mb-0">
+            No graded work available yet.
+          </p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-header">
+        <h2 class="h5 mb-0">Assignment Grades</h2>
+      </div>
+      <div class="card-body">
+        {% if assignments %}
+          <div class="table-responsive">
+            <table class="table table-striped align-middle">
+              <thead>
+                <tr>
+                  <th>Assignment</th>
+                  <th>Score</th>
+                  <th>Status</th>
+                  <th>Teacher Comments</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for assignment in assignments %}
+                  <tr>
+                    <td>{{ assignment.title }}</td>
+                    <td>
+                      {% if assignment.my_submission.score is not None and assignment.my_submission.grading_status == "finalized" %}
+                        {{ assignment.my_submission.score }}/{{ assignment.points_possible }}
+                      {% else %}
+                        —
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if assignment.my_submission %}
+                        {{ assignment.my_submission.get_grading_status_display }}
+                      {% else %}
+                        Not submitted
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if assignment.my_submission.feedback %}
+                        {{ assignment.my_submission.feedback|truncatechars:61 }}
+                        {% if assignment.my_submission.feedback|length > 60 %}
+                          <a
+                            href="{% url 'assignment_feedback' course.id assignment.my_submission.id %}"
+                            class="d-block"
+                          >
+                            View full feedback
+                          </a>
+                        {% endif %}
+                      {% else %}
+                        —
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="mb-0">No assignments available.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-header">
+        <h2 class="h5 mb-0">Quiz Grades</h2>
+      </div>
+      <div class="card-body">
+        {% if quizzes %}
+          <div class="table-responsive">
+            <table class="table table-striped align-middle">
+              <thead>
+                <tr>
+                  <th>Quiz</th>
+                  <th>Best Grade</th>
+                  <th>Latest Attempt Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for quiz in quizzes %}
+                  <tr>
+                    <td>{{ quiz.title }}</td>
+                    <td>
+                      {% if quiz.best_attempt %}
+                        {{ quiz.best_attempt.score }}/{{ quiz.best_attempt.points_possible }}
+                      {% else %}
+                        —
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if quiz.my_attempt %}
+                        {{ quiz.my_attempt.get_grading_status_display }}
+                      {% else %}
+                        Not attempted
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="mb-0">No quizzes available.</p>
+        {% endif %}
+      </div>
+    </div>
+
+  {% endif %}
+</div>
+{% endblock %}
