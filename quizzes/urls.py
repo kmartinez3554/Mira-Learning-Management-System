@@ -20,6 +20,16 @@ urlpatterns = [
         name="quiz_detail"
     ),
     path(
+        "<int:course_id>/quizzes/<int:quiz_id>/take/",
+        views.quiz_take,
+        name="quiz_take"
+    ),
+    path(
+        "<int:course_id>/quizzes/<int:quiz_id>/take/save/",
+        views.quiz_attempt_save,
+        name="quiz_attempt_save"
+    ),
+    path(
         "<int:course_id>/quizzes/<int:quiz_id>/add-existing/",
         views.quiz_add_existing,
         name="quiz_add_existing"

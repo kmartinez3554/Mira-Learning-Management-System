@@ -57,4 +57,52 @@
 {% else %}
 <p class="text-muted">No questions added yet. Use "Add Existing" above to add questions by type.</p>
 {% endif %}
+
+{% if is_course_teacher %}
+<h2 class="h5 mb-3 mt-4">Completion</h2>
+<p class="text-body-secondary">
+  {{ completed_count }} of {{ completion|length }} student{{ completion|length|pluralize }} completed this quiz.
+</p>
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead>
+      <tr>
+        <th scope="col">Student</th>
+        <th scope="col">Status</th>
+        <th scope="col">Score</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in completion %}
+      <tr>
+        <td>
+          <div>{{ row.student.get_full_name|default:row.student.email }}</div>
+          <div class="small text-body-secondary">{{ row.student.email }}</div>
+        </td>
+        <td>
+          {% if row.completed %}
+            <span class="badge text-bg-success">Completed</span>
+          {% elif row.in_progress %}
+            <span class="badge text-bg-info">In progress</span>
+          {% else %}
+            <span class="badge text-bg-secondary">Not completed</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if row.best_attempt %}
+            {{ row.best_attempt.score|floatformat:"-2" }} / {{ row.best_attempt.points_possible|floatformat:"-2" }}
+          {% else %}
+            <span class="text-body-secondary">—</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="3" class="text-body-secondary">No students are enrolled in this course.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
 {% endblock %}

@@ -1,0 +1,212 @@
+{% extends "courses/course_base.html" %}
+{% load static %}
+
+{% block title %}{{ quiz.title }} | Quiz | {{ course.name }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'quizzes:viewAllQuizzes' course.id %}" class="small">&larr; Back to quizzes</a>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mt-2 mb-4">
+  <div>
+    <h1 class="h2 mb-1">{{ quiz.title }}</h1>
+    <p class="text-body-secondary mb-0">
+      {{ course.name }} · {{ question_count }} question{{ question_count|pluralize }}
+      {% if quiz.due_at %} · Due {{ quiz.due_at|date:"M d, Y g:i A" }}{% endif %}
+      {% if attempts_allowed is None %}
+        · Unlimited attempts
+      {% else %}
+        · Attempts left: {{ attempts_remaining }}
+      {% endif %}
+    </p>
+  </div>
+  <div>
+    {% if attempt %}
+      <span class="badge text-bg-info">
+        Attempt {{ attempt.attempt_number }}{% if attempts_allowed %} of {{ attempts_allowed }}{% endif %}
+      </span>
+    {% elif quiz.is_past_due %}
+      <span class="badge text-bg-danger">Closed</span>
+    {% endif %}
+  </div>
+</div>
+
+{% if quiz.description %}
+<p>{{ quiz.description }}</p>
+{% endif %}
+
+{% for message in messages %}
+<div class="alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'info' %}alert-info{% else %}alert-success{% endif %}">
+  {{ message }}
+</div>
+{% endfor %}
+
+{% if attempt %}
+<form id="quiz-form" method="post"
+      data-save-url="{% url 'quizzes:quiz_attempt_save' course.id quiz.id %}"
+      data-due-at="{% if quiz.due_at %}{{ quiz.due_at|date:'c' }}{% endif %}">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="submit">
+
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">Questions</h2>
+    <span id="save-status" class="small text-body-secondary" role="status"></span>
+  </div>
+
+  <ol class="list-group list-group-numbered mb-3">
+    {% for row in question_rows %}
+    <li class="list-group-item py-3">
+      <div class="fw-bold">{{ row.question.question_template.topic }}</div>
+      <div class="mb-2">{{ row.question.template_variation.rendered_question }}</div>
+      <div class="text-body-secondary small mb-2">
+        {{ row.question.points_possible }} point{{ row.question.points_possible|pluralize }}
+      </div>
+
+      {% if row.problem_type == "multiple_choice" %}
+      <fieldset>
+        <legend class="form-label fs-6">Choose a letter</legend>
+        <div class="d-flex flex-wrap gap-3">
+          {% for letter in choice_letters %}
+          <div class="form-check">
+            <input class="form-check-input" type="radio"
+                   name="q_{{ row.question.id }}"
+                   id="q{{ row.question.id }}-{{ letter }}"
+                   value="{{ letter }}"
+                   {% if row.answer == letter %}checked{% endif %}>
+            <label class="form-check-label" for="q{{ row.question.id }}-{{ letter }}">{{ letter }}</label>
+          </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% elif row.problem_type == "true_false" %}
+      <fieldset>
+        <legend class="form-label fs-6">Choose one</legend>
+        <div class="d-flex gap-3">
+          <div class="form-check">
+            <input class="form-check-input" type="radio"
+                   name="q_{{ row.question.id }}"
+                   id="q{{ row.question.id }}-true"
+                   value="True"
+                   {% if row.answer == "True" %}checked{% endif %}>
+            <label class="form-check-label" for="q{{ row.question.id }}-true">True</label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="radio"
+                   name="q_{{ row.question.id }}"
+                   id="q{{ row.question.id }}-false"
+                   value="False"
+                   {% if row.answer == "False" %}checked{% endif %}>
+            <label class="form-check-label" for="q{{ row.question.id }}-false">False</label>
+          </div>
+        </div>
+      </fieldset>
+      {% else %}
+      <label class="form-label" for="q{{ row.question.id }}">Your answer</label>
+      <input type="text" class="form-control" id="q{{ row.question.id }}"
+             name="q_{{ row.question.id }}" value="{{ row.answer }}"
+             inputmode="decimal" autocomplete="off">
+      {% endif %}
+    </li>
+    {% empty %}
+    <li class="list-group-item text-body-secondary">This quiz has no questions yet.</li>
+    {% endfor %}
+  </ol>
+
+  <button type="submit" class="btn btn-primary">Submit quiz</button>
+  <span class="small text-body-secondary ms-2">Answers save automatically.</span>
+</form>
+{% endif %}
+
+{% if result %}
+<section class="card shadow-sm mb-4" aria-labelledby="result-heading">
+  <div class="card-body">
+    <h2 id="result-heading" class="h4">Your grade</h2>
+    {% if submitted %}
+    <div class="alert alert-success py-2">Quiz submitted.</div>
+    {% endif %}
+    <p class="display-6 mb-1">
+      {{ result.attempt.score|floatformat:"-2" }} / {{ result.attempt.points_possible|floatformat:"-2" }}
+    </p>
+    {% if result.percent is not None %}
+    <p class="text-body-secondary mb-0">{{ result.percent }}%</p>
+    {% endif %}
+  </div>
+</section>
+
+<h2 class="h5 mb-3">Your answers</h2>
+<div class="list-group mb-4">
+  {% for row in result.rows %}
+  <div class="list-group-item">
+    <div class="d-flex justify-content-between align-items-start gap-3">
+      <div>
+        <div class="fw-bold">{{ row.question.question_template.topic }}</div>
+        <div>{{ row.question.template_variation.rendered_question }}</div>
+        <div class="small text-body-secondary mt-2">Your answer: {{ row.answer|default:"No answer" }}</div>
+        {% if not row.is_correct %}
+        <div class="small text-danger">Correct answer: {{ row.correct_answer }}</div>
+        {% endif %}
+      </div>
+      <span class="badge {% if row.is_correct %}text-bg-success{% else %}text-bg-danger{% endif %}">
+        {% if row.is_correct %}Correct{% else %}Incorrect{% endif %} · {{ row.points }}/{{ row.question.points_possible }}
+      </span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if can_start %}
+<section class="card shadow-sm mb-4" aria-labelledby="start-heading">
+  <div class="card-body">
+    <h2 id="start-heading" class="h5">Ready to start?</h2>
+    <p class="text-body-secondary mb-3">
+      {% if attempts_remaining is None %}
+        You have unlimited attempts.
+      {% else %}
+        {{ attempts_remaining }} attempt{{ attempts_remaining|pluralize }} left.
+      {% endif %}
+      {% if quiz.due_at %}Due {{ quiz.due_at|date:"M d, Y g:i A" }}.{% endif %}
+    </p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="start">
+      <button type="submit" class="btn btn-primary">Start attempt {{ next_attempt_number }}</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+{% if not attempt and not result and not can_start %}
+<div class="alert alert-secondary">
+  {% if quiz.is_past_due %}
+    This quiz is closed because its due date has passed.
+  {% elif quiz.status == "closed" %}
+    This quiz is closed.
+  {% elif attempts_remaining == 0 %}
+    You have used all of your attempts.
+  {% else %}
+    This quiz does not have any questions yet.
+  {% endif %}
+</div>
+{% endif %}
+
+{% if attempt_history|length > 1 %}
+<h2 class="h5 mb-3">Attempt history</h2>
+<ul class="list-group mb-4">
+  {% for past in attempt_history %}
+  <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
+    <span>
+      Attempt {{ past.attempt_number }}
+      {% if past.submitted_at %}· {{ past.submitted_at|date:"M d, Y g:i A" }}{% endif %}
+    </span>
+    <span>{{ past.score|floatformat:"-2" }} / {{ past.points_possible|floatformat:"-2" }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if attempt %}
+<script src="{% static 'quizzes/js/take_quiz.js' %}"></script>
+{% endif %}
+{% endblock %}
