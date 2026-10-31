@@ -79,7 +79,6 @@ class QuizTests(TestCase):
         quiz = Quiz.objects.get(title="Quiz 1")
         self.assertRedirects(response, f"{self.list_url}?created={quiz.id}")
         self.assertEqual(quiz.status, Quiz.Status.DRAFT)
-        self.assertFalse(quiz.is_published)
         self.assertEqual(quiz.weight, 50)
         self.assertEqual(quiz.course, self.course)
 
@@ -88,7 +87,6 @@ class QuizTests(TestCase):
             course=self.course,
             title="Draft Quiz",
             status=Quiz.Status.DRAFT,
-            is_published=False,
         )
         self.client.force_login(self.student)
         response = self.client.get(self.list_url)
@@ -99,7 +97,6 @@ class QuizTests(TestCase):
             course=self.course,
             title="Published Quiz",
             status=Quiz.Status.PUBLISHED,
-            is_published=True,
         )
         self.client.force_login(self.student)
         response = self.client.get(self.list_url)

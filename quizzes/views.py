@@ -65,7 +65,6 @@ def quiz_create(request, course_id):
 
     quiz = form.save(commit=False)
     quiz.course = course
-    quiz.is_published = (quiz.status == Quiz.Status.PUBLISHED)
     quiz.save()
     return redirect(f"{reverse('quizzes:viewAllQuizzes', args=[course.id])}?created={quiz.id}")
 

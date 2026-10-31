@@ -35,7 +35,6 @@ class Quiz(models.Model):
         choices=Status.choices,
         default=Status.DRAFT,
     )
-    is_published = models.BooleanField(default=False)    
     created_at = models.DateTimeField(auto_now_add=True)
     
     class Meta:
