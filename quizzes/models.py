@@ -35,7 +35,6 @@ class Quiz(models.Model):
         choices=Status.choices,
         default=Status.DRAFT,
     )
-    is_published = models.BooleanField(default=False)    
     created_at = models.DateTimeField(auto_now_add=True)
     
     class Meta:
@@ -122,6 +121,7 @@ class QuizAttempt(models.Model):
     points_possible = models.DecimalField(
         max_digits=7, decimal_places=2,
     )
+    answers = models.JSONField(default=dict, blank=True)
 
     class Meta:
         constraints = [

@@ -1,10 +1,14 @@
+from datetime import timedelta
+from decimal import Decimal
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from courses.models import Course, Enrollment
 from question_bank.models import QuestionTemplate, TemplateVariation
-from quizzes.models import Quiz, QuizQuestion
+from quizzes.models import Quiz, QuizAttempt, QuizQuestion
 
 User = get_user_model()
 
@@ -34,7 +38,7 @@ class QuizTests(TestCase):
             subject="Algebra",
             topic="Multiple Choice",
         )
-        TemplateVariation.objects.create(
+        self.variation_mc = TemplateVariation.objects.create(
             question_template=self.template_mc,
             rendered_question="Which is A?",
             correct_answer={"ans": "A"},
@@ -45,7 +49,7 @@ class QuizTests(TestCase):
             subject="Algebra",
             topic="True or False",
         )
-        TemplateVariation.objects.create(
+        self.variation_tf = TemplateVariation.objects.create(
             question_template=self.template_tf,
             rendered_question="True or false: Is true true?",
             correct_answer={"ans": "True"},
@@ -53,6 +57,33 @@ class QuizTests(TestCase):
 
         self.list_url = reverse("quizzes:viewAllQuizzes", args=[self.course.id])
         self.create_url = reverse("quizzes:quiz_create", args=[self.course.id])
+
+    def make_quiz(self, attempts_allowed=1, due_at=None):
+        quiz = Quiz.objects.create(
+            course=self.course,
+            title="Student Quiz",
+            status=Quiz.Status.PUBLISHED,
+            attempts_allowed=attempts_allowed,
+            due_at=due_at,
+        )
+        self.mc_question = QuizQuestion.objects.create(
+            quiz=quiz,
+            question_template=self.template_mc,
+            template_variation=self.variation_mc,
+            points_possible=10,
+            position=1,
+        )
+        self.tf_question = QuizQuestion.objects.create(
+            quiz=quiz,
+            question_template=self.template_tf,
+            template_variation=self.variation_tf,
+            points_possible=10,
+            position=2,
+        )
+        return quiz
+
+    def take_url(self, quiz):
+        return reverse("quizzes:quiz_take", args=[self.course.id, quiz.id])
 
     def test_teacher_sees_create_quiz_button(self):
         self.client.force_login(self.teacher)
@@ -79,7 +110,6 @@ class QuizTests(TestCase):
         quiz = Quiz.objects.get(title="Quiz 1")
         self.assertRedirects(response, f"{self.list_url}?created={quiz.id}")
         self.assertEqual(quiz.status, Quiz.Status.DRAFT)
-        self.assertFalse(quiz.is_published)
         self.assertEqual(quiz.weight, 50)
         self.assertEqual(quiz.course, self.course)
 
@@ -88,7 +118,6 @@ class QuizTests(TestCase):
             course=self.course,
             title="Draft Quiz",
             status=Quiz.Status.DRAFT,
-            is_published=False,
         )
         self.client.force_login(self.student)
         response = self.client.get(self.list_url)
@@ -99,7 +128,6 @@ class QuizTests(TestCase):
             course=self.course,
             title="Published Quiz",
             status=Quiz.Status.PUBLISHED,
-            is_published=True,
         )
         self.client.force_login(self.student)
         response = self.client.get(self.list_url)
@@ -151,4 +179,149 @@ class QuizTests(TestCase):
         q = quiz.questions.first()
         self.assertEqual(q.question_template, self.template_mc)
         self.assertEqual(q.template_variation.rendered_question, "Which is A?")
+
+    def test_student_quiz_list_shows_attempts_left_and_take_link(self):
+        quiz = self.make_quiz(attempts_allowed=2)
+        self.client.force_login(self.student)
+        response = self.client.get(self.list_url)
+        self.assertContains(response, "2 attempts left")
+        self.assertContains(response, self.take_url(quiz))
+        self.assertContains(response, "Start quiz")
+
+    def test_student_can_start_and_resume_quiz(self):
+        quiz = self.make_quiz()
+        self.client.force_login(self.student)
+
+        response = self.client.post(self.take_url(quiz), {"action": "start"})
+        self.assertRedirects(response, self.take_url(quiz))
+
+        attempt = QuizAttempt.objects.get(quiz=quiz, student=self.student)
+        self.assertEqual(attempt.attempt_number, 1)
+        self.assertEqual(attempt.status, QuizAttempt.Status.IN_PROGRESS)
+
+        response = self.client.get(self.take_url(quiz))
+        self.assertContains(response, "Which is A?")
+        self.assertContains(response, "True or false: Is true true?")
+        self.assertContains(response, f'name="q_{self.mc_question.id}"')
+        self.assertContains(response, f'name="q_{self.tf_question.id}"')
+
+    def test_autosave_stores_answers_on_attempt(self):
+        quiz = self.make_quiz()
+        self.client.force_login(self.student)
+        self.client.post(self.take_url(quiz), {"action": "start"})
+        attempt = QuizAttempt.objects.get(quiz=quiz, student=self.student)
+
+        save_url = reverse(
+            "quizzes:quiz_attempt_save", args=[self.course.id, quiz.id]
+        )
+        response = self.client.post(save_url, {
+            f"q_{self.mc_question.id}": "A",
+            f"q_{self.tf_question.id}": "False",
+        })
+        self.assertJSONEqual(response.content, {"saved": True})
+
+        attempt.refresh_from_db()
+        self.assertEqual(attempt.answers[str(self.mc_question.id)], "A")
+        self.assertEqual(attempt.answers[str(self.tf_question.id)], "False")
+
+    def test_submit_grades_quiz_and_shows_wrong_answers(self):
+        quiz = self.make_quiz()
+        self.client.force_login(self.student)
+        self.client.post(self.take_url(quiz), {"action": "start"})
+
+        response = self.client.post(self.take_url(quiz), {
+            "action": "submit",
+            f"q_{self.mc_question.id}": "B",
+            f"q_{self.tf_question.id}": "True",
+        })
+        self.assertRedirects(response, f"{self.take_url(quiz)}?submitted=1")
+
+        attempt = QuizAttempt.objects.get(quiz=quiz, student=self.student)
+        self.assertEqual(attempt.status, QuizAttempt.Status.SUBMITTED)
+        self.assertEqual(attempt.score, Decimal("10"))
+        self.assertEqual(attempt.points_possible, Decimal("20"))
+
+        response = self.client.get(f"{self.take_url(quiz)}?submitted=1")
+        self.assertContains(response, "Quiz submitted.")
+        self.assertContains(response, "10 / 20")
+        self.assertContains(response, "Incorrect")
+        self.assertContains(response, "Correct answer: A")
+
+    def test_past_due_quiz_auto_submits_saved_answers(self):
+        quiz = self.make_quiz(due_at=timezone.now() - timedelta(hours=1))
+        attempt = QuizAttempt.objects.create(
+            quiz=quiz,
+            student=self.student,
+            attempt_number=1,
+            points_possible=20,
+            answers={
+                str(self.mc_question.id): "A",
+                str(self.tf_question.id): "False",
+            },
+        )
+        self.client.force_login(self.student)
+
+        response = self.client.get(self.take_url(quiz))
+
+        attempt.refresh_from_db()
+        self.assertEqual(attempt.status, QuizAttempt.Status.SUBMITTED)
+        self.assertEqual(attempt.score, Decimal("10"))
+        self.assertContains(response, "Time is up")
+        self.assertContains(response, "Your grade")
+
+    def test_attempt_limit_blocks_new_attempts(self):
+        quiz = self.make_quiz(attempts_allowed=1)
+        self.client.force_login(self.student)
+        self.client.post(self.take_url(quiz), {"action": "start"})
+        self.client.post(self.take_url(quiz), {
+            "action": "submit",
+            f"q_{self.mc_question.id}": "A",
+        })
+
+        response = self.client.post(self.take_url(quiz), {"action": "start"}, follow=True)
+
+        self.assertEqual(
+            QuizAttempt.objects.filter(quiz=quiz, student=self.student).count(), 1
+        )
+        self.assertContains(response, "You have used all of your attempts.")
+
+    def test_teacher_sees_completed_and_missing_students(self):
+        quiz = self.make_quiz(attempts_allowed=2)
+        classmate = User.objects.create_user(
+            email="classmate@example.com",
+            password="testpassword123",
+            role=User.Role.STUDENT,
+        )
+        Enrollment.objects.create(course=self.course, student=classmate)
+
+        self.client.force_login(self.student)
+        self.client.post(self.take_url(quiz), {"action": "start"})
+        self.client.post(self.take_url(quiz), {
+            "action": "submit",
+            f"q_{self.mc_question.id}": "A",
+            f"q_{self.tf_question.id}": "True",
+        })
+
+        self.client.force_login(self.teacher)
+        response = self.client.get(
+            reverse("quizzes:quiz_detail", args=[self.course.id, quiz.id])
+        )
+
+        self.assertContains(response, "Completion")
+        self.assertContains(response, "1 of 2 students completed")
+        self.assertContains(response, "Completed")
+        self.assertContains(response, "Not completed")
+        self.assertContains(response, classmate.email)
+        self.assertContains(response, "20 / 20")
+
+    def test_unenrolled_student_cannot_take_quiz(self):
+        quiz = self.make_quiz()
+        outsider = User.objects.create_user(
+            email="outsider@example.com",
+            password="testpassword123",
+            role=User.Role.STUDENT,
+        )
+        self.client.force_login(outsider)
+        response = self.client.get(self.take_url(quiz))
+        self.assertRedirects(response, reverse("course_list"), fetch_redirect_response=False)
 
