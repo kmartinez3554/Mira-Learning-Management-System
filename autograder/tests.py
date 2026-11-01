@@ -482,3 +482,49 @@ class QuizGradingTests(TestCase):
                 },
                 choices=[6, 7, 9, 11],
             )
+    
+    def test_saved_fill_in_blank_question_requires_review(self):
+        # Step 1: Create a fill-in-the-blank question.
+        question = self.add_question(
+            QuestionTemplate.ProblemType.FILL_IN_BLANK,
+            {}
+        )
+
+        # Step 2: Check that Django accepts the question type.
+        question.question_template.full_clean()
+
+        # Step 3: Simulate a student's written answer.
+        student_answers = {
+            question.id: "I added 5 to 7 and got 12."
+        }
+
+        # Step 4: Run the auto-grader.
+        result = grade_quiz(self.quiz, student_answers)
+
+        # Step 5: Verify that the quiz is pending review.
+        self.assertEqual(
+            result["grading_status"],
+            "pending"
+        )
+
+        self.assertTrue(
+            result["needs_teacher_review"]
+        )
+
+        # Step 6: The quiz should not receive a final grade.
+        self.assertIsNone(result["score"])
+
+        # Step 7: Verify the individual question is flagged.
+        question_result = result["question_results"][0]
+
+        self.assertTrue(
+            question_result["needs_review"]
+        )
+
+        self.assertIsNone(
+            question_result["is_correct"]
+        )
+
+        self.assertIsNone(
+            question_result["points_awarded"]
+        )
