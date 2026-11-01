@@ -1,0 +1,330 @@
+from decimal import Decimal
+
+from django.contrib.auth import get_user_model
+from django.test import SimpleTestCase, TestCase
+
+from courses.models import Course
+from question_bank.models import QuestionTemplate, TemplateVariation
+from quizzes.models import Quiz, QuizQuestion
+
+from autograder.grader import grade_answer, grade_quiz
+
+from autograder.answer_keys import (
+    generate_arithmetic_answer,
+    create_arithmetic_variation,
+)
+
+
+class AutoGraderTests(SimpleTestCase):
+
+    def test_correct_multiple_choice_answer(self):
+        result = grade_answer(
+            "multiple_choice",
+            {"ans": "B"},
+            "B",
+        )
+        self.assertTrue(result)
+
+    def test_incorrect_multiple_choice_answer(self):
+        result = grade_answer(
+            "multiple_choice",
+            {"ans": "B"},
+            "A",
+        )
+        self.assertFalse(result)
+
+    def test_true_false_answer(self):
+        result = grade_answer(
+            "true_false",
+            {"ans": "True"},
+            "False",
+        )
+        self.assertFalse(result)
+
+    def test_correct_arithmetic_answer(self):
+        result = grade_answer(
+            "arithmetic",
+            {"value": 15},
+            "15",
+        )
+        self.assertTrue(result)
+
+    def test_equivalent_numeric_answer(self):
+        result = grade_answer(
+            "arithmetic",
+            {"value": 15},
+            "15.0",
+        )
+        self.assertTrue(result)
+
+    def test_incorrect_arithmetic_answer(self):
+        result = grade_answer(
+            "arithmetic",
+            {"value": 15},
+            "12",
+        )
+        self.assertFalse(result)
+
+    def test_written_answer_requires_review(self):
+        result = grade_answer(
+            "fill_in_blank",
+            {},
+            "My written explanation",
+        )
+        self.assertIsNone(result)
+
+    def test_missing_answer_key_raises_error(self):
+        with self.assertRaises(ValueError):
+            grade_answer(
+                "multiple_choice",
+                {},
+                "B",
+            )
+
+class QuizGradingTests(TestCase):
+
+    def setUp(self):
+        User = get_user_model()
+
+        self.teacher = User.objects.create_user(
+            email="grader-teacher@example.com",
+            password="testpassword123",
+            role=User.Role.TEACHER,
+        )
+
+        self.course = Course.objects.create(
+            name="Algebra 101",
+            section="01",
+            teacher=self.teacher,
+        )
+
+        self.quiz = Quiz.objects.create(
+            course=self.course,
+            title="Auto-Grader Test Quiz",
+            status=Quiz.Status.PUBLISHED,
+            is_published=True,
+        )
+
+    def add_question(self, problem_type, correct_answer, points=10):
+        template = QuestionTemplate.objects.create(
+            problem_type=problem_type,
+            subject="Mathematics",
+            topic="Auto-Grader Test",
+        )
+
+        variation = TemplateVariation.objects.create(
+            question_template=template,
+            rendered_question="Example test question",
+            correct_answer=correct_answer,
+        )
+
+        question = QuizQuestion.objects.create(
+            quiz=self.quiz,
+            question_template=template,
+            template_variation=variation,
+            points_possible=points,
+            position=self.quiz.questions.count() + 1,
+        )
+
+        return question
+
+    def test_all_answers_correct(self):
+        # Create two questions worth 10 points each.
+        q1 = self.add_question(
+            "multiple_choice", {"ans": "B"}
+        )
+
+        q2 = self.add_question(
+            "arithmetic", {"value": 15}
+        )
+
+        # Simulate student responses.
+        student_answers = {
+            q1.id: "B",
+            q2.id: "15",
+        }
+
+        result = grade_quiz(self.quiz, student_answers)
+
+        self.assertEqual(result["score"], Decimal("20"))
+        self.assertEqual(result["points_possible"], Decimal("20"))
+        self.assertEqual(result["grading_status"], "finalized")
+        self.assertFalse(result["needs_teacher_review"])
+
+    def test_one_correct_one_incorrect(self):
+        q1 = self.add_question(
+            "multiple_choice", {"ans": "B"}
+        )
+
+        q2 = self.add_question(
+            "arithmetic", {"value": 15}
+        )
+
+        student_answers = {
+            q1.id: "B",
+            q2.id: "12",
+        }
+
+        result = grade_quiz(self.quiz, student_answers)
+
+        self.assertEqual(result["score"], Decimal("10"))
+        self.assertEqual(result["points_possible"], Decimal("20"))
+        self.assertEqual(result["grading_status"], "finalized")
+
+    def test_unanswered_question(self):
+        q1 = self.add_question(
+            "true_false", {"ans": "True"}
+        )
+
+        # An empty dictionary means no answer was submitted.
+        student_answers = {}
+
+        result = grade_quiz(self.quiz, student_answers)
+
+        self.assertEqual(result["score"], Decimal("0"))
+        self.assertEqual(result["points_possible"], Decimal("10"))
+        self.assertFalse(result["question_results"][0]["is_correct"])
+
+    def test_missing_correct_answer(self):
+        q1 = self.add_question(
+            "multiple_choice", {}
+        )
+
+        student_answers = {
+            q1.id: "B",
+        }
+
+        # An invalid answer key should raise an error.
+        with self.assertRaises(ValueError):
+            grade_quiz(self.quiz, student_answers)
+
+    def test_empty_quiz_cannot_be_graded(self):
+        # The quiz contains no questions.
+        with self.assertRaises(ValueError):
+            grade_quiz(self.quiz, {})
+
+    
+    def test_mixed_quiz_requires_teacher_review(self):
+        # Question 1: Arithmetic, worth 10 points
+        q1 = self.add_question(
+            "arithmetic",
+            {"value": 15}
+        )
+
+        # Question 2: Written answer, worth 10 points
+        q2 = self.add_question(
+            "fill_in_blank",
+            {}
+        )
+
+        # Simulate student responses
+        student_answers = {
+            q1.id: "15",
+            q2.id: "I used addition to find the answer",
+        }
+
+        result = grade_quiz(self.quiz, student_answers)
+
+        # The arithmetic question was graded correctly.
+        self.assertEqual(
+            result["auto_graded_points"],
+            Decimal("10")
+        )
+
+        # The total quiz is worth 20 points.
+        self.assertEqual(
+            result["points_possible"],
+            Decimal("20")
+        )
+
+        # The quiz cannot have a final score yet.
+        self.assertIsNone(result["score"])
+
+        # The quiz needs teacher review.
+        self.assertEqual(result["grading_status"], "pending")
+        self.assertTrue(result["needs_teacher_review"])
+
+        # First question was graded automatically.
+        self.assertEqual(
+            result["question_results"][0]["is_correct"],
+            True
+        )
+
+        # Second question needs manual review.
+        self.assertTrue(
+            result["question_results"][1]["needs_review"]
+        )
+
+        self.assertIsNone(
+            result["question_results"][1]["points_awarded"]
+        )
+
+    def test_only_manual_questions_are_pending(self):
+        q1 = self.add_question(
+            "fill_in_blank",
+            {}
+        )
+
+        student_answers = {
+            q1.id: "My written explanation",
+        }
+
+        result = grade_quiz(self.quiz, student_answers)
+
+        self.assertIsNone(result["score"])
+
+        self.assertEqual(
+            result["auto_graded_points"],
+            Decimal("0")
+        )
+
+        self.assertEqual(result["grading_status"], "pending")
+        self.assertTrue(result["needs_teacher_review"])
+
+    
+    def test_generate_correct_arithmetic_answer(self):
+        parameters = {
+            "a": 7,
+            "b": 8,
+            "operator": "+",
+        }
+
+        answer = generate_arithmetic_answer(parameters)
+
+        self.assertEqual(answer, {"value": 15})
+
+    def test_generated_answer_is_saved_in_database(self):
+        template = QuestionTemplate.objects.create(
+            problem_type="arithmetic",
+            subject="Mathematics",
+            topic="Addition",
+        )
+
+        parameters = {
+            "a": 7,
+            "b": 8,
+            "operator": "+",
+        }
+
+        variation = create_arithmetic_variation(
+            template=template,
+            rendered_question="Solve: 7 + 8 = ?",
+            parameters=parameters,
+        )
+
+        variation.refresh_from_db()
+
+        # Verify the answer was saved.
+        self.assertEqual(
+            variation.correct_answer,
+            {"value": 15},
+        )
+
+        # Verify the original grader accepts the answer.
+        self.assertTrue(
+            grade_answer(
+                "arithmetic",
+                variation.correct_answer,
+                "15",
+            )
+        )
