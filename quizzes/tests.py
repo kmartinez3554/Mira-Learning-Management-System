@@ -224,6 +224,84 @@ class QuizTests(TestCase):
         self.assertEqual(attempt.answers[str(self.mc_question.id)], "A")
         self.assertEqual(attempt.answers[str(self.tf_question.id)], "False")
 
+    def test_written_answer_shows_pending_review(self):
+
+        # Create a quiz using the existing test setup
+        quiz = self.make_quiz()
+
+        # Change the existing True/False question into a fill-in-the-blank question
+        template = self.tf_question.question_template
+
+        template.problem_type = "fill_in_blank"
+        template.save(update_fields=["problem_type"])
+
+        # Remove the automatic answer key. Fill-in-the-blank questions must be reviewed by a teacher
+        variation = self.tf_question.template_variation
+
+        variation.correct_answer = {}
+        variation.save(update_fields=["correct_answer"])
+
+        # Log in as the student
+        self.client.force_login(self.student)
+
+        # Start the quiz
+        self.client.post(
+            self.take_url(quiz),
+            {"action": "start"},
+        )
+
+        # Submit the quiz. The first question is multiple choice and the second question is a written explanation
+        response = self.client.post(
+            self.take_url(quiz),
+            {
+                "action": "submit",
+                f"q_{self.mc_question.id}": "A",
+                f"q_{self.tf_question.id}": "True is true because it is not false.",
+            },
+            follow=True,
+        )
+
+        # Retrieve the saved quiz attempt
+        attempt = QuizAttempt.objects.get(
+            quiz=quiz,
+            student=self.student,
+        )
+
+        # Check that the quiz was submitted
+        self.assertEqual(
+            attempt.status,
+            QuizAttempt.Status.SUBMITTED,
+        )
+
+        # Check that teacher review is required
+        self.assertEqual(
+            attempt.grading_status,
+            QuizAttempt.GradingStatus.PENDING,
+        )
+
+        # No final score should exist yet
+        self.assertIsNone(attempt.score)
+        self.assertIsNone(attempt.graded_at)
+
+        # Confirm the student's answer was saved
+        self.assertEqual(
+            attempt.answers[str(self.tf_question.id)],
+            "True is true because it is not false.",
+        )
+
+        # Confirm the student sees the pending message
+        self.assertContains(
+            response,
+            "Waiting for review from your teacher",
+        )
+
+        # Confirm no final percentage is displayed
+        self.assertNotContains(
+            response,
+            "Percentage:",
+        )
+
+
     def test_submit_grades_quiz_and_shows_wrong_answers(self):
         quiz = self.make_quiz()
         self.client.force_login(self.student)
