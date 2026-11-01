@@ -12,6 +12,8 @@ from autograder.grader import grade_answer, grade_quiz
 from autograder.answer_keys import (
     generate_arithmetic_answer,
     create_arithmetic_variation,
+    create_multiple_choice_arithmetic_variation,
+    create_true_false_arithmetic_variation,
 )
 
 
@@ -388,3 +390,95 @@ class QuizGradingTests(TestCase):
         self.assertEqual(result["points_possible"], Decimal("10"))
         self.assertEqual(result["grading_status"], "finalized")
         self.assertFalse(result["needs_teacher_review"])
+    
+    def test_generated_multiple_choice_answer(self):
+        template = QuestionTemplate.objects.create(
+            problem_type="multiple_choice",
+            subject="Mathematics",
+            topic="Addition",
+        )
+
+        variation = create_multiple_choice_arithmetic_variation(
+            template=template,
+            parameters={
+                "a": 5,
+                "b": 3,
+                "operator": "+",
+            },
+            choices=[6, 8, 9, 11],
+        )
+
+        variation.refresh_from_db()
+
+        # The correct value is 8, which is choice B.
+        self.assertEqual(
+            variation.correct_answer,
+            {"ans": "B"},
+        )
+
+        # The visible choices were also stored.
+        self.assertEqual(
+            variation.parameters["choices"][1]["label"],
+            "8",
+        )
+
+        # The auto-grader recognizes the generated answer.
+        self.assertTrue(
+            grade_answer(
+                "multiple_choice",
+                variation.correct_answer,
+                "B",
+            )
+        )
+
+    def test_generated_true_false_answer(self):
+        template = QuestionTemplate.objects.create(
+            problem_type="true_false",
+            subject="Mathematics",
+            topic="Multiplication",
+        )
+
+        variation = create_true_false_arithmetic_variation(
+            template=template,
+            parameters={
+                "a": 3,
+                "b": 3,
+                "operator": "*",
+            },
+            claimed_answer=6,
+        )
+
+        variation.refresh_from_db()
+
+        # 3 * 3 is 9, not 6.
+        self.assertEqual(
+            variation.correct_answer,
+            {"ans": "False"},
+        )
+
+        self.assertTrue(
+            grade_answer(
+                "true_false",
+                variation.correct_answer,
+                "False",
+            )
+        )
+
+    def test_multiple_choice_rejects_missing_correct_option(self):
+        template = QuestionTemplate.objects.create(
+            problem_type="multiple_choice",
+            subject="Mathematics",
+            topic="Addition",
+        )
+
+        # 5 + 3 = 8, but 8 is missing from the choices.
+        with self.assertRaises(ValueError):
+            create_multiple_choice_arithmetic_variation(
+                template=template,
+                parameters={
+                    "a": 5,
+                    "b": 3,
+                    "operator": "+",
+                },
+                choices=[6, 7, 9, 11],
+            )
