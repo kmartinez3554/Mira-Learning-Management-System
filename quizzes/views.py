@@ -1,5 +1,6 @@
 from decimal import Decimal, InvalidOperation
 
+from autograder.manual_review import grade_with_manual_review
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -68,27 +69,59 @@ def save_attempt_answers(attempt, data):
 
 
 def finalize_attempt(attempt):
-    """Grade and submit"""
-    questions = list(quiz_questions(attempt.quiz))
-    answers = attempt.answers or {}
-    score = sum(
-        question.points_possible
-        for question in questions
-        if answer_matches(
-            question.template_variation.correct_answer,
-            answers.get(str(question.pk), ""),
-        )
-    )
+    """
+    Submit a quiz and grade it using auto-grader.
+    Written questions remain pending until teacher review.
+    """
 
-    attempt.score = score
-    attempt.points_possible = sum(question.points_possible for question in questions)
+    # Step 1: Do not submit an attempt that was already submitted.
+    if attempt.status == QuizAttempt.Status.SUBMITTED:
+        return
+
+    # Step 2: Get the student's saved answers.
+    student_answers = attempt.answers or {}
+
+    # Step 3: Get any existing teacher-awarded grades.
+    manual_grades = attempt.manual_grades or {}
+
+    try:
+        # Step 4: Use our auto-grader and manual-review system.
+        result = grade_with_manual_review(
+            attempt.quiz,
+            student_answers,
+            manual_grades,
+        )
+
+        # Step 5: Store the results.
+        attempt.score = result["score"]
+        attempt.points_possible = result["points_possible"]
+        attempt.grading_status = result["grading_status"]
+
+        # Step 6: Record the grading time only if finalized.
+        if result["grading_status"] == "finalized":
+            attempt.graded_at = timezone.now()
+        else:
+            attempt.graded_at = None
+
+    except ValueError:
+        # An invalid answer key or grading configuration
+        # should cause an error, not an incorrect student grade.
+        attempt.score = None
+        attempt.grading_status = QuizAttempt.GradingStatus.ERROR
+        attempt.graded_at = None
+
+    # Step 7: Mark the attempt as submitted.
     attempt.status = QuizAttempt.Status.SUBMITTED
-    attempt.grading_status = QuizAttempt.GradingStatus.FINALIZED
     attempt.submitted_at = attempt.submitted_at or timezone.now()
-    attempt.graded_at = timezone.now()
+
+    # Step 8: Save the updated information to the database.
     attempt.save(update_fields=[
-        "score", "points_possible", "status", "grading_status",
-        "submitted_at", "graded_at",
+        "score",
+        "points_possible",
+        "grading_status",
+        "graded_at",
+        "status",
+        "submitted_at",
     ])
 
 
