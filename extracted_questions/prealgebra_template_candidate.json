@@ -1,0 +1,81 @@
+{
+    "source": {
+        "textbook": "OpenStax Prealgebra 2e",
+        "chapter": "1 - Whole Numbers",
+        "section": "1.2 - Add Whole Numbers",
+        "example": "Example 1.14",
+        "pdf_page": 35,
+        "printed_page": 25,
+        "original_question": "17 + 26",
+        "original_answer": 43
+    },
+    "review_status": "pending_human_review",
+    "arithmetic_check": "passed",
+    "question_template": {
+        "problem_type": "short_answer",
+        "subject": "Prealgebra",
+        "unit": "Chapter 1 - Section 1.2",
+        "topic": "Two-Digit Addition with Regrouping",
+        "difficulty": "easy",
+        "formula": {
+            "generator": "two_digit_addition_regrouping",
+            "question_pattern": "Use regrouping to add: {a} + {b}"
+        },
+        "answer_template": {
+            "operation": "addition",
+            "answer_type": "integer"
+        }
+    },
+    "variations": [
+        {
+            "parameters": {
+                "a": 25,
+                "b": 25
+            },
+            "rendered_question": "Use regrouping to add: 25 + 25",
+            "correct_answer": {
+                "value": 50
+            }
+        },
+        {
+            "parameters": {
+                "a": 35,
+                "b": 46
+            },
+            "rendered_question": "Use regrouping to add: 35 + 46",
+            "correct_answer": {
+                "value": 81
+            }
+        },
+        {
+            "parameters": {
+                "a": 23,
+                "b": 39
+            },
+            "rendered_question": "Use regrouping to add: 23 + 39",
+            "correct_answer": {
+                "value": 62
+            }
+        },
+        {
+            "parameters": {
+                "a": 36,
+                "b": 48
+            },
+            "rendered_question": "Use regrouping to add: 36 + 48",
+            "correct_answer": {
+                "value": 84
+            }
+        },
+        {
+            "parameters": {
+                "a": 24,
+                "b": 49
+            },
+            "rendered_question": "Use regrouping to add: 24 + 49",
+            "correct_answer": {
+                "value": 73
+            }
+        }
+    ]
+}
