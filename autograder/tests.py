@@ -110,7 +110,7 @@ class QuizGradingTests(TestCase):
 
         self.quiz = Quiz.objects.create(
             course=self.course,
-            title="Auto-Grader Test Quiz",
+            title="Test Quiz",
             status=Quiz.Status.PUBLISHED,
         )
 
