@@ -104,7 +104,6 @@ class RegistrationForm(UserCreationForm):
                 self.add_error(
                     "last_name",
                     "An account with this first and last name already exists "
-                    "for this role. Try adding 2 to your last name."
+                    "for the selected role."
                 )
-
         return cleaned_data

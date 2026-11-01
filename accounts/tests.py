@@ -538,7 +538,7 @@ class RegistrationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(
             response,
-            "Try adding 2 to your last name."
+            "for the selected role."
         )
         self.assertEqual(User.objects.count(), 1)
 
