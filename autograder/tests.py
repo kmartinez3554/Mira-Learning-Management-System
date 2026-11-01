@@ -16,6 +16,8 @@ from autograder.answer_keys import (
     create_true_false_arithmetic_variation,
 )
 
+from autograder.manual_review import grade_with_manual_review
+
 
 class AutoGraderTests(SimpleTestCase):
 
@@ -110,9 +112,8 @@ class QuizGradingTests(TestCase):
 
         self.quiz = Quiz.objects.create(
             course=self.course,
-            title="Auto-Grader Test Quiz",
+            title="Test Quiz",
             status=Quiz.Status.PUBLISHED,
-            is_published=True,
         )
 
     def add_question(self, problem_type, correct_answer, points=10):
@@ -528,3 +529,94 @@ class QuizGradingTests(TestCase):
         self.assertIsNone(
             question_result["points_awarded"]
         )
+    
+    def test_manual_review_finalizes_mixed_quiz(self):
+        arithmetic = self.add_question(
+            "arithmetic",
+            {"value": 15}
+        )
+
+        written = self.add_question(
+            "fill_in_blank",
+            {}
+        )
+
+        answers = {
+            str(arithmetic.id): "15",
+            str(written.id): "I added the numbers."
+        }
+
+        teacher_grades = {
+            str(written.id): "8.00"
+        }
+
+        result = grade_with_manual_review(
+            self.quiz,
+            answers,
+            teacher_grades
+        )
+
+        self.assertEqual(result["score"], Decimal("18"))
+        self.assertEqual(result["points_possible"], Decimal("20"))
+        self.assertEqual(result["grading_status"], "finalized")
+        self.assertFalse(result["needs_teacher_review"])
+
+    def test_unreviewed_question_stays_pending(self):
+        first = self.add_question("fill_in_blank", {})
+        second = self.add_question("fill_in_blank", {})
+
+        answers = {
+            str(first.id): "First explanation",
+            str(second.id): "Second explanation"
+        }
+
+        # Only one of the two questions has been reviewed.
+        teacher_grades = {
+            str(first.id): "10.00"
+        }
+
+        result = grade_with_manual_review(
+            self.quiz,
+            answers,
+            teacher_grades
+        )
+
+        self.assertIsNone(result["score"])
+        self.assertEqual(result["grading_status"], "pending")
+        self.assertEqual(result["reviewed_points"], Decimal("10"))
+
+    def test_teacher_cannot_override_automatic_grade(self):
+        question = self.add_question(
+            "multiple_choice",
+            {"ans": "B"}
+        )
+
+        with self.assertRaises(ValueError):
+            grade_with_manual_review(
+                self.quiz,
+                {str(question.id): "B"},
+                {str(question.id): "10.00"}
+            )
+
+    def test_teacher_cannot_award_extra_points(self):
+        question = self.add_question("fill_in_blank", {})
+
+        with self.assertRaises(ValueError):
+            grade_with_manual_review(
+                self.quiz,
+                {str(question.id): "My explanation"},
+                {str(question.id): "15.00"}
+            )
+
+    def test_teacher_can_award_zero_points(self):
+        question = self.add_question("fill_in_blank", {})
+
+        result = grade_with_manual_review(
+            self.quiz,
+            {str(question.id): "Incorrect explanation"},
+            {str(question.id): "0.00"}
+        )
+
+        self.assertEqual(result["score"], Decimal("0"))
+        self.assertEqual(result["grading_status"], "finalized")
+        self.assertFalse(result["needs_teacher_review"])
