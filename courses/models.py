@@ -9,7 +9,11 @@ class Course(models.Model):
     description = models.TextField(blank=True)
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
-
+    banner = models.ImageField(
+        upload_to='course_banners/',
+        blank=True,
+        null=True,
+    )
     class Semester(models.TextChoices):
         FALL = 'fall', 'Fall'
         WINTER = 'winter', 'Winter'

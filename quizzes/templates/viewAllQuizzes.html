@@ -52,12 +52,16 @@
                                         {{ quiz.title }}
                                     </a>
                                 {% else %}
-                                    {{ quiz.title }}
+                                    <a href="{% url 'quizzes:quiz_take' course.id quiz.id %}" class="text-decoration-none">
+                                        {{ quiz.title }}
+                                    </a>
                                 {% endif %}
                             </h2>
                             <div>
                                 {% if quiz.status == 'published' %}
                                     <span class="badge bg-success">Published</span>
+                                {% elif quiz.status == 'closed' %}
+                                    <span class="badge bg-secondary">Closed</span>
                                 {% else %}
                                     <span class="badge bg-warning text-dark">Draft</span>
                                 {% endif %}
@@ -93,6 +97,28 @@
                                 View Quiz
                             </a>
                         </div>
+                        {% else %}
+                        <p class="text-muted small mb-2 mt-3">
+                            {% if quiz.in_progress_attempt %}
+                                <span class="badge bg-info text-dark">In progress</span>
+                                · Attempt {{ quiz.in_progress_attempt.attempt_number }}
+                            {% elif quiz.attempts_remaining is None %}
+                                Unlimited attempts
+                            {% else %}
+                                {{ quiz.attempts_remaining }} attempt{{ quiz.attempts_remaining|pluralize }} left
+                            {% endif %}
+                        </p>
+                        <a href="{% url 'quizzes:quiz_take' course.id quiz.id %}" class="btn btn-primary btn-sm">
+                            {% if quiz.in_progress_attempt %}
+                                Resume quiz
+                            {% elif quiz.latest_attempt and quiz.attempts_remaining == 0 %}
+                                View result
+                            {% elif quiz.latest_attempt %}
+                                Try again
+                            {% else %}
+                                Start quiz
+                            {% endif %}
+                        </a>
                         {% endif %}
                     </div>
                 </div>
