@@ -52,8 +52,12 @@ def grade_answer(problem_type, correct_answer, student_answer):
             and student_number == correct_number
         )
 
-    # Other question types require manual grading.
-    return None
+    # Fill-in-the-blank questions require teacher review.
+    if problem_type == "fill_in_blank":
+        return None
+
+    # An unknown question type indicates a configuration error.
+    raise ValueError(f"Unsupported question type: {problem_type}")
 
 
 def grade_quiz(quiz, student_answers):

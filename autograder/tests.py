@@ -80,6 +80,14 @@ class AutoGraderTests(SimpleTestCase):
                 {},
                 "B",
             )
+    
+    def test_unknown_question_type_raises_error(self):
+        with self.assertRaises(ValueError):
+            grade_answer(
+                "arithmatic",
+                {"value": 15},
+                "15",
+            )
 
 class QuizGradingTests(TestCase):
 
@@ -328,3 +336,55 @@ class QuizGradingTests(TestCase):
                 "15",
             )
         )
+    
+    def test_generated_question_is_graded_correctly(self):
+        # Step 1: Create an arithmetic question template.
+        template = QuestionTemplate.objects.create(
+            problem_type="arithmetic",
+            subject="Mathematics",
+            topic="Addition",
+        )
+
+        # Step 2: Generate and save a question variation.
+        parameters = {
+            "a": 7,
+            "b": 8,
+            "operator": "+",
+        }
+
+        variation = create_arithmetic_variation(
+            template=template,
+            rendered_question="Solve: 7 + 8 = ?",
+            parameters=parameters,
+        )
+
+        # Step 3: Add the generated question to the quiz.
+        question = QuizQuestion.objects.create(
+            quiz=self.quiz,
+            question_template=template,
+            template_variation=variation,
+            points_possible=10,
+            position=1,
+        )
+
+        # Step 4: Simulate a student's answer.
+        student_answers = {
+            question.id: "15",
+        }
+
+        # Step 5: Grade the quiz.
+        result = grade_quiz(self.quiz, student_answers)
+
+        # Step 6: Verify the generated answer was saved.
+        variation.refresh_from_db()
+
+        self.assertEqual(
+            variation.correct_answer,
+            {"value": 15},
+        )
+
+        # Step 7: Verify the student received full points.
+        self.assertEqual(result["score"], Decimal("10"))
+        self.assertEqual(result["points_possible"], Decimal("10"))
+        self.assertEqual(result["grading_status"], "finalized")
+        self.assertFalse(result["needs_teacher_review"])
