@@ -7,9 +7,29 @@ from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 from django.views.decorators.http import require_POST
 
-from .forms import AccountForm, ForgotPasswordForm, ResetPasswordForm
+from .forms import AccountForm, ForgotPasswordForm, ResetPasswordForm, RegistrationForm
 
 # Create your views here.
+def register(request):
+    if request.user.is_authenticated:
+        return redirect("course_list")
+
+    if request.method == "POST":
+        form = RegistrationForm(request.POST)
+
+        if form.is_valid():
+            user = form.save()
+            auth_login(request, user)
+            return redirect("course_list")
+    else:
+        form = RegistrationForm()
+
+    return render(
+        request,
+        "accounts/register.html",
+        {"form": form},
+    )
+
 def login(request):
     if request.user.is_authenticated:
         return redirect("course_list")

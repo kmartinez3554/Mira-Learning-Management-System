@@ -446,3 +446,181 @@ class ResetPasswordNavigationTests(TestCase):
     def test_footer_links_to_mailpit(self):
         response = self.client.get(reverse("login"))
         self.assertContains(response, 'href="http://localhost:8025"')
+
+
+class RegistrationTests(TestCase):
+    def setUp(self):
+        self.url = reverse("register")
+        self.password = "SecureTest987!"
+
+    def registration_data(self, **overrides):
+        data = {
+            "first_name": "Test",
+            "last_name": "Student",
+            "email": "newstudent@example.com",
+            "role": User.Role.STUDENT,
+            "password1": self.password,
+            "password2": self.password,
+        }
+        data.update(overrides)
+        return data
+
+    def test_registration_page_loads(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Create an Account")
+        self.assertContains(response, 'name="email"')
+        self.assertContains(response, 'name="role"')
+
+    def test_homepage_and_login_have_registration_links(self):
+        for page in ("landing", "login"):
+            response = self.client.get(reverse(page))
+            self.assertContains(
+                response,
+                f'href="{self.url}"'
+            )
+
+    def test_student_registration_creates_account_and_logs_in(self):
+        response = self.client.post(
+            self.url,
+            self.registration_data()
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("course_list"),
+            fetch_redirect_response=False,
+        )
+
+        user = User.objects.get(email="newstudent@example.com")
+
+        self.assertEqual(user.role, User.Role.STUDENT)
+        self.assertEqual(user.first_name, "Test")
+        self.assertEqual(user.last_name, "Student")
+        self.assertTrue(user.check_password(self.password))
+        self.assertEqual(
+            int(self.client.session["_auth_user_id"]),
+            user.pk,
+        )
+
+    def test_duplicate_email_rejected(self):
+        User.objects.create_user(
+            email="newstudent@example.com",
+            password=self.password,
+        )
+
+        response = self.client.post(
+            self.url,
+            self.registration_data(email="NEWSTUDENT@example.com")
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            "An account with this email already exists."
+        )
+        self.assertEqual(User.objects.count(), 1)
+
+    def test_duplicate_name_same_role_rejected(self):
+        User.objects.create_user(
+            email="existing@example.com",
+            password=self.password,
+            first_name="Test",
+            last_name="Student",
+            role=User.Role.STUDENT,
+        )
+
+        response = self.client.post(
+            self.url,
+            self.registration_data()
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            "for the selected role."
+        )
+        self.assertEqual(User.objects.count(), 1)
+
+    def test_same_name_different_role_allowed(self):
+        User.objects.create_user(
+            email="teacher@example.com",
+            password=self.password,
+            first_name="Test",
+            last_name="Student",
+            role=User.Role.TEACHER,
+        )
+
+        response = self.client.post(
+            self.url,
+            self.registration_data()
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("course_list"),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(User.objects.count(), 2)
+
+    def test_mismatched_passwords_rejected(self):
+        response = self.client.post(
+            self.url,
+            self.registration_data(password2="Different987!")
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            "password2",
+            response.context["form"].errors,
+        )
+        self.assertEqual(User.objects.count(), 0)
+
+    def test_missing_required_fields_rejected(self):
+        response = self.client.post(
+            self.url,
+            self.registration_data(first_name="", last_name="")
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            "first_name",
+            response.context["form"].errors,
+        )
+        self.assertIn(
+            "last_name",
+            response.context["form"].errors,
+        )
+        self.assertEqual(User.objects.count(), 0)
+
+    def test_logged_in_user_redirected(self):
+        user = User.objects.create_user(
+            email="existing@example.com",
+            password=self.password,
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(self.url)
+
+        self.assertRedirects(
+            response,
+            reverse("course_list"),
+            fetch_redirect_response=False,
+        )
+  
+    def test_grader_registration_redirects_to_courses(self):
+        response = self.client.post(
+            self.url,
+            self.registration_data(
+                email="grader@example.com",
+                role=User.Role.GRADER,
+            ),
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("course_list"),
+        )
+
+        user = User.objects.get(email="grader@example.com")
+        self.assertEqual(user.role, User.Role.GRADER)

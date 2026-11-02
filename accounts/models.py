@@ -37,6 +37,7 @@ class User(AbstractUser):
     class Role(models.TextChoices):
         TEACHER = 'teacher', 'Teacher'
         STUDENT = 'student', 'Student'
+        GRADER = 'grader', 'Grader'
 
     role = models.CharField(
         max_length=10,
@@ -44,12 +45,18 @@ class User(AbstractUser):
         default=Role.STUDENT,
     )
 
-    profile_picture = models.ImageField(upload_to='profile_pictures/', blank=True)
+    profile_picture = models.ImageField(
+        upload_to='profile_pictures/',
+        blank=True,
+    )
 
     def __str__(self):
         return self.get_full_name() or self.email
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(Lower('email'), name='accounts_unique_email'),
+            models.UniqueConstraint(
+                Lower('email'),
+                name='accounts_unique_email',
+            ),
         ]
