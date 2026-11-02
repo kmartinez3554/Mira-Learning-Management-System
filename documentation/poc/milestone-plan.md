@@ -17,16 +17,6 @@ Requirements:
 
 - FAILURE CASE - User can't access landing page, or can but can't be see page navigation buttons. Or is not redirected upon logging in or accessing pages.
 
-## Account Creation /createaccount - Fatima Raza
-
-- ACREATE-1: A link on home page to create an account next to login button.                                               : Registration link on landing page.                    
-- ACREATE-2: A link on login page saying "Dont have an account yet? Register Here".                                       : Registration link on /login page.                     
-- ACREATE-3: Collect user information, role, email, and password.                                                         : User is able to put information for account creation. 
-- ACREATE-4: If a account with that email exists there should be an error.                                                : User rejected if they use email that is already taken.     
-- ACREATE-5: Use Bootstrap for styling.                                                                                   : Page looks nice and visually appealing for user.    
-
-- FAILURE CASE - A user cant access account creation page or is able to create an account with email or name that is already taken.
-
 ## Accounts - /account - Roman Ralon
 
 - ACC-1: Enforce only unique accounts, no duplicate users.                                                                : There should be no duplicate users allowed. 
@@ -139,16 +129,6 @@ Requirements:
 
 - FAILURE CASE - Student sees emails for all classmates and not for teacher.
 
-## Teacher - /{course_id}/Quiz Page - Hammy Siddiqui
-
-- TQUIZ-1: Teacher should be able to create new quiz from 5 problem types from the supplied Question Bank.                : Teacher can create a quiz from quiz page.
-- TQUIZ-2: Each Quiz should have a due date assigned, weight of assignment and class (course_id).                         : Teacher can assign a dute date, and weight during quiz creation.
-- TQUIZ-3: Quizzes should have attempts either 1 to infinite.                                                             : Teacher can assign a number of attempts during quiz creation.
-- TQUIZ-4: Once a quiz has been created, teacher can see which students completed it vs which ones did not.               : Teacher has a simple view to see which students completed. "Students completed 25/30"
-- TQUIZ-5: Use Bootstrap for styling.                                                                                     : Page looks nice and visually appealing for user.
-
-- FAILURE CASE - Teacher can't create a quiz or see how many students have completed the quiz.
-
 ## Students - /{course_id}/Quiz Page - Hammy Siddqui
 
 - SQUIZ-1: Page showing all quizzes assigned to student with due date, along with how many attempts left for the quiz.    : Student can see all quizzes assigned along with due date, and attempts.
@@ -161,14 +141,6 @@ Requirements:
 
 - FAILURE CASE - Students can't access quizzes or answers are not saved when filling out a quiz.
 
-## Auto-Grader - Laura Bautista
-
-- QAUTO-1: On quiz creation, the problem types should have answers generated along with them.                             : Creating a supported question type also generates its answer.               
-- QAUTO-2: Students quiz and quiz answers are compared after submission, and automatically giving a student a grade.      : Submitted quiz answers are compared against correct answers and student receives a grade. 
-- QAUTO-3: Questions such as fill in the blank, will not be graded and instead student will receive helpful message.      : Questions requiring teacher review are not automatically graded and display "Pending Review from your teacher". 
-
-- FAILURE CASE - Auto-Grader does not work upon a students submission of a quiz.
-
 ## Question Bank - Laura Bautista
 
 - QB-1: In the question bank page, teachers can view template questions with a readable example question and answer for the template. : Teachers can view question templates with examples.             
@@ -178,30 +150,6 @@ Requirements:
 - QB-5: Use Bootstrap for styling.                                                                                                    : Page looks nice and visually appealing for user.     
 
 - FAILURE CASE - Teachers can't access or add questions from question bank into a assignment or quiz.
-
-## Overall Grades -  /{course_id}/Grades - Fatima Raza
-
-- GRADE-1: Display name of course along with assignments created.                                                                     : Users can see grades for all assignments
-- GRADE-2: Use Bootstrap for styling.                                                                                                 : Page looks nice and visually appealing for user.
-
-- FAILURE CASE - Users cannot see grades.
-
-## Teacher Grades - /{course_id}/Grades - Fatima Raza
-
-- TGRADE-1: Teachers can add,edit, the weights of an assignment here.                                                                 : Teacher can add and edit assignments through grades page.
-- TGRADE-2: Teachers should completation status along with grade for each student for assignment/quiz, along with submission comments.: Teacher can see status for each student when viewing an assignment. 
-- TGRADE-3: Within the assignment view teacher should be able to make comments.                                                       : Teacher can make comments when viewing the assignment. 
-
-- FAILURE CASE - Teacher can't add assignments or see status for students along with can't make comments on a students submission.
-
-## Student Grades - /{course_id}/Grades - Fatima Raza
-
-- SGRADE-1: Display overall grade in the class.                                                                                       : Student can see overall grade for course at the top of the page. 
-- SGRADE-2: See a list of all assignments/quizzes along with grade for the assignment.                                                : Student can see a list view of all assignments/quizzes along with their grade for the assignment.
-- SGRADE-3: Student can tell a teacher commented on the assignment.                                                                   : Student can see comments a teacher made for the assignment. 
-- SGRADE-4: If comment exceeds 60 characters student should have link to take them to the assignment to see the full comment.         : Student can click on comment if its longer than 60 characters.
-
-- FAILURE CASE - Students can't see comments, overall grade, or individual grades for an assignment. 
 
 ## Teacher Assignments / Submission - /{course_id}/Assignments - Roman Ralon
 
@@ -242,7 +190,7 @@ Requirements:
 
 - FAILURE CASE - Users can't see statistics on dashboard for each course.
 
-## Grader Role - Fatima Raza
+## Grader Role - Kevin Martinez
 
 - GUSER-1: A separate role from teacher and student.                                                                                  : During account creation user can choose grader role now seperate from teacher or student.
 - GUSER-2: When logged in graders should be able to view a course, but only see the assignments page, and grades page.                : Graders should only view assignments, and grades page when viewing a course.
@@ -273,8 +221,7 @@ Requirements:
 
 - FAILURE CASE - User gets declined putting email, or is not redirected automatically upon successful password reset.
  
-
-## Email - Kevin Martinez
+## Email - Roman Ralon
 
 - MAIL-1: A Mailpit (or MailHog) container receives all mail the application sends,                                                   : Emails sent by Mira appear in Mailpit or MailHog web UI and are not sent externally. 
          with its web UI published to the host. No mail leaves the developer’s machine.
@@ -283,6 +230,70 @@ Requirements:
 - FAILURE CASE - Users can't access mail, or dont receive emails. 
 
 Depends on: Demo 1 functionality, role-based permissions, course enrollment, assignment and quiz grading data, database setup, and email functionality through Mailpit when resetting a password.
+
+## Teacher - /{course_id}/Quiz Page - Hammy Siddiqui
+
+- TQUIZ-1: Teacher should be able to create new quiz from 5 problem types from the supplied Question Bank.                : Teacher can create a quiz from quiz page.
+- TQUIZ-2: Each Quiz should have a due date assigned, weight of assignment and class (course_id).                         : Teacher can assign a dute date, and weight during quiz creation.
+- TQUIZ-3: Quizzes should have attempts either 1 to infinite.                                                             : Teacher can assign a number of attempts during quiz creation.
+- TQUIZ-4: Once a quiz has been created, teacher can see which students completed it vs which ones did not.               : Teacher has a simple view to see which students completed. "Students completed 25/30"
+- TQUIZ-5: Allow published or drafted quizzes to be edited                                                                : Teacher is able to edit a quiz and add problems or change date / time.
+- TQUIZ-6: Allow quizzes to be deleted                                                                                    : Teacher removes drafted or published quizzes.
+- TQUIZ-7: Use Bootstrap for styling.                                                                                     : Page looks nice and visually appealing for user.
+
+- FAILURE CASE - Teacher can't create a quiz or see how many students have completed the quiz.
+
+## Overall Grades -  /{course_id}/Grades - Fatima Raza
+
+- GRADE-1: Display name of course along with assignments created.                                                                     : Users can see grades for all assignments
+- GRADE-2: Use Bootstrap for styling.                                                                                                 : Page looks nice and visually appealing for user.
+
+- FAILURE CASE - Users cannot see grades.
+
+## Teacher Grades - /{course_id}/Grades - Fatima Raza
+
+- TGRADE-1: Teachers can add,edit, the weights of an assignment here.                                                                 : Teacher can add and edit assignments through grades page.
+- TGRADE-2: Teachers should completation status along with grade for each student for assignment/quiz, along with submission comments.: Teacher can see status for each student when viewing an assignment. 
+- TGRADE-3: Within the assignment view teacher should be able to make comments.                                                       : Teacher can make comments when viewing the assignment. 
+
+- FAILURE CASE - Teacher can't add assignments or see status for students along with can't make comments on a students submission.
+
+## Student Grades - /{course_id}/Grades - Fatima Raza
+
+- SGRADE-1: Display overall grade in the class.                                                                                       : Student can see overall grade for course at the top of the page. 
+- SGRADE-2: See a list of all assignments/quizzes along with grade for the assignment.                                                : Student can see a list view of all assignments/quizzes along with their grade for the assignment.
+- SGRADE-3: Student can tell a teacher commented on the assignment.                                                                   : Student can see comments a teacher made for the assignment. 
+- SGRADE-4: If comment exceeds 60 characters student should have link to take them to the assignment to see the full comment.         : Student can click on comment if its longer than 60 characters.
+
+- FAILURE CASE - Students can't see comments, overall grade, or individual grades for an assignment. 
+
+## Auto-Grader - Laura Bautista
+
+- QAUTO-1: On quiz creation, the problem types should have answers generated along with them.                             : Creating a supported question type also generates its answer.               
+- QAUTO-2: Students quiz and quiz answers are compared after submission, and automatically giving a student a grade.      : Submitted quiz answers are compared against correct answers and student receives a grade. 
+- QAUTO-3: Questions such as fill in the blank, will not be graded and instead student will receive helpful message.      : Questions requiring teacher review are not automatically graded and display "Pending Review from your teacher". 
+
+- FAILURE CASE - Auto-Grader does not work upon a students submission of a quiz.
+
+## Question Bank - Laura Bautista
+
+- QB-1: In the question bank page, teachers can view template questions with a readable example question and answer for the template. : Teachers can view question templates with examples.             
+- QB-2: The question bank is filterable/sortable by subject.                                                                          : Teachers can filter question templates by subject.              
+- QB-3: In quiz and assignment creation, a teacher can insert template questions from the question bank.                              : Teachers can add question templates to quizzes and assignments. 
+- QB-4: Auto-grader indicates what answers are wrong.                                                                                 : Auto-grader identifies and flags incorrect answers.           
+- QB-5: Use Bootstrap for styling.                                                                                                    : Page looks nice and visually appealing for user.     
+
+- FAILURE CASE - Teachers can't access or add questions from question bank into a assignment or quiz.
+
+## Account Creation /createaccount - Fatima Raza
+
+- ACREATE-1: A link on home page to create an account next to login button.                                               : Registration link on landing page.                    
+- ACREATE-2: A link on login page saying "Dont have an account yet? Register Here".                                       : Registration link on /login page.                     
+- ACREATE-3: Collect user information, role, email, and password.                                                         : User is able to put information for account creation. 
+- ACREATE-4: If a account with that email exists there should be an error.                                                : User rejected if they use email that is already taken.     
+- ACREATE-5: Use Bootstrap for styling.                                                                                   : Page looks nice and visually appealing for user.    
+
+- FAILURE CASE - A user cant access account creation page or is able to create an account with email or name that is already taken.
 
 ### Demo 3 :
 
