@@ -1,11 +1,17 @@
+from decimal import Decimal, InvalidOperation
+
+from autograder.manual_review import grade_with_manual_review
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.http import JsonResponse
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
+from courses.documents import format_answer
 from courses.models import Course
 from question_bank.models import QuestionTemplate
-from .models import Quiz, QuizQuestion
+from .models import Quiz, QuizAttempt, QuizQuestion
 from .forms import QuizForm
 
 
@@ -20,6 +26,205 @@ def visible_quizzes(course, is_course_teacher):
     return quizzes
 
 
+def is_enrolled_student(request, course):
+    return (
+        request.user.role == "student"
+        and course.enrollments.filter(student=request.user).exists()
+    )
+
+
+def quiz_questions(quiz):
+    return (
+        quiz.questions
+        .select_related("question_template", "template_variation")
+        .order_by("position", "id")
+    )
+
+
+def answer_matches(correct_answer, answer):
+    """Compare student's answer with the template's answer."""
+    answer = (answer or "").strip()
+    if not answer:
+        return False
+
+    correct_answer = correct_answer or {}
+    if "value" in correct_answer:
+        try:
+            return Decimal(answer) == Decimal(str(correct_answer["value"]))
+        except InvalidOperation:
+            pass
+
+    expected = str(correct_answer.get("ans", "")).strip()
+    return bool(expected) and answer.casefold() == expected.casefold()
+
+
+def save_attempt_answers(attempt, data): 
+    answers = attempt.answers or {}
+    for question in attempt.quiz.questions.all():
+        key = f"q_{question.pk}"
+        if key in data:
+            answers[str(question.pk)] = data.get(key, "").strip()[:2000]
+    attempt.answers = answers
+    attempt.save(update_fields=["answers"])
+
+
+def finalize_attempt(attempt):
+    """
+    Submit a quiz and grade it using auto-grader.
+    Written questions remain pending until teacher review.
+    """
+
+    # Step 1: Do not submit an attempt that was already submitted.
+    if attempt.status == QuizAttempt.Status.SUBMITTED:
+        return
+
+    # Step 2: Get the student's saved answers.
+    student_answers = attempt.answers or {}
+
+    # Step 3: Get any existing teacher-awarded grades.
+    manual_grades = attempt.manual_grades or {}
+
+    try:
+        # Step 4: Use our auto-grader and manual-review system.
+        result = grade_with_manual_review(
+            attempt.quiz,
+            student_answers,
+            manual_grades,
+        )
+
+        # Step 5: Store the results.
+        attempt.score = result["score"]
+        attempt.points_possible = result["points_possible"]
+        attempt.grading_status = result["grading_status"]
+
+        # Step 6: Record the grading time only if finalized.
+        if result["grading_status"] == "finalized":
+            attempt.graded_at = timezone.now()
+        else:
+            attempt.graded_at = None
+
+    except ValueError:
+        # An invalid answer key or grading configuration
+        # should cause an error, not an incorrect student grade.
+        attempt.score = None
+        attempt.grading_status = QuizAttempt.GradingStatus.ERROR
+        attempt.graded_at = None
+
+    # Step 7: Mark the attempt as submitted.
+    attempt.status = QuizAttempt.Status.SUBMITTED
+    attempt.submitted_at = attempt.submitted_at or timezone.now()
+
+    # Step 8: Save the updated information to the database.
+    attempt.save(update_fields=[
+        "score",
+        "points_possible",
+        "grading_status",
+        "graded_at",
+        "status",
+        "submitted_at",
+    ])
+
+
+def auto_submit_expired(attempts):
+    for attempt in attempts:
+        if attempt.status == QuizAttempt.Status.IN_PROGRESS and attempt.quiz.is_past_due:
+            finalize_attempt(attempt)
+
+
+def attempt_result(attempt):
+    """Build the quiuz review after an attempt is submitted."""
+    answers = attempt.answers or {}
+    rows = []
+
+    # Store each questions grading result by ID
+    grading_rows = {}
+
+    is_error = (
+        attempt.grading_status == QuizAttempt.GradingStatus.ERROR
+    )
+
+    # Use shared grading system for question details
+    if not is_error:
+        try:
+            grading = grade_with_manual_review(
+                attempt.quiz,
+                answers,
+                attempt.manual_grades or {},
+            )
+
+            grading_rows = {
+                row["question_id"]: row
+                for row in grading["question_results"]
+            }
+
+        except ValueError:
+            is_error = True
+
+    # The saved database status determines what the student seees
+    is_pending = (
+        attempt.grading_status == QuizAttempt.GradingStatus.PENDING
+        and not is_error
+    )
+
+    is_finalized = (
+        attempt.grading_status == QuizAttempt.GradingStatus.FINALIZED
+        and not is_error
+    )
+
+    for question in quiz_questions(attempt.quiz):
+        answer = str(answers.get(str(question.pk), "")).strip()
+
+        question_grade = grading_rows.get(question.pk, {})
+        needs_review = question_grade.get("needs_review", False)
+        manual_reviewed = question_grade.get(
+            "manual_reviewed", False
+        )
+        
+        is_correct = question_grade.get("is_correct")
+        points = question_grade.get("points_awarded")
+
+        # Only reveal an objective answer key after final grading.
+        correct_answer = ""
+
+        if (
+            is_finalized
+            and not manual_reviewed
+            and is_correct is False
+        ):
+            correct_answer = format_answer(
+                question.template_variation.correct_answer or {}
+            )
+
+        rows.append({
+            "question": question,
+            "answer": answer,
+            "correct_answer": correct_answer,
+            "is_correct": is_correct,
+            "points": points,
+            "needs_review": needs_review,
+            "manual_reviewed": manual_reviewed,
+        })
+
+    percent = None
+    if (
+        is_finalized
+        and attempt.score is not None
+        and attempt.points_possible
+    ):
+        percent = round(
+            float(attempt.score) / float(attempt.points_possible) * 100,
+            2,
+        )
+
+    return {
+        "attempt": attempt,
+        "rows": rows,
+        "percent": percent,
+        "is_pending": is_pending,
+        "is_finalized": is_finalized,
+        "is_error": is_error,
+    }
+
 @login_required
 def view_all_quizzes(request, course_id, form=None):
     course = get_object_or_404(Course, pk=course_id)
@@ -33,6 +238,30 @@ def view_all_quizzes(request, course_id, form=None):
         return redirect("course_list")
 
     quizzes = list(visible_quizzes(course, is_course_teacher))
+
+    if is_enrolled_student:
+        attempts = list(
+            QuizAttempt.objects.filter(student=request.user, quiz__in=quizzes)
+            .select_related("quiz")
+            .order_by("attempt_number")
+        )
+        auto_submit_expired(attempts)
+        for quiz in quizzes:
+            quiz_attempts = [a for a in attempts if a.quiz_id == quiz.id]
+            submitted = [
+                a for a in quiz_attempts
+                if a.status == QuizAttempt.Status.SUBMITTED
+            ]
+            quiz.in_progress_attempt = next(
+                (a for a in reversed(quiz_attempts)
+                 if a.status == QuizAttempt.Status.IN_PROGRESS),
+                None,
+            )
+            quiz.latest_attempt = submitted[-1] if submitted else None
+            quiz.attempts_remaining = (
+                None if quiz.attempts_allowed is None
+                else max(quiz.attempts_allowed - len(submitted), 0)
+            )
 
     try:
         created_id = int(request.GET.get("created", ""))
@@ -65,7 +294,6 @@ def quiz_create(request, course_id):
 
     quiz = form.save(commit=False)
     quiz.course = course
-    quiz.is_published = (quiz.status == Quiz.Status.PUBLISHED)
     quiz.save()
     return redirect(f"{reverse('quizzes:viewAllQuizzes', args=[course.id])}?created={quiz.id}")
 
@@ -84,13 +312,185 @@ def quiz_detail(request, course_id, quiz_id):
 
     quiz = get_object_or_404(visible_quizzes(course, is_course_teacher), pk=quiz_id)
 
+    completion = []
+    if is_course_teacher:
+        auto_submit_expired(
+            quiz.attempts
+            .filter(status=QuizAttempt.Status.IN_PROGRESS)
+            .select_related("quiz")
+        )
+        attempts_by_student = {}
+        for attempt in quiz.attempts.all():
+            attempts_by_student.setdefault(attempt.student_id, []).append(attempt)
+
+        for enrollment in course.enrollments.select_related("student"):
+            student_attempts = attempts_by_student.get(enrollment.student_id, [])
+            submitted = [
+                attempt for attempt in student_attempts
+                if attempt.status == QuizAttempt.Status.SUBMITTED
+            ]
+            completion.append({
+                "student": enrollment.student,
+                "completed": bool(submitted),
+                "in_progress": any(
+                    attempt.status == QuizAttempt.Status.IN_PROGRESS
+                    for attempt in student_attempts
+                ),
+                "best_attempt": (
+                    max(submitted, key=lambda attempt: attempt.score or 0)
+                    if submitted else None
+                ),
+            })
+
     context = {
         "course": course,
         "quiz": quiz,
         "is_course_teacher": is_course_teacher,
         "question_types": QuestionTemplate.ProblemType.choices,
+        "completion": completion,
+        "completed_count": sum(1 for row in completion if row["completed"]),
     }
     return render(request, "quiz_detail.html", context)
+
+
+@login_required
+def quiz_take(request, course_id, quiz_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if is_teacher_of(request, course):
+        return redirect("quizzes:quiz_detail", course_id=course.id, quiz_id=quiz_id)
+
+    if not is_enrolled_student(request, course):
+        return redirect("course_list")
+
+    quiz = get_object_or_404(visible_quizzes(course, False), pk=quiz_id)
+    attempt = (
+        quiz.attempts
+        .filter(student=request.user, status=QuizAttempt.Status.IN_PROGRESS)
+        .order_by("-attempt_number")
+        .first()
+    )
+
+    if attempt and quiz.is_past_due:
+        finalize_attempt(attempt)
+        messages.info(request, "Time is up. Your saved answers were submitted automatically.")
+        attempt = None
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "start":
+            if attempt:
+                pass
+            elif quiz.status != Quiz.Status.PUBLISHED or quiz.is_past_due:
+                messages.error(request, "This quiz is not open for new attempts.")
+            elif (
+                quiz.attempts_allowed is not None
+                and quiz.attempts.filter(student=request.user).count() >= quiz.attempts_allowed
+            ):
+                messages.error(request, "You have used all of your attempts.")
+            elif not quiz.questions.exists():
+                messages.error(request, "This quiz does not have any questions yet.")
+            else:
+                last_number = (
+                    quiz.attempts.filter(student=request.user)
+                    .order_by("-attempt_number")
+                    .values_list("attempt_number", flat=True)
+                    .first()
+                    or 0
+                )
+                QuizAttempt.objects.create(
+                    quiz=quiz,
+                    student=request.user,
+                    attempt_number=last_number + 1,
+                    points_possible=sum(
+                        quiz.questions.values_list("points_possible", flat=True)
+                    ),
+                    expires_at=quiz.due_at,
+                )
+            return redirect("quizzes:quiz_take", course_id=course.id, quiz_id=quiz.id)
+
+        if action == "submit" and attempt:
+            save_attempt_answers(attempt, request.POST)
+            finalize_attempt(attempt)
+            return redirect(
+                f"{reverse('quizzes:quiz_take', args=[course.id, quiz.id])}?submitted=1"
+            )
+
+    attempts = list(
+        quiz.attempts.filter(student=request.user).order_by("attempt_number")
+    )
+    submitted = [a for a in attempts if a.status == QuizAttempt.Status.SUBMITTED]
+    latest = submitted[-1] if submitted else None
+
+    if attempt:
+        answers = attempt.answers or {}
+        question_rows = [
+            {
+                "question": question,
+                "answer": answers.get(str(question.pk), ""),
+                "problem_type": question.question_template.problem_type,
+            }
+            for question in quiz_questions(quiz)
+        ]
+    else:
+        question_rows = []
+
+    attempts_remaining = (
+        None if quiz.attempts_allowed is None
+        else max(quiz.attempts_allowed - len(submitted), 0)
+    )
+    can_start = (
+        attempt is None
+        and quiz.status == Quiz.Status.PUBLISHED
+        and not quiz.is_past_due
+        and quiz.questions.exists()
+        and (quiz.attempts_allowed is None or len(attempts) < quiz.attempts_allowed)
+    )
+
+    context = {
+        "course": course,
+        "quiz": quiz,
+        "attempt": attempt,
+        "question_rows": question_rows,
+        "choice_letters": ["A", "B", "C", "D", "E", "F"],
+        "question_count": quiz.questions.count(),
+        "attempts_remaining": attempts_remaining,
+        "attempts_allowed": quiz.attempts_allowed,
+        "can_start": can_start,
+        "next_attempt_number": attempts[-1].attempt_number + 1 if attempts else 1,
+        # Keep the last review hidden while a retake is in progress.
+        "result": attempt_result(latest) if latest and not attempt else None,
+        "attempt_history": submitted,
+        "submitted": request.GET.get("submitted") == "1",
+    }
+    return render(request, "quiz_take.html", context)
+
+
+@login_required
+@require_POST
+def quiz_attempt_save(request, course_id, quiz_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_enrolled_student(request, course):
+        return JsonResponse({"error": "You are not enrolled in this course."}, status=403)
+
+    quiz = get_object_or_404(course.quizzes, pk=quiz_id)
+    attempt = (
+        quiz.attempts
+        .filter(student=request.user, status=QuizAttempt.Status.IN_PROGRESS)
+        .order_by("-attempt_number")
+        .first()
+    )
+    if not attempt:
+        return JsonResponse({"error": "No attempt is in progress."}, status=400)
+
+    if quiz.is_past_due:
+        finalize_attempt(attempt)
+        return JsonResponse({"submitted": True})
+
+    save_attempt_answers(attempt, request.POST)
+    return JsonResponse({"saved": True})
 
 
 @login_required

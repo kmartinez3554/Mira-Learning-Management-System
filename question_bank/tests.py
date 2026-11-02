@@ -9,6 +9,8 @@ from .models import (
     TemplateVariation,
     AssignmentQuestion,
 )
+from question_bank.models import QuestionTemplate, TemplateVariation
+
 
 class QuestionsBankAccessTests(TestCase):
     def setUp(self):
@@ -413,4 +415,45 @@ class QuestionsBankAccessTests(TestCase):
                 course=self.course_a,
                 title="Empty Homework",
             ).exists()
+        )
+
+class ManualReviewQuestionTests(TestCase):
+
+    def test_fill_in_blank_question_can_be_saved(self):
+        # Create a fill-in-the-blank question template.
+        template = QuestionTemplate.objects.create(
+            problem_type=QuestionTemplate.ProblemType.FILL_IN_BLANK,
+            subject="Mathematics",
+            unit="Algebra",
+            topic="Explain Your Answer",
+        )
+
+        # Create a question variation.
+        variation = TemplateVariation.objects.create(
+            question_template=template,
+            rendered_question="Explain why 7 + 5 equals 12.",
+            correct_answer={},
+        )
+
+        # Retrieve the saved question from the database.
+        saved_template = QuestionTemplate.objects.get(
+            id=template.id
+        )
+
+        # Verify its question type.
+        self.assertEqual(
+            saved_template.problem_type,
+            "fill_in_blank"
+        )
+
+        # Verify its display label.
+        self.assertEqual(
+            saved_template.get_problem_type_display(),
+            "Fill in the Blank"
+        )
+
+        # Verify it does not require an automatic answer key.
+        self.assertEqual(
+            variation.correct_answer,
+            {}
         )

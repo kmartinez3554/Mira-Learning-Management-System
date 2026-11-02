@@ -6,6 +6,7 @@ class QuestionTemplate(models.Model):
         MULTIPLE_CHOICE = "multiple_choice", "Multiple Choice"
         TRUE_FALSE = "true_false", "True/False"
         ARITHMETIC = "arithmetic", "Arithmetic"
+        FILL_IN_BLANK = "fill_in_blank", "Fill in the Blank"
 
     class Difficulty(models.TextChoices):
         EASY = "easy", "Easy"
@@ -30,8 +31,15 @@ class QuestionTemplate(models.Model):
     unit = models.CharField(max_length=100, blank=True)
     topic = models.CharField(max_length=100)
 
-    formula = models.JSONField(default=dict)
-    answer_template = models.JSONField(default=dict)
+    formula = models.JSONField(
+        default=dict,
+        blank=True,
+    )
+
+    answer_template = models.JSONField(
+        default=dict,
+        blank=True,
+    )
 
     difficulty = models.CharField(
         max_length=10,

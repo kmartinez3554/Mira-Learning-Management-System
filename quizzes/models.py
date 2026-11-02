@@ -35,7 +35,6 @@ class Quiz(models.Model):
         choices=Status.choices,
         default=Status.DRAFT,
     )
-    is_published = models.BooleanField(default=False)    
     created_at = models.DateTimeField(auto_now_add=True)
     
     class Meta:
@@ -48,7 +47,7 @@ class Quiz(models.Model):
     
     @property
     def is_past_due(self):
-        """Helper to check if the current time has passed the quiz due date."""
+        # Helper to check if the current time has passed the quiz due date
         if self.due_at:
             return timezone.now() >= self.due_at
         return False
@@ -121,6 +120,13 @@ class QuizAttempt(models.Model):
     )
     points_possible = models.DecimalField(
         max_digits=7, decimal_places=2,
+    )
+    answers = models.JSONField(default=dict, blank=True)
+
+    # Stores points awarded by the teacher for fill-in-the-blank questions
+    manual_grades = models.JSONField(
+        default=dict,
+        blank=True,
     )
 
     class Meta:
