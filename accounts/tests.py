@@ -445,7 +445,7 @@ class ResetPasswordNavigationTests(TestCase):
 
     def test_footer_links_to_mailpit(self):
         response = self.client.get(reverse("login"))
-        self.assertContains(response, 'href="http://localhost:8025"')
+        self.assertContains(response, f'href="{reverse("mail")}"')
 
 
 class RegistrationTests(TestCase):
@@ -624,3 +624,8 @@ class RegistrationTests(TestCase):
 
         user = User.objects.get(email="grader@example.com")
         self.assertEqual(user.role, User.Role.GRADER)
+
+class MailpitRouteTests(TestCase):
+    def test_mail_redirects_to_mailpit(self):
+        response = self.client.get(reverse("mail"))
+        self.assertRedirects(response, "http://localhost:8025", fetch_redirect_response=False)
