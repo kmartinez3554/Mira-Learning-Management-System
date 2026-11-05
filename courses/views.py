@@ -30,7 +30,7 @@ def course_list(request):
         )
     elif request.user.role == 'student':
         courses = Course.objects.filter(
-            entrollments__student = request.user
+            enrollments__student = request.user
         )
     elif request.user.role == 'grader':
         courses = Course.objects.filter(
