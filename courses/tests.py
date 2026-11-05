@@ -14,7 +14,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from assessments.models import Assignment, Submission
-from .models import Course, Enrollment 
+from .models import Course, Enrollment, CourseGrader
 
 User = get_user_model()
 
@@ -1473,3 +1473,75 @@ class RosterUpdateTests(TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json()['error'], "Student couldn't be found.")
         self.assertFalse(self.course.enrollments.exists())
+
+class GraderCourseAccessTests(TestCase):
+
+    def setUp(self):
+        self.teacher = User.objects.create_user(
+            email = 'teacher@school.com',
+            password = "TestPassword123!",
+            role = User.Role.TEACHER
+        )
+
+        self.grader = User.objects.create_user(
+            email='grader@school.com',
+            password='TestPassword123!',
+            role=User.Role.GRADER
+        )
+
+        self.assigned_course = Course.objects.create(
+            name='Algebra I',
+            section='A',
+            teacher=self.teacher
+        )
+
+        self.other_course = Course.objects.create(
+            name='Geometry',
+            section='B',
+            teacher=self.teacher
+        )
+
+        CourseGrader.objects.create(
+            course=self.assigned_course,
+            grader=self.grader
+        )
+
+    def test_grader_sees_only_assigned_courses(self):
+        self.client.force_login(self.grader)
+
+        response = self.client.get(
+            reverse('course_list')
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Algebra I')
+        self.assertNotContains(response, 'Geometry')
+
+    def test_grader_can_access_assigned_course(self):
+        self.client.force_login(self.grader)
+
+        response = self.client.get(
+            reverse(
+                'course_detail',
+                args=[self.assigned_course.id]
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertTemplateUsed(
+            response,
+            'courses/course_detail_grader.html'
+        )
+
+    def test_grader_cannot_access_unassigned_course(self):
+        self.client.force_login(self.grader)
+
+        response = self.client.get(
+            reverse(
+                'course_detail',
+                args=[self.other_course.id]
+            )
+        )
+
+        self.assertEqual(response.status_code, 404)

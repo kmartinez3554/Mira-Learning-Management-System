@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ course.name }} | Mira
+{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <a href="{% url 'course_list' %}"
+       class="btn btn-outline-secondary mb-4">
+        Back to Courses
+    </a>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <h1 class="h3">{{ course.name }}</h1>
+
+            {% if course.section %}
+                <p>Section: {{ course.section }}</p>
+            {% endif %}
+
+            <span class="badge bg-info text-dark">
+                Grader Dashboard
+            </span>
+
+        </div>
+    </div>
+
+    <section class="mt-5">
+        <h2 class="h4">Grading</h2>
+
+        <p class="text-muted">
+            Assigned Grading Tasks:
+        </p>
+    </section>
+
+</div>
+{% endblock %}

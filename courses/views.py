@@ -18,7 +18,7 @@ from assessments.forms import AssignmentForm
 from question_bank.models import AssignmentQuestion
 from .forms import CourseForm
 from .documents import generate_assignment_files
-from .models import Course, Enrollment
+from .models import Course, Enrollment, CourseGrader
 
 COMMENT_MAX_LENGTH = 1000
 
@@ -28,10 +28,16 @@ def course_list(request):
         courses = Course.objects.filter(
             teacher = request.user
         )
-    else:
+    elif request.user.role == 'student':
         courses = Course.objects.filter(
-            enrollments__student = request.user
+            entrollments__student = request.user
         )
+    elif request.user.role == 'grader':
+        courses = Course.objects.filter(
+            graders__grader = request.user
+        )
+    else:
+        courses = Course.objects.none()
     
     search_query = request.GET.get('search', '').strip()
 
@@ -73,16 +79,25 @@ def course_detail(request, course_id):
 
     if request.user.role == 'teacher':
         courses = Course.objects.filter(
-            teacher = request.user
+            teacher=request.user
         )
-    else:
+
+    elif request.user.role == 'student':
         courses = Course.objects.filter(
-            enrollments__student = request.user 
+            enrollments__student=request.user
         )
+
+    elif request.user.role == 'grader':
+        courses = Course.objects.filter(
+            graders__grader=request.user
+        )
+
+    else:
+        courses = Course.objects.none()
 
     course = get_object_or_404(
         courses,
-        pk = course_id
+        pk=course_id
     )
 
     awaiting_grading = Submission.objects.none()
@@ -131,8 +146,12 @@ def course_detail(request, course_id):
 
     if request.user.role == "teacher":
         template_name = "courses/course_detail_teacher.html"
+    elif request.user.role == "student":
+        template_name = 'courses/course_detail_student.html'
+    elif request.user.role == "grader":
+        template_name = 'courses/course_detail_grader.html'
     else:
-        template_name = "courses/course_detail_student.html"
+        raise Http404("Course not found.")
 
     return render(
         request,
