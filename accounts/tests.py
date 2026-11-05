@@ -624,3 +624,47 @@ class RegistrationTests(TestCase):
 
         user = User.objects.get(email="grader@example.com")
         self.assertEqual(user.role, User.Role.GRADER)
+
+class GraderRegistrationTests(TestCase):
+
+    def test_grader_role_exists(self):
+        self.assertIn(
+            ('grader', 'Grader'),
+            User.Role.choices
+        )
+
+    def test_registration_form_displays_grader_option(self):
+        response = self.client.get(
+            reverse('register')
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="grader"')
+
+    def test_user_can_register_as_grader(self):
+        response = self.client.post(
+            reverse('register'),
+            {
+                'first_name': 'Test',
+                'last_name': 'Grader',
+                'email': 'grader@example.com',
+                'role': 'grader',
+                'password1': 'TestPassword123!',
+                'password2': 'TestPassword123!',
+            }
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        grader = User.objects.get(
+            email = 'grader@example.com'
+        )
+
+        self.assertEqual(
+            grader.role,
+            User.Role.GRADER
+        )
+
+        self.assertTrue(
+            grader.check_password('TestPassword123!')
+        )
