@@ -203,7 +203,9 @@ def classlist(request, course_id):
     is_enrolled_student = (request.user.role == "student" 
                            and course.enrollments.filter(student=request.user).exists())
 
-    if not (is_course_teacher or is_enrolled_student):
+    is_course_grader = (request.user.role == "grader" and course.graders.filter(grader = request.user).exists())
+
+    if not (is_course_teacher or is_enrolled_student or is_course_grader):
         return redirect("course_list")
 
     enrolled_students = (
@@ -222,6 +224,7 @@ def classlist(request, course_id):
         {"course": course,
          "enrolled_students": enrolled_students,
          "is_course_teacher": is_course_teacher,
+         "is_course_grader": is_course_grader,
          "teacher": course.teacher
         }
     )

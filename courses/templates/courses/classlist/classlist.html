@@ -49,7 +49,7 @@
                     
 
                     {# Do not let students see emails #}
-                    {% if is_course_teacher %}
+                    {% if is_course_teacher or is_course_grader %}
                         <a class="small"
                            href="mailto:{{ enrollment.student.email }}">
                             {{ enrollment.student.email }}

@@ -1613,3 +1613,39 @@ class GraderCourseAccessTests(TestCase):
                 title='Invalid Quiz'
             ).exists()
         )
+
+    def test_grader_can_view_student_information(self):
+        student = User.objects.create_user(
+            email = 'student@student.com',
+            password = 'TestPassword123!',
+            role = User.Role.STUDENT,
+            first_name = 'John',
+            last_name = 'Smith'
+        )
+
+        Enrollment.objects.create(
+            course = self.assigned_course,
+            student = student
+        )
+
+        self.client.force_login(self.grader)
+
+        response = self.client.get(
+            reverse('classlist', args = [self.assigned_course.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'John Smith')
+        self.assertContains(response, 'student@student.com')
+
+    def test_grader_cannot_view_othjer_course_students(self):
+        self.client.force_login(self.grader)
+
+        response = self.client.get(
+            reverse('classlist', args = [self.other_course.id])
+        )
+
+        self.assertRedirects(
+            response,
+            reverse('course_list')
+        )
