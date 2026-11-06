@@ -28,7 +28,6 @@
         </div>
     </div>
 
-
     <section class="mt-4">
         <h2 class="h4">Students</h2>
 
@@ -42,7 +41,6 @@
         </a>
     </section>
 
-
     <section class="mt-5">
         <h2 class="h4">Grading</h2>
 
@@ -50,6 +48,11 @@
             Assigned Grading Tasks:
         </p>
     </section>
+
+    <a href="{% url 'grader_submissions' course.id %}"
+    class="btn btn-primary">
+        View Submissions
+    </a>
 
 </div>
 {% endblock %}

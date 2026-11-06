@@ -77,4 +77,14 @@ urlpatterns = [
         views.assignment_answer_key,
         name='assignment_answer_key',
     ),
+    path(
+        '<int:course_id>/grading/',
+        views.grader_submissions,
+        name='grader_submissions'
+    ),
+    path(
+        "<int:course_id>/grading/<int:submission_id>/",
+        views.grader_grade_submission,
+        name="grader_grade_submission",
+    ),
 ]

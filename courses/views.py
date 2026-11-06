@@ -19,6 +19,7 @@ from question_bank.models import AssignmentQuestion
 from .forms import CourseForm
 from .documents import generate_assignment_files
 from .models import Course, Enrollment, CourseGrader
+from .forms_grading import GraderScoreForm
 
 COMMENT_MAX_LENGTH = 1000
 
@@ -588,4 +589,69 @@ def assignment_answer_key(request, course_id, assignment_id):
         assignment.answer_key.open("rb"),
         as_attachment=True,
         filename=os.path.basename(assignment.answer_key.name),
+    )
+
+@login_required
+def grader_submissions(request, course_id):
+    course = get_object_or_404(
+        Course.objects.filter(
+            graders__grader = request.user
+        )if request.user.role == 'grader'
+        else Course.objects.none(),
+        pk = course_id
+    )
+
+    submissions = Submission.objects.filter(
+        assignment__course = course,
+        grading_status = Submission.GradingStatus.PENDING
+    ).select_related(
+        'assignment',
+        'student'
+    ).order_by('submitted_at')
+
+    return render(
+        request,
+        'courses/grader_submissions.html',
+        {
+            'course': course,
+            'submissions': submissions,
+        }
+    )
+
+@login_required
+def grader_grade_submission(request, course_id, submission_id):
+    courses = (Course.objects.filter(graders__grader = request.user) if request.user.role == 'grader' else Course.objects.none())
+
+    course = get_object_or_404(courses, pk = course_id)
+
+    submission = get_object_or_404(Submission.objects.select_related('assignment', 'student'), pk = submission_id, assignment__course = course,)
+
+    if request.method == 'POST':
+        form = GraderScoreForm(
+            request.POST,
+            points_possible = submission.assignment.points_possible,
+        )
+
+        if form.is_valid():
+            submission.proposed_score = form.cleaned_data['proposed_score']
+            submission.grading_status = Submission.GradingStatus.REVIEW
+
+            submission.save(
+                update_fields = ['proposed_score', 'grading_status']
+            )
+
+            return redirect('grader_submissions', course_id = course.id)
+    else:
+        form = GraderScoreForm(
+            points_possible = submission.assignment.points_possible
+        )
+
+    return render(
+        request,
+        'courses/grader_grade_submission.html',
+        {
+            'course': course,
+            'submission': submission,
+            'form': form,
+        },
     )

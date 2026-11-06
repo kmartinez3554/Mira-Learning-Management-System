@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Grade Submission | Mira{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <a href="{% url 'grader_submissions' course.id %}"
+       class="btn btn-outline-secondary mb-4">
+        Back to Submissions
+    </a>
+
+    <h1>Grade Submission</h1>
+
+    <div class="card mt-4">
+        <div class="card-body">
+
+            <h2 class="h4">
+                {{ submission.assignment.title }}
+            </h2>
+
+            <p>
+                <strong>Student:</strong>
+                {{ submission.student.get_full_name }}
+            </p>
+
+            <p>
+                <strong>Submitted:</strong>
+                {{ submission.submitted_at }}
+            </p>
+
+            <p>
+                <strong>Points Possible:</strong>
+                {{ submission.assignment.points_possible }}
+            </p>
+
+            {% if submission.comment %}
+                <h3 class="h5">Student Comment</h3>
+                <p>{{ submission.comment }}</p>
+            {% endif %}
+
+            {% if submission.file %}
+                <p>
+                    Attached file:
+                    {{ submission.file.name }}
+                </p>
+            {% endif %}
+
+            <hr>
+
+            <form method="post">
+                {% csrf_token %}
+
+                {{ form.as_p }}
+
+                <button type="submit"
+                        class="btn btn-primary">
+                    Submit Proposed Grade
+                </button>
+            </form>
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}

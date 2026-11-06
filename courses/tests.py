@@ -1638,7 +1638,7 @@ class GraderCourseAccessTests(TestCase):
         self.assertContains(response, 'John Smith')
         self.assertContains(response, 'student@student.com')
 
-    def test_grader_cannot_view_othjer_course_students(self):
+    def test_grader_cannot_view_other_course_students(self):
         self.client.force_login(self.grader)
 
         response = self.client.get(
@@ -1649,3 +1649,109 @@ class GraderCourseAccessTests(TestCase):
             response,
             reverse('course_list')
         )
+
+    def create_test_submission(self, course=None):
+        if course is None:
+            course = self.assigned_course
+
+        student = User.objects.create_user(
+            email=f"student{course.pk}@school.com",
+            password="TestPassword123!",
+            role=User.Role.STUDENT
+        )
+
+        assignment = Assignment.objects.create(
+            course=course,
+            title="Test Assignment",
+            points_possible=100,
+            status=Assignment.Status.PUBLISHED
+        )
+
+        submission = Submission.objects.create(
+            assignment=assignment,
+            student=student,
+            comment="Test submission",
+            grading_status=Submission.GradingStatus.PENDING
+        )
+
+        return submission
+
+    def test_grader_can_submit_proposed_score(self):
+        submission = self.create_test_submission()
+
+        self.client.force_login(self.grader)
+
+        response = self.client.post(
+            reverse(
+                "grader_grade_submission",
+                args=[self.assigned_course.id, submission.id]
+            ),
+            {"proposed_score": "85.00"}
+        )
+
+        self.assertRedirects(
+            response,
+            reverse(
+                "grader_submissions",
+                args=[self.assigned_course.id]
+            )
+        )
+
+        submission.refresh_from_db()
+
+        self.assertEqual(
+            submission.proposed_score,
+            Decimal("85.00")
+        )
+        self.assertEqual(
+            submission.grading_status,
+            Submission.GradingStatus.REVIEW
+        )
+        self.assertIsNone(submission.score)
+
+    def test_grader_cannot_exceed_maximum_score(self):
+        submission = self.create_test_submission()
+
+        self.client.force_login(self.grader)
+
+        response = self.client.post(
+            reverse(
+                "grader_grade_submission",
+                args=[self.assigned_course.id, submission.id]
+            ),
+            {"proposed_score": "150.00"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            "Score cannot exceed"
+        )
+
+        submission.refresh_from_db()
+
+        self.assertIsNone(submission.proposed_score)
+        self.assertEqual(
+            submission.grading_status,
+            Submission.GradingStatus.PENDING
+        )
+
+    def test_grader_cannot_grade_unassigned_course(self):
+        submission = self.create_test_submission(
+            course=self.other_course
+        )
+
+        self.client.force_login(self.grader)
+
+        response = self.client.post(
+            reverse(
+                "grader_grade_submission",
+                args=[self.other_course.id, submission.id]
+            ),
+            {"proposed_score": "85.00"}
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+        submission.refresh_from_db()
+        self.assertIsNone(submission.proposed_score)
