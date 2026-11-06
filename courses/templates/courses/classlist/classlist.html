@@ -13,7 +13,6 @@
         {% endif %}
     </div>
     
-{# Start Teacher card #}
     <section class="card mb-5">
         <div class="card-body">
             <span class="badge text-bg-primary mb-2">Teacher</span>
@@ -29,9 +28,7 @@
             </div>    
         </div>
     </section>
-{# End Teacher card #}
 
-{# Start Students card #}
     <section class="card">
         <div class="card-header">
             <h2 class="h5">Students</h2>
@@ -39,7 +36,6 @@
 
         
         <ul class="list-group list-group-flush">
-            {# Iterate over the student roster #}
             {% for enrollment in enrolled_students %}
             <li class="list-group-item">
                     <div class="d-flex justify-content-between">
@@ -47,8 +43,6 @@
                             {{ enrollment.student.get_full_name | default:"Name not provided" }}
                         </span>
                     
-
-                    {# Do not let students see emails #}
                     {% if is_course_teacher or is_course_grader %}
                         <a class="small"
                            href="mailto:{{ enrollment.student.email }}">
@@ -62,7 +56,5 @@
         </ul>
         
     </section>
-
-{# End Students card #}
 {% endblock %}
 
