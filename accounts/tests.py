@@ -629,3 +629,50 @@ class MailpitRouteTests(TestCase):
     def test_mail_redirects_to_mailpit(self):
         response = self.client.get(reverse("mail"))
         self.assertRedirects(response, "http://localhost:8025", fetch_redirect_response=False)
+class StudentForgotPasswordTests(TestCase):
+    def setUp(self):
+        self.url = reverse("forgot_password")
+        self.student = User.objects.create_user(
+            email="kid@example.com",
+            password="StudentPass123!",
+            role=User.Role.STUDENT,
+        )
+        User.objects.create_user(
+            email="prof@example.com",
+            password="TeacherPass123!",
+            role=User.Role.TEACHER,
+        )
+        User.objects.create_user(
+            email="grader@example.com",
+            password="GraderPass123!",
+            role=User.Role.GRADER,
+        )
+
+    def test_active_student_told_to_contact_admin(self):
+        response = self.client.post(self.url, {"email": "kid@example.com"})
+        self.assertRedirects(response, f"{self.url}?student=1")
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_student_email_any_case(self):
+        self.client.post(self.url, {"email": "KID@Example.com"})
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_student_message_shown(self):
+        response = self.client.get(f"{self.url}?student=1")
+        self.assertContains(response, "Please contact your school administrator.")
+
+    def test_teacher_still_gets_link(self):
+        response = self.client.post(self.url, {"email": "prof@example.com"})
+        self.assertRedirects(response, f"{self.url}?sent=1")
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_grader_still_gets_link(self):
+        self.client.post(self.url, {"email": "grader@example.com"})
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_inactive_student_gets_neutral_message(self):
+        self.student.is_active = False
+        self.student.save()
+        response = self.client.post(self.url, {"email": "kid@example.com"})
+        self.assertRedirects(response, f"{self.url}?sent=1")
+        self.assertEqual(len(mail.outbox), 0)
