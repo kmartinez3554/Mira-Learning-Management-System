@@ -15,6 +15,7 @@ from decimal import Decimal
 
 from assessments.models import Assignment, Submission
 from .models import Course, Enrollment, CourseGrader
+from quizzes.models import Quiz
 
 User = get_user_model()
 
@@ -1545,3 +1546,70 @@ class GraderCourseAccessTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 404)
+
+    def test_grader_cannot_create_assignment(self):
+        self.client.force_login(self.grader)
+
+        original_count = Assignment.objects.count()
+
+        response = self.client.post(
+            reverse(
+                'assignment_create',
+                args = [self.assigned_course.id]
+            ),
+            {
+                'title': 'Invalid Assignment',
+                'description': 'Created by grader role',
+                'points_possible': 100,
+            }
+        )
+
+        self.assertRedirects(
+            response,
+            reverse('course_list')
+        )
+
+        self.assertEqual(
+            Assignment.objects.count(),
+            original_count
+        )
+
+        self.assertFalse(
+            Assignment.objects.filter(
+                title='Invalid Assignment'
+            ).exists()
+        )
+
+    def test_grader_cannot_create_quiz(self):
+        self.client.force_login(self.grader)
+
+        original_count = Quiz.objects.count()
+
+        response = self.client.post(
+            reverse(
+                'quizzes:quiz_create',
+                args=[self.assigned_course.id]
+            ),
+            {
+                'title': 'Invalid Quiz',
+                'description': 'Created by grader role',
+                'weight': 100,
+                'attempts_allowed': 1,
+            }
+        )
+
+        self.assertRedirects(
+            response,
+            reverse('course_list')
+        )
+
+        self.assertEqual(
+            Quiz.objects.count(),
+            original_count
+        )
+
+        self.assertFalse(
+            Quiz.objects.filter(
+                title='Invalid Quiz'
+            ).exists()
+        )
