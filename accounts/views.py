@@ -7,9 +7,29 @@ from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 from django.views.decorators.http import require_POST
 
-from .forms import AccountForm, ForgotPasswordForm, ResetPasswordForm
+from .forms import AccountForm, ForgotPasswordForm, ResetPasswordForm, RegistrationForm
 
 # Create your views here.
+def register(request):
+    if request.user.is_authenticated:
+        return redirect("course_list")
+
+    if request.method == "POST":
+        form = RegistrationForm(request.POST)
+
+        if form.is_valid():
+            user = form.save()
+            auth_login(request, user)
+            return redirect("course_list")
+    else:
+        form = RegistrationForm()
+
+    return render(
+        request,
+        "accounts/register.html",
+        {"form": form},
+    )
+
 def login(request):
     if request.user.is_authenticated:
         return redirect("course_list")
@@ -61,6 +81,15 @@ def forgot_password(request):
     if request.method == "POST":
         form = ForgotPasswordForm(request.POST)
         if form.is_valid():
+            User = get_user_model()
+            is_student = User.objects.filter(
+                email__iexact=form.cleaned_data["email"],
+                is_active=True,
+                role=User.Role.STUDENT,
+            ).exists()
+            if is_student:
+                return redirect(f"{reverse('forgot_password')}?student=1")
+
             form.save(
                 request=request,
                 use_https=request.is_secure(),
@@ -74,7 +103,11 @@ def forgot_password(request):
     return render(
         request,
         "accounts/forgot_password.html",
-        {"form": form, "sent": request.GET.get("sent") == "1"},
+        {
+            "form": form,
+            "sent": request.GET.get("sent") == "1",
+            "student": request.GET.get("student") == "1",
+        },
     )
 
 

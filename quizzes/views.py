@@ -4,6 +4,7 @@ from autograder.manual_review import grade_with_manual_review
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.db.models import ProtectedError
 from django.http import JsonResponse
 from django.urls import reverse
 from django.utils import timezone
@@ -275,6 +276,7 @@ def view_all_quizzes(request, course_id, form=None):
         "form": (form or QuizForm()) if is_course_teacher else None,
         "show_form": form is not None,
         "created_id": created_id,
+        "deleted": request.GET.get("deleted") == "1",
     }
 
     return render(request, "viewAllQuizzes.html", context)
@@ -349,8 +351,96 @@ def quiz_detail(request, course_id, quiz_id):
         "question_types": QuestionTemplate.ProblemType.choices,
         "completion": completion,
         "completed_count": sum(1 for row in completion if row["completed"]),
+        "updated": request.GET.get("updated") == "1",
+        "unpublished": request.GET.get("unpublished") == "1",
+        "question_removed": request.GET.get("questionremoved") == "1",
+        "delete_blocked": request.GET.get("deleteblocked") == "1",
     }
     return render(request, "quiz_detail.html", context)
+
+
+@login_required
+def quiz_edit(request, course_id, quiz_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    quiz = get_object_or_404(course.quizzes, pk=quiz_id)
+
+    if request.method == "POST":
+        form = QuizForm(request.POST, instance=quiz)
+        if form.is_valid():
+            form.save()
+            return redirect(
+                f"{reverse('quizzes:quiz_detail', args=[course.id, quiz.id])}?updated=1"
+            )
+    else:
+        form = QuizForm(instance=quiz)
+
+    context = {
+        "course": course,
+        "quiz": quiz,
+        "form": form,
+    }
+    return render(request, "quiz_edit.html", context)
+
+
+@login_required
+@require_POST
+def quiz_unpublish(request, course_id, quiz_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    quiz = get_object_or_404(
+        course.quizzes,
+        pk=quiz_id,
+        status=Quiz.Status.PUBLISHED,
+    )
+    quiz.status = Quiz.Status.DRAFT
+    quiz.save(update_fields=["status"])
+    return redirect(
+        f"{reverse('quizzes:quiz_detail', args=[course.id, quiz.id])}?unpublished=1"
+    )
+
+
+@login_required
+@require_POST
+def quiz_delete(request, course_id, quiz_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    quiz = get_object_or_404(course.quizzes, pk=quiz_id)
+    detail_url = reverse("quizzes:quiz_detail", args=[course.id, quiz.id])
+
+    try:
+        quiz.delete()
+    except ProtectedError:
+        return redirect(f"{detail_url}?deleteblocked=1")
+
+    return redirect(
+        f"{reverse('quizzes:viewAllQuizzes', args=[course.id])}?deleted=1"
+    )
+
+
+@login_required
+@require_POST
+def quiz_question_delete(request, course_id, quiz_id, question_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    quiz = get_object_or_404(course.quizzes, pk=quiz_id)
+    question = get_object_or_404(QuizQuestion, pk=question_id, quiz=quiz)
+    question.delete()
+    return redirect(
+        f"{reverse('quizzes:quiz_detail', args=[course.id, quiz.id])}?questionremoved=1"
+    )
 
 
 @login_required
