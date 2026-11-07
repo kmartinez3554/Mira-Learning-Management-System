@@ -50,16 +50,42 @@
 
             <form method="post">
                 {% csrf_token %}
+                <div class = 'mb-3'>
+                    <label for = "{{ form.proposed_score.id_for_label }}" class = 'form-label'>
+                        Proposed Score
+                    </label>
 
-                {{ form.as_p }}
+                    {{ form.proposed_score }}
 
-                <button type="submit"
-                        class="btn btn-primary">
-                    Submit Proposed Grade
+                    {% for error in form.proposed_score.errors %}
+                        <div class = "text-danger small">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class = "mb-3">
+                    <label for = "{{ form.feedback.id_for_label }}" class = "form-label">
+                        Grader's Comments
+                    </label>
+
+                    {{ form.feedback }}
+
+                    {% for error in form.feedback.errors %}
+                        <div class = "text-danger small">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                    <div class = "form-text">
+                        Optional feedback for the student's submission.
+                    </div>
+                </div>
+
+                <button type = "submit" class = "btn btn-primary">
+                    Submit Grade and Feedback
                 </button>
             </form>
-
-        </div>
     </div>
 
 </div>

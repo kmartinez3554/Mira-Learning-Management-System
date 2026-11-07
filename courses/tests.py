@@ -1755,3 +1755,46 @@ class GraderCourseAccessTests(TestCase):
 
         submission.refresh_from_db()
         self.assertIsNone(submission.proposed_score)
+
+    def test_grader_can_submit_grade_with_comments(self):
+        submission = self.create_test_submission()
+
+        self.client.force_login(self.grader)
+
+        response = self.client.post(
+            reverse(
+                "grader_grade_submission",
+                args=[self.assigned_course.id, submission.id]
+            ),
+            {
+                "proposed_score": "90.00",
+                "feedback": "Great work!",
+            }
+        )
+
+        self.assertRedirects(
+            response,
+            reverse(
+                "grader_submissions",
+                args=[self.assigned_course.id]
+            )
+        )
+
+        submission.refresh_from_db()
+
+        self.assertEqual(
+            submission.proposed_score,
+            Decimal("90.00")
+        )
+
+        self.assertEqual(
+            submission.feedback,
+            "Great work!"
+        )
+
+        self.assertEqual(
+            submission.grading_status,
+            Submission.GradingStatus.REVIEW
+        )
+
+        self.assertIsNone(submission.score)

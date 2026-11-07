@@ -635,9 +635,10 @@ def grader_grade_submission(request, course_id, submission_id):
         if form.is_valid():
             submission.proposed_score = form.cleaned_data['proposed_score']
             submission.grading_status = Submission.GradingStatus.REVIEW
+            submission.feedback = form.cleaned_data['feedback']
 
             submission.save(
-                update_fields = ['proposed_score', 'grading_status']
+                update_fields = ['proposed_score', 'grading_status', 'feedback']
             )
 
             return redirect('grader_submissions', course_id = course.id)

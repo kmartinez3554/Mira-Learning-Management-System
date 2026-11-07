@@ -16,6 +16,17 @@ class GraderScoreForm(forms.Form):
         }),
     )
 
+    feedback = forms.CharField(
+        label = "Grader's Comments",
+        required = False,
+        max_length = 2000,
+        widget = forms.Textarea(attrs = {
+            'class': 'form-control',
+            'rows': 4,
+            'placeholder': 'Please enter feedback you have for the student...'
+        }),
+    )
+
     def __init__(self, *args, points_possible, **kwargs):
         super().__init__(*args, **kwargs)
         self.points_possible = points_possible
