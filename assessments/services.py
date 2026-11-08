@@ -5,7 +5,7 @@ from django.db.models import Sum
 
 from courses.models import Enrollment
 from quizzes.models import Quiz, QuizAttempt
-from .models import Submission
+from .models import Assignment, Submission
 
 TARGET_GRADE = Decimal('70')
 
@@ -76,8 +76,11 @@ def calculate_class_grade_stats(course, *, include_students=False):
 
     totals = Submission.objects.filter(
         assignment__course=course,
+        assignment__points_possible__gt=0,
         student_id__in=students,
         score__isnull=False,
+    ).exclude(
+        assignment__status=Assignment.Status.DRAFT,
     ).order_by().values('student_id').annotate(
         earned=Sum('score'), 
         possible=Sum('assignment__points_possible'),

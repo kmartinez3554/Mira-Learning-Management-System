@@ -35,7 +35,7 @@ Emails are generated in the form of `first.last#@example.com`
 ### Teachers:
 Key | Name | Email | Password
 |---|---|---|---|
-`"demo/teacher/1"`| Kelly Obrein | kelly.obrein@example.com | `Demoing1`
+`"demo/teacher/1"`| Kelly Obrien | kelly.obrien@example.com | `Demoing1`
 `"demo/teacher/2"` | Mark Bailey | mark.bailey@example.com | `Demoing1`
 
 
@@ -53,3 +53,12 @@ Algebra II | ALG 200 | 101 | `"demo/teacher/2"`
 Seeding specifies that a range of 10-30 students are assigned to a class roster. Exclusive enrollment for now. 
 
 You can view them in the administration portal. Sign into them with the shared `PASSWORD`
+
+### Statistics demo
+
+Run `docker compose exec -T web python manage.py seed` after updating the application.
+Sign in as `kelly.obrien@example.com` and open Pre-Algebra section 101.
+The statistics seeder creates one assignment with graded, ungraded, and missing
+submissions, plus one quiz with submissions from half the roster. The dashboard
+and Statistics page display this data. Rerunning seeding preserves existing scores
+and student activity.
