@@ -1,3 +1,5 @@
+from difflib import SequenceMatcher
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -9,6 +11,26 @@ from assessments.models import Assignment
 
 from .models import QuestionTemplate, AssignmentQuestion
 from .forms import QuestionBankAssignmentForm
+
+def fuzzy_matches(search, text):
+    search = search.casefold().strip()
+    text = (text or "").casefold()
+
+    # Keep ordinary substring searches working (example: "algeb").
+    if search in text:
+        return True
+
+    # Very short searches produce too many accidental matches.
+    if len(search) < 3:
+        return False
+
+    # Compare with the full text and its individual words.
+    for option in [text] + text.split():
+        similarity = SequenceMatcher(None, search, option).ratio()
+        if similarity >= 0.8:
+            return True
+
+    return False
 
 @login_required
 def question_bank(request, course_id):
@@ -68,22 +90,50 @@ def question_bank(request, course_id):
     #Get all templates from shared question bank
     templates = QuestionTemplate.objects.prefetch_related("variations")
 
-    #pull filters
-    topic = request.GET.get('topic', '').strip() 
-    difficulty = request.GET.get('difficulty', '')
-    subject = request.GET.get('subject', '').strip()
-    unit = request.GET.get('unit', '').strip()
-    sort = request.GET.get('sort', 'topic') 
+    
+    # Pull filters from the webpage.
+    search = request.GET.get("search", "").strip()
+    topic = request.GET.get("topic", "").strip()
+    difficulty = request.GET.get("difficulty", "")
+    subject = request.GET.get("subject", "").strip()
+    unit = request.GET.get("unit", "").strip()
+    sort = request.GET.get("sort", "topic")
 
-    #apply filters
+
+    
+    # Apply the existing filters.
     if topic:
         templates = templates.filter(topic__icontains=topic)
+
     if difficulty:
         templates = templates.filter(difficulty=difficulty)
+
     if subject:
         templates = templates.filter(subject__icontains=subject)
+
     if unit:
         templates = templates.filter(unit__icontains=unit)
+
+    # KAN-359: Apply fuzzy search.
+    if search:
+        matching_ids = []
+
+        # Look through templates that passed the normal filters.
+        for template in templates.values(
+            "id", "subject", "topic", "unit"
+        ):
+
+            # Check whether any searchable field is similar.
+            if (
+                fuzzy_matches(search, template["subject"])
+                or fuzzy_matches(search, template["topic"])
+                or fuzzy_matches(search, template["unit"])
+            ):
+                # Save the ID of this matching template.
+                matching_ids.append(template["id"])
+
+        # Only display templates that matched the search.
+        templates = templates.filter(id__in=matching_ids)
 
     #allowed sort fields
     sort_options = {
@@ -104,10 +154,12 @@ def question_bank(request, course_id):
         status=Assignment.Status.DRAFT,
     ).order_by("title")
 
-    # to HTML template
+  
+    # Send data to the HTML template.
     context = {
         "course": course,
         "templates": templates,
+        "search": search,
         "topic": topic,
         "difficulty": difficulty,
         "difficulty_choices": QuestionTemplate.Difficulty.choices,
@@ -116,6 +168,7 @@ def question_bank(request, course_id):
         "sort": sort,
         "draft_assignments": draft_assignments,
     }
+
 
     return render(request, 'question_bank/list.html', context)
 

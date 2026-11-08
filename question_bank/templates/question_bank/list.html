@@ -55,6 +55,27 @@
 
                 <!-- Filter Fields -->
                 <div class="row g-3">
+
+                <!-- Fuzzy Search -->
+                <div class="col-12">
+                    <label for="search" class="form-label">
+                        Fuzzy Search
+                    </label>
+
+                    <input
+                        type="search"
+                        class="form-control"
+                        id="search"
+                        name="search"
+                        value="{{ search }}"
+                        placeholder="Search topics, subjects, or units"
+                    >
+
+                    <div class="form-text">
+                        Search even if you make a small spelling mistake.
+                        For example: algbera instead of algebra.
+                    </div>
+                </div>
                     
                     <!-- Subject -->
                     <div class="col-md-6">
