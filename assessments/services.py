@@ -4,43 +4,73 @@ from django.contrib.auth import get_user_model
 from django.db.models import Sum
 
 from courses.models import Enrollment
+from quizzes.models import Quiz, QuizAttempt
 from .models import Submission
 
 TARGET_GRADE = Decimal('70')
 
-""" Calculates students over all course grade """
+
 def calculate_course_grade(course, student):
+    earned = Decimal("0")
+    possible = Decimal("0")
+
+    # Count finalized assignment grades.
     submissions = Submission.objects.filter(
-        assignment__course = course,
-        student = student,
-        score__isnull = False
-    )
+        assignment__course=course,
+        student=student,
+        score__isnull=False,
+    ).select_related("assignment")
 
-    totals = submissions.aggregate(
-        earned = Sum('score'),
-        possible = Sum('assignment__points_possible')
-    )
+    for submission in submissions:
+        if submission.assignment.status == "draft":
+            continue
 
-    earned_points = totals['earned'] or 0
-    possible_points = totals['possible'] or 0
+        points = Decimal(submission.assignment.points_possible)
+        if points <= 0:
+            continue
 
-    overall_grade = None 
+        earned += submission.score
+        possible += points
 
-    if possible_points > 0:
-        overall_grade = round(
-            earned_points / possible_points * 100, 2
+    # Count the best finalized attempt per quiz.
+    quizzes = Quiz.objects.filter(
+        course=course
+    ).exclude(status=Quiz.Status.DRAFT)
+
+    for quiz in quizzes:
+        attempts = QuizAttempt.objects.filter(
+            quiz=quiz,
+            student=student,
+            grading_status=QuizAttempt.GradingStatus.FINALIZED,
+            score__isnull=False,
+            points_possible__gt=0,
         )
 
-    return{
-        'overall_grade': overall_grade,
-        'earned_points': earned_points,
-        'possible_points': possible_points,
+        best_percentage = None
+
+        for attempt in attempts:
+            percentage = attempt.score / attempt.points_possible
+
+            if best_percentage is None or percentage > best_percentage:
+                best_percentage = percentage
+
+        if best_percentage is not None and quiz.weight > 0:
+            weight = Decimal(quiz.weight)
+            earned += best_percentage * weight
+            possible += weight
+
+    overall_grade = None
+
+    if possible > 0:
+        overall_grade = round(earned / possible * 100, 2)
+
+    return {
+        "overall_grade": overall_grade,
+        "earned_points": round(earned, 2),
+        "possible_points": round(possible, 2),
     }
 
-"""Return assignment-only class statistics for currently enrolled students
 
- TThis includes stats for percentiles, class average, and then graded student counts
-"""
 def calculate_class_grade_stats(course, *, include_students=False):
     students = Enrollment.objects.filter(course=course).values('student_id')
 
@@ -102,9 +132,25 @@ def calculate_class_grade_stats(course, *, include_students=False):
 
 
 def calculate_class_average(course):
-    stats = calculate_class_grade_stats(course)
-    
+    enrollments = Enrollment.objects.filter(
+        course=course
+    ).select_related("student")
+
+    grades = []
+
+    for enrollment in enrollments:
+        result = calculate_course_grade(
+            course,
+            enrollment.student
+        )
+
+        if result["overall_grade"] is not None:
+            grades.append(result["overall_grade"])
+
     return {
-        'class_average': stats['class_average'],
-        'graded_student_count': stats['graded_student_count'],
+        "class_average": (
+            round(sum(grades) / len(grades), 2)
+            if grades else None
+        ),
+        "graded_student_count": len(grades),
     }

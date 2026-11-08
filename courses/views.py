@@ -13,7 +13,10 @@ from django.views.decorators.http import require_GET, require_POST
 from django.utils import timezone
 
 from assessments.models import Assignment, Submission
-from assessments.services import TARGET_GRADE, calculate_course_grade, calculate_class_grade_stats
+from assessments.services import (
+    TARGET_GRADE, calculate_course_grade, calculate_class_grade_stats,
+    calculate_class_average,
+)
 from assessments.forms import AssignmentForm
 from quizzes.services import count_quizzes_awaiting_completion
 from question_bank.models import AssignmentQuestion
@@ -25,6 +28,11 @@ from .services import (
     students_with_incomplete_assignments,
     assignments_awaiting_grading,
 )
+
+from decimal import Decimal, InvalidOperation
+
+from django.http import HttpResponseBadRequest
+from quizzes.models import Quiz, QuizAttempt
 
 COMMENT_MAX_LENGTH = 1000
 
@@ -49,7 +57,7 @@ def course_list(request):
     status_filter = request.GET.get('status', 'all')
 
     if status_filter not in ('all', 'active', 'inactive'):
-        section__icontains = 'all'
+       status_filter = 'all'
 
     if status_filter == 'active':
         courses = courses.filter(is_active = True)
@@ -76,6 +84,7 @@ def course_detail(request, course_id):
     possible_points = 0
     class_average = None
     graded_student_count = 0
+    class_graded_student_count = 0
     incomplete_assignment_count = 0
     incomplete_students = []
     below_target_students = []
@@ -110,7 +119,9 @@ def course_detail(request, course_id):
         incomplete_assignment_count = count_incomplete_assignments(course)
         incomplete_students = students_with_incomplete_assignments(course)
         average_data = calculate_class_grade_stats(course, include_students=True)
-        class_average = average_data['class_average']
+        class_average_data = calculate_class_average(course)
+        class_average = class_average_data['class_average']
+        class_graded_student_count = class_average_data['graded_student_count']
         graded_student_count = average_data['graded_student_count']
         below_target_students = average_data['below_target_students']
 
@@ -164,15 +175,149 @@ def course_detail(request, course_id):
             'possible_points': possible_points,
             'class_average': class_average,
             'graded_student_count': graded_student_count,
+            'class_graded_student_count': class_graded_student_count,
         }
     )
+
+
+
+@login_required
+def course_grades(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    is_course_teacher = (
+        request.user.role == "teacher"
+        and course.teacher_id == request.user.id
+    )
+
+    is_enrolled_student = (
+        request.user.role == "student"
+        and Enrollment.objects.filter(
+            course=course,
+            student=request.user
+        ).exists()
+    )
+
+    if not (is_course_teacher or is_enrolled_student):
+        return redirect("course_list")
+
+    assignments = list(
+        Assignment.objects.filter(course=course)
+        .exclude(status=Assignment.Status.DRAFT)
+        .order_by("due_at", "title")
+    )
+
+    quizzes = list(
+        Quiz.objects.filter(course=course)
+        .exclude(status=Quiz.Status.DRAFT)
+        .order_by("due_at", "title")
+    )
+
+    context = {
+        "course": course,
+        "is_course_teacher": is_course_teacher,
+        "assignments": assignments,
+        "quizzes": quizzes,
+    }
+
+    if is_course_teacher:
+        enrollments = Enrollment.objects.filter(
+            course=course
+        ).select_related("student")
+
+        students = []
+
+        for enrollment in enrollments:
+            student = enrollment.student
+            grade = calculate_course_grade(course, student)
+
+            student_submissions = {
+                submission.assignment_id: submission
+                for submission in Submission.objects.filter(
+                    assignment__course=course,
+                    student=student
+                )
+            }
+
+            students.append({
+                "student": student,
+                "grade": grade,
+                "submissions": student_submissions,
+            })
+
+        average = calculate_class_average(course)
+
+        context.update({
+            "students": students,
+            "enrollments": enrollments,
+            "class_average": average["class_average"],
+            "submissions": Submission.objects.filter(
+                assignment__course=course
+            ).select_related(
+                "assignment", "student"
+            ).order_by("student__last_name", "assignment__title"),
+        })
+
+    else:
+        context.update(
+            calculate_course_grade(course, request.user)
+        )
+
+        student_submissions = {
+            submission.assignment_id: submission
+            for submission in Submission.objects.filter(
+                assignment__course=course,
+                student=request.user
+            )
+        }
+
+        for assignment in assignments:
+            assignment.my_submission = student_submissions.get(
+                assignment.id
+            )
+
+        for quiz in quizzes:
+            attempts = list(
+                QuizAttempt.objects.filter(
+                    quiz=quiz,
+                    student=request.user
+                ).order_by("-attempt_number")
+            )
+            quiz.my_attempt = attempts[0] if attempts else None
+
+            finalized = [
+                attempt for attempt in attempts
+                if attempt.grading_status
+                == QuizAttempt.GradingStatus.FINALIZED
+                and attempt.score is not None
+                and attempt.points_possible > 0
+            ]
+
+            quiz.best_attempt = (
+                max(
+                    finalized,
+                    key=lambda attempt:
+                    attempt.score / attempt.points_possible
+                )
+                if finalized else None
+            )
+
+    return render(
+        request,
+        "courses/course_grades.html",
+        context,
+    )
+
 
 @login_required
 def course_statistics(request, course_id):
     course = get_object_or_404(Course, pk=course_id, teacher=request.user)
     stats = calculate_class_grade_stats(course, include_students=True)
+    class_average_data = calculate_class_average(course)
     return render(request, 'courses/statistics/course_statistics.html', {
         **stats,
+        'class_average': class_average_data['class_average'],
+        'class_graded_student_count': class_average_data['graded_student_count'],
         'course': course,
         'target_grade': TARGET_GRADE,
         'enrolled_student_count': count_enrolled_students(course),
@@ -608,4 +753,156 @@ def assignment_answer_key(request, course_id, assignment_id):
         assignment.answer_key.open("rb"),
         as_attachment=True,
         filename=os.path.basename(assignment.answer_key.name),
+    )
+
+
+@login_required
+@require_POST
+def grade_submission(request, course_id, submission_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if request.user.role != "teacher" or course.teacher_id != request.user.id:
+        return redirect("course_list")
+
+    submission = get_object_or_404(
+        Submission,
+        pk=submission_id,
+        assignment__course=course,
+    )
+
+    status = request.POST.get("grading_status", "").strip()
+    feedback = request.POST.get("feedback", "").strip()
+    score_text = request.POST.get("score", "").strip()
+
+    valid_statuses = {
+        Submission.GradingStatus.PENDING,
+        Submission.GradingStatus.REVIEW,
+        Submission.GradingStatus.FINALIZED,
+        Submission.GradingStatus.EXCUSED,
+    }
+
+    if status not in valid_statuses:
+        return HttpResponseBadRequest("Invalid grading status.")
+
+    if len(feedback) > 5000:
+        return HttpResponseBadRequest("Feedback is too long.")
+
+    score = None
+
+    if score_text:
+        try:
+            score = Decimal(score_text)
+        except InvalidOperation:
+            return HttpResponseBadRequest("Invalid score.")
+
+        if (
+            not score.is_finite()
+            or score.as_tuple().exponent < -2
+            or score < 0
+            or score > submission.assignment.points_possible
+            or score > Decimal("99999.99")
+        ):
+            return HttpResponseBadRequest("Score is outside the allowed range.")
+
+    if status == Submission.GradingStatus.FINALIZED and score is None:
+        return HttpResponseBadRequest("A finalized grade requires a score.")
+
+    submission.score = score
+    submission.feedback = feedback
+    submission.grading_status = status
+
+    submission.graded_at = (
+        timezone.now()
+        if status == Submission.GradingStatus.FINALIZED
+        else None
+    )
+
+    submission.save(
+        update_fields=[
+            "score",
+            "feedback",
+            "grading_status",
+            "graded_at",
+        ]
+    )
+
+    return redirect("course_grades", course_id=course.id)
+
+
+@login_required
+@require_POST
+def grade_assignment_points(request, course_id, assignment_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if request.user.role != "teacher" or course.teacher_id != request.user.id:
+        return redirect("course_list")
+
+    assignment = get_object_or_404(
+        Assignment,
+        pk=assignment_id,
+        course=course,
+    )
+
+    try:
+        points = int(request.POST.get("points_possible", ""))
+    except (ValueError, TypeError):
+        return HttpResponseBadRequest("Enter a valid point value.")
+
+    if points < 1 or points > 100000:
+        return HttpResponseBadRequest("Points must be between 1 and 100000.")
+
+    # Avoid invalidating scores that were already assigned.
+    if assignment.submissions.filter(score__gt=points).exists():
+        return HttpResponseBadRequest(
+            "Points cannot be lower than an existing submission score."
+        )
+
+    assignment.points_possible = points
+    assignment.save(update_fields=["points_possible"])
+
+    return redirect("course_grades", course_id=course.id)
+
+
+@login_required
+def assignment_feedback(request, course_id, submission_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    is_course_teacher = (
+        request.user.role == "teacher"
+        and course.teacher_id == request.user.id
+    )
+
+    is_enrolled_student = (
+        request.user.role == "student"
+        and Enrollment.objects.filter(
+            course=course,
+            student=request.user
+        ).exists()
+    )
+
+    if not (is_course_teacher or is_enrolled_student):
+        return redirect("course_list")
+
+    submission = get_object_or_404(
+        Submission.objects.select_related("assignment", "student"),
+        pk=submission_id,
+        assignment__course=course,
+    )
+
+    if not is_course_teacher and submission.student_id != request.user.id:
+        return redirect("course_list")
+
+    if (
+        not is_course_teacher
+        and submission.assignment.status == Assignment.Status.DRAFT
+    ):
+        return redirect("course_list")
+
+    return render(
+        request,
+        "courses/assignment_feedback.html",
+        {
+            "course": course,
+            "submission": submission,
+        },
     )

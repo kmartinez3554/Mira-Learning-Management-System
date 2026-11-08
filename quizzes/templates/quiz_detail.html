@@ -5,6 +5,16 @@
 {% block content %}
 <a href="{% url 'quizzes:viewAllQuizzes' course.id %}" class="small d-print-none">&larr; Back to quizzes</a>
 
+{% if updated %}
+<div class="alert alert-success mt-3 d-print-none">Quiz updated.</div>
+{% elif unpublished %}
+<div class="alert alert-success mt-3 d-print-none">Quiz unpublished. Students can no longer see it.</div>
+{% elif question_removed %}
+<div class="alert alert-success mt-3 d-print-none">Question removed.</div>
+{% elif delete_blocked %}
+<div class="alert alert-danger mt-3 d-print-none">This quiz has student attempts, so it can't be deleted.</div>
+{% endif %}
+
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mt-2 mb-4">
   <div>
     <h1 class="h2 mb-1">{{ quiz.title }}</h1>
@@ -14,22 +24,32 @@
       · <span class="badge {% if quiz.status == 'published' %}text-bg-success{% else %}text-bg-warning{% endif %}">{{ quiz.get_status_display }}</span>
     </p>
   </div>
-  <div class="d-flex gap-2 d-print-none">
-    {% if is_course_teacher and quiz.status == "draft" %}
-    <div class="dropdown">
-      <button class="btn btn-primary dropdown-toggle" type="button" id="addExistingDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-        Add Existing
-      </button>
-      <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="addExistingDropdown">
-        {% for p_type, p_label in question_types %}
-        <li>
-          <a class="dropdown-item" href="{% url 'quizzes:quiz_add_existing' course.id quiz.id %}?type={{ p_type }}">
-            {{ p_label }}
-          </a>
-        </li>
-        {% endfor %}
-      </ul>
-    </div>
+  <div class="d-flex flex-wrap gap-2 d-print-none">
+    {% if is_course_teacher %}
+      {% if quiz.status == "draft" %}
+      <div class="dropdown">
+        <button class="btn btn-primary dropdown-toggle" type="button" id="addExistingDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+          Add Existing
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="addExistingDropdown">
+          {% for p_type, p_label in question_types %}
+          <li>
+            <a class="dropdown-item" href="{% url 'quizzes:quiz_add_existing' course.id quiz.id %}?type={{ p_type }}">
+              {{ p_label }}
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      <a class="btn btn-outline-secondary" href="{% url 'quizzes:quiz_edit' course.id quiz.id %}">Edit Quiz</a>
+      {% if quiz.status == "published" %}
+      <form method="post" action="{% url 'quizzes:quiz_unpublish' course.id quiz.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-secondary">Unpublish</button>
+      </form>
+      {% endif %}
+      <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delete-quiz">Delete Quiz</button>
     {% endif %}
   </div>
 </div>
@@ -51,9 +71,39 @@
         Type: {{ q.question_template.get_problem_type_display }} · {{ q.points_possible }} points
       </div>
     </div>
+    {% if is_course_teacher %}
+    <button type="button" class="btn btn-outline-danger btn-sm flex-shrink-0" data-bs-toggle="modal" data-bs-target="#delete-question-{{ q.id }}">
+      Delete
+    </button>
+    {% endif %}
   </li>
   {% endfor %}
 </ol>
+
+{% if is_course_teacher %}
+{% for q in quiz.questions.all %}
+<div class="modal fade" id="delete-question-{{ q.id }}" tabindex="-1" aria-labelledby="delete-question-title-{{ q.id }}" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="delete-question-title-{{ q.id }}">Delete question?</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-0">This removes "{{ q.question_template.topic }}" from {{ quiz.title }}.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form method="post" action="{% url 'quizzes:quiz_question_delete' course.id quiz.id q.id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger">Delete question</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endif %}
 {% else %}
 <p class="text-muted">No questions added yet. Use "Add Existing" above to add questions by type.</p>
 {% endif %}
@@ -103,6 +153,27 @@
       {% endfor %}
     </tbody>
   </table>
+</div>
+
+<div class="modal fade" id="delete-quiz" tabindex="-1" aria-labelledby="delete-quiz-title" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="delete-quiz-title">Delete quiz?</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-0">This permanently deletes "{{ quiz.title }}" and its questions.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form method="post" action="{% url 'quizzes:quiz_delete' course.id quiz.id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger">Delete quiz</button>
+        </form>
+      </div>
+    </div>
+  </div>
 </div>
 {% endif %}
 {% endblock %}

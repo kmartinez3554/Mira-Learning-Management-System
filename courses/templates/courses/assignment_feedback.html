@@ -1,0 +1,50 @@
+
+{% extends "courses/course_base.html" %}
+
+{% block title %}Assignment Feedback | Mira{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <a href="{% url 'course_grades' course.id %}"
+     class="btn btn-outline-secondary mb-4">
+    Back to Grades
+  </a>
+
+  <div class="card shadow-sm">
+    <div class="card-header">
+      <h1 class="h4 mb-0">Assignment Feedback</h1>
+    </div>
+
+    <div class="card-body">
+      <h2 class="h5">{{ submission.assignment.title }}</h2>
+
+      <p class="text-body-secondary">{{ course.name }}</p>
+
+      <p>
+        <strong>Grading Status:</strong>
+        {{ submission.get_grading_status_display }}
+      </p>
+
+      {% if submission.grading_status == "finalized" and submission.score is not None %}
+        <p>
+          <strong>Score:</strong>
+          {{ submission.score }}/{{ submission.assignment.points_possible }}
+        </p>
+      {% endif %}
+
+      <hr>
+
+      <h3 class="h6">Teacher Comments</h3>
+
+      {% if submission.feedback %}
+        <div class="bg-body-tertiary rounded p-3"
+             style="white-space: pre-wrap;">{{ submission.feedback }}</div>
+      {% else %}
+        <p class="text-body-secondary">
+          No teacher comments available yet.
+        </p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
