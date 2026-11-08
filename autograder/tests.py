@@ -20,6 +20,29 @@ from autograder.answer_keys import (
 
 class AutoGraderTests(SimpleTestCase):
 
+    def test_kan350_multiple_choice_ignores_case_and_spaces(self):
+        result = grade_answer(
+            "multiple_choice",
+            {"ans": "B"},
+            " b ",
+        )
+        self.assertTrue(result)
+
+    def test_kan350_arithmetic_rejects_nonfinite_student_values(self):
+        for student_answer in ["NaN", "Infinity", "-Infinity"]:
+            with self.subTest(student_answer=student_answer):
+                result = grade_answer(
+                    "arithmetic", {"value": 15}, student_answer
+                )
+                self.assertFalse(result)
+
+    def test_kan350_rejects_invalid_true_false_answer_key(self):
+        # Expected to fail BEFORE bug fix
+        with self.assertRaises(ValueError):
+            grade_answer(
+                "true_false", {"ans": "Maybe"}, "True"
+            )
+
     def test_correct_multiple_choice_answer(self):
         result = grade_answer(
             "multiple_choice",
@@ -188,7 +211,7 @@ class QuizGradingTests(TestCase):
         return question
 
     def test_all_answers_correct(self):
-        # Create two questions worth 10 points each.
+        # Create two questions worth 10 points each
         q1 = self.add_question(
             "multiple_choice", {"ans": "B"}
         )
@@ -197,7 +220,7 @@ class QuizGradingTests(TestCase):
             "arithmetic", {"value": 15}
         )
 
-        # Simulate student responses.
+        # Simulate student responses
         student_answers = {
             q1.id: "B",
             q2.id: "15",
@@ -253,12 +276,12 @@ class QuizGradingTests(TestCase):
             q1.id: "B",
         }
 
-        # An invalid answer key should raise an error.
+        # An invalid answer key should raise an error
         with self.assertRaises(ValueError):
             grade_quiz(self.quiz, student_answers)
 
     def test_empty_quiz_cannot_be_graded(self):
-        # The quiz contains no questions.
+        # The quiz contains no questions
         with self.assertRaises(ValueError):
             grade_quiz(self.quiz, {})
 
@@ -284,26 +307,26 @@ class QuizGradingTests(TestCase):
 
         result = grade_quiz(self.quiz, student_answers)
 
-        # The arithmetic question was graded correctly.
+        # The arithmetic question was graded correctly
         self.assertEqual(
             result["auto_graded_points"],
             Decimal("10")
         )
 
-        # The total quiz is worth 20 points.
+        # The total quiz is worth 20 points
         self.assertEqual(
             result["points_possible"],
             Decimal("20")
         )
 
-        # The quiz cannot have a final score yet.
+        # The quiz cannot have a final score yet
         self.assertIsNone(result["score"])
 
-        # The quiz needs teacher review.
+        # The quiz needs teacher review
         self.assertEqual(result["grading_status"], "pending")
         self.assertTrue(result["needs_teacher_review"])
 
-        # First question was graded automatically.
+        # First question was graded automatically
         self.assertEqual(
             result["question_results"][0]["is_correct"],
             True
@@ -373,13 +396,13 @@ class QuizGradingTests(TestCase):
 
         variation.refresh_from_db()
 
-        # Verify the answer was saved.
+        # Verify the answer was saved
         self.assertEqual(
             variation.correct_answer,
             {"value": 15},
         )
 
-        # Verify the original grader accepts the answer.
+        # Verify the original grader accepts the answer
         self.assertTrue(
             grade_answer(
                 "arithmetic",
@@ -389,14 +412,14 @@ class QuizGradingTests(TestCase):
         )
     
     def test_generated_question_is_graded_correctly(self):
-        # Step 1: Create an arithmetic question template.
+        # Step 1: Create an arithmetic question template
         template = QuestionTemplate.objects.create(
             problem_type="arithmetic",
             subject="Mathematics",
             topic="Addition",
         )
 
-        # Step 2: Generate and save a question variation.
+        # Step 2: Generate and save a question variation
         parameters = {
             "a": 7,
             "b": 8,
@@ -409,7 +432,7 @@ class QuizGradingTests(TestCase):
             parameters=parameters,
         )
 
-        # Step 3: Add the generated question to the quiz.
+        # Step 3: Add the generated question to the quiz
         question = QuizQuestion.objects.create(
             quiz=self.quiz,
             question_template=template,
@@ -418,15 +441,15 @@ class QuizGradingTests(TestCase):
             position=1,
         )
 
-        # Step 4: Simulate a student's answer.
+        # Step 4: Simulate a student's answer
         student_answers = {
             question.id: "15",
         }
 
-        # Step 5: Grade the quiz.
+        # Step 5: Grade the quiz
         result = grade_quiz(self.quiz, student_answers)
 
-        # Step 6: Verify the generated answer was saved.
+        # Step 6: Verify the generated answer was saved
         variation.refresh_from_db()
 
         self.assertEqual(
@@ -434,7 +457,7 @@ class QuizGradingTests(TestCase):
             {"value": 15},
         )
 
-        # Step 7: Verify the student received full points.
+        # Step 7: Verify the student received full points
         self.assertEqual(result["score"], Decimal("10"))
         self.assertEqual(result["points_possible"], Decimal("10"))
         self.assertEqual(result["grading_status"], "finalized")
@@ -459,13 +482,13 @@ class QuizGradingTests(TestCase):
 
         variation.refresh_from_db()
 
-        # The correct value is 8, which is choice B.
+        # The correct value is 8, which is choice B
         self.assertEqual(
             variation.correct_answer,
             {"ans": "B"},
         )
 
-        # The visible choices were also stored.
+        # The visible choices were also stored
         self.assertEqual(
             variation.parameters["choices"][1]["label"],
             "8",
@@ -499,7 +522,7 @@ class QuizGradingTests(TestCase):
 
         variation.refresh_from_db()
 
-        # 3 * 3 is 9, not 6.
+        # 3 * 3 is 9, not 6
         self.assertEqual(
             variation.correct_answer,
             {"ans": "False"},
@@ -520,7 +543,7 @@ class QuizGradingTests(TestCase):
             topic="Addition",
         )
 
-        # 5 + 3 = 8, but 8 is missing from the choices.
+        # 5 + 3 = 8, but 8 is missing from the choices
         with self.assertRaises(ValueError):
             create_multiple_choice_arithmetic_variation(
                 template=template,
@@ -533,24 +556,24 @@ class QuizGradingTests(TestCase):
             )
     
     def test_saved_fill_in_blank_question_requires_review(self):
-        # Step 1: Create a fill-in-the-blank question.
+        # Step 1: Create a fill-in-the-blank question
         question = self.add_question(
             QuestionTemplate.ProblemType.FILL_IN_BLANK,
             {}
         )
 
-        # Step 2: Check that Django accepts the question type.
+        # Step 2: Check that Django accepts the question type
         question.question_template.full_clean()
 
-        # Step 3: Simulate a student's written answer.
+        # Step 3: Simulate a student's written answer
         student_answers = {
             question.id: "I added 5 to 7 and got 12."
         }
 
-        # Step 4: Run the auto-grader.
+        # Step 4: Run the auto-grader
         result = grade_quiz(self.quiz, student_answers)
 
-        # Step 5: Verify that the quiz is pending review.
+        # Step 5: Verify that the quiz is pending review
         self.assertEqual(
             result["grading_status"],
             "pending"
@@ -560,10 +583,10 @@ class QuizGradingTests(TestCase):
             result["needs_teacher_review"]
         )
 
-        # Step 6: The quiz should not receive a final grade.
+        # Step 6: The quiz should not receive a final grade
         self.assertIsNone(result["score"])
 
-        # Step 7: Verify the individual question is flagged.
+        # Step 7: Verify the individual question is flagged
         question_result = result["question_results"][0]
 
         self.assertTrue(
@@ -583,7 +606,7 @@ class QuizGradingTests(TestCase):
         from quizzes.models import QuizAttempt
         from quizzes.views import finalize_attempt, attempt_result
 
-        # Create three True/False questions.
+        # Create three True/False questions
         for _ in range(3):
             self.add_question(
                 "true_false",
@@ -591,13 +614,13 @@ class QuizGradingTests(TestCase):
                 points=10,
             )
 
-        # Simulate a student's answers.
+        # Simulate a student's answers
         answers = {
             str(question.id): "True"
             for question in self.quiz.questions.all()
         }
 
-        # Create an in-progress quiz attempt.
+        # Create an in-progress quiz attempt
         attempt = QuizAttempt.objects.create(
             quiz=self.quiz,
             student=self.teacher,
@@ -606,11 +629,11 @@ class QuizGradingTests(TestCase):
             answers=answers,
         )
 
-        # Submit and automatically grade the quiz.
+        # Submit and automatically grade the quiz
         finalize_attempt(attempt)
         attempt.refresh_from_db()
 
-        # Verify that the grade was saved.
+        # Verify that the grade was saved
         self.assertEqual(
             attempt.grading_status,
             QuizAttempt.GradingStatus.FINALIZED,
@@ -618,12 +641,40 @@ class QuizGradingTests(TestCase):
         self.assertEqual(attempt.score, Decimal("30"))
         self.assertEqual(attempt.points_possible, Decimal("30"))
 
-        # Verify that the results page receives the grade.
+        # Verify that the results page receives the grade
         result = attempt_result(attempt)
 
         self.assertTrue(result["is_finalized"])
         self.assertFalse(result["is_error"])
         self.assertEqual(result["percent"], 100.0)
+
+    def test_kan350_accepts_string_question_ids(self):
+        question = self.add_question("arithmetic", {"value": 15})
+        result = grade_quiz(self.quiz, {str(question.id): "15"})
+        self.assertEqual(result["score"], Decimal("10"))
+        self.assertEqual(result["grading_status"], "finalized")
+
+    def test_kan350_rejects_variation_from_different_template(self):
+        # Expected to fail BEFORE the bug fix
+        question = self.add_question("arithmetic", {"value": 15})
+
+        other_template = QuestionTemplate.objects.create(
+            problem_type="arithmetic",
+            subject="Mathematics",
+            topic="Different question",
+        )
+        wrong_variation = TemplateVariation.objects.create(
+            question_template=other_template,
+            rendered_question="Different question text",
+            correct_answer={"value": 15},
+        )
+
+        # Simulate an incorrect relationship in the quiz database
+        question.template_variation = wrong_variation
+        question.save(update_fields=["template_variation"])
+
+        with self.assertRaises(ValueError):
+            grade_quiz(self.quiz, {question.id: "15"})
 
     # KAN-351: Tests for grading written-response questions
     def test_manual_review_finalizes_mixed_quiz(self):
