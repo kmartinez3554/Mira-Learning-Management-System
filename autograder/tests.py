@@ -527,3 +527,50 @@ class QuizGradingTests(TestCase):
         self.assertIsNone(
             question_result["points_awarded"]
         )
+
+    def test_true_false_submission_displays_grade(self):
+        from decimal import Decimal
+        from quizzes.models import QuizAttempt
+        from quizzes.views import finalize_attempt, attempt_result
+
+        # Create three True/False questions.
+        for _ in range(3):
+            self.add_question(
+                "true_false",
+                {"ans": "True"},
+                points=10,
+            )
+
+        # Simulate a student's answers.
+        answers = {
+            str(question.id): "True"
+            for question in self.quiz.questions.all()
+        }
+
+        # Create an in-progress quiz attempt.
+        attempt = QuizAttempt.objects.create(
+            quiz=self.quiz,
+            student=self.teacher,
+            attempt_number=1,
+            points_possible=Decimal("30"),
+            answers=answers,
+        )
+
+        # Submit and automatically grade the quiz.
+        finalize_attempt(attempt)
+        attempt.refresh_from_db()
+
+        # Verify that the grade was saved.
+        self.assertEqual(
+            attempt.grading_status,
+            QuizAttempt.GradingStatus.FINALIZED,
+        )
+        self.assertEqual(attempt.score, Decimal("30"))
+        self.assertEqual(attempt.points_possible, Decimal("30"))
+
+        # Verify that the results page receives the grade.
+        result = attempt_result(attempt)
+
+        self.assertTrue(result["is_finalized"])
+        self.assertFalse(result["is_error"])
+        self.assertEqual(result["percent"], 100.0)
