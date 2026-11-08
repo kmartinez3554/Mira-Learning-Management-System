@@ -416,6 +416,147 @@ class QuestionsBankAccessTests(TestCase):
                 title="Empty Homework",
             ).exists()
         )
+    
+    # KAN-359: Find a topic with a spelling mistake.
+    def test_fuzzy_search_finds_misspelled_topic(self):
+        QuestionTemplate.objects.create(
+            problem_type=QuestionTemplate.ProblemType.ARITHMETIC,
+            subject="Mathematics",
+            unit="Unit 2",
+            topic="Geometry",
+            difficulty="easy",
+        )
+
+        self.client.force_login(self.teacher_a)
+
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id],
+        )
+
+        response = self.client.get(
+            url,
+            {"search": "algbera"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        topics = list(
+            response.context["templates"].values_list(
+                "topic", flat=True
+            )
+        )
+
+        # The typo should find Algebra, not Geometry.
+        self.assertEqual(topics, ["Algebra 1"])
+
+        # The search field should be displayed.
+        self.assertContains(response, 'name="search"')
+
+    # KAN-359: Find a subject with a spelling mistake.
+    def test_fuzzy_search_finds_misspelled_subject(self):
+        QuestionTemplate.objects.create(
+            problem_type=QuestionTemplate.ProblemType.ARITHMETIC,
+            subject="Science",
+            unit="Unit 2",
+            topic="Gravity",
+            difficulty="medium",
+        )
+
+        self.client.force_login(self.teacher_a)
+
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id],
+        )
+
+        response = self.client.get(
+            url,
+            {"search": "mathemattics"},
+        )
+
+        topics = list(
+            response.context["templates"].values_list(
+                "topic", flat=True
+            )
+        )
+
+        # Misspelled Mathematics should match Algebra 1.
+        self.assertEqual(topics, ["Algebra 1"])
+
+    # KAN-359: Fuzzy search works with existing filters.
+    def test_fuzzy_search_combines_with_filters(self):
+        QuestionTemplate.objects.create(
+            problem_type=QuestionTemplate.ProblemType.ARITHMETIC,
+            subject="Mathematics",
+            unit="Unit 2",
+            topic="Algebra 3",
+            difficulty="hard",
+        )
+
+        QuestionTemplate.objects.create(
+            problem_type=QuestionTemplate.ProblemType.ARITHMETIC,
+            subject="Science",
+            unit="Unit 2",
+            topic="Algebra 2",
+            difficulty="hard",
+        )
+
+        self.client.force_login(self.teacher_a)
+
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id],
+        )
+
+        response = self.client.get(
+            url,
+            {
+                "search": "algbera",
+                "subject": "Mathematics",
+                "sort": "topic",
+            },
+        )
+
+        topics = list(
+            response.context["templates"].values_list(
+                "topic", flat=True
+            )
+        )
+
+        # Science is excluded by the subject filter.
+        # Matching Mathematics topics remain sorted.
+        self.assertEqual(
+            topics,
+            ["Algebra 1", "Algebra 3"],
+        )
+
+    # KAN-359: Unrelated searches return no templates.
+    def test_fuzzy_search_no_matches(self):
+        self.client.force_login(self.teacher_a)
+
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id],
+        )
+
+        response = self.client.get(
+            url,
+            {"search": "zzzx"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertEqual(
+            response.context["templates"].count(),
+            0,
+        )
+
+        self.assertContains(
+            response,
+            "No question templates match your search criteria.",
+        )
+
 
 class ManualReviewQuestionTests(TestCase):
 
