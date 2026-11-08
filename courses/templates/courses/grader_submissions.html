@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Grading | Mira{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <a href="{% url 'course_detail' course.id %}"
+       class="btn btn-outline-secondary mb-4">
+        Back to Course
+    </a>
+
+    <h1>Submissions Awaiting Grading</h1>
+    <p class="text-muted">
+        {{ course.name }} - Section {{ course.section }}
+    </p>
+
+    {% if submissions %}
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Assignment</th>
+                    <th>Submitted</th>
+                    <th>Points Possible</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for submission in submissions %}
+                <tr>
+                    <td>
+                        {{ submission.student.get_full_name }}
+                    </td>
+                    <td>{{ submission.assignment.title }}</td>
+                    <td>{{ submission.submitted_at }}</td>
+                    <td>
+                        {{ submission.assignment.points_possible }}
+                    </td>
+                </tr>
+                <td>
+                    <a href="{% url 'grader_grade_submission' course.id submission.id %}"
+                    class="btn btn-sm btn-primary">
+                        Grade Submission
+                    </a>
+                </td>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No submissions awaiting grading.</p>
+    {% endif %}
+
+</div>
+{% endblock %}

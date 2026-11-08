@@ -69,3 +69,32 @@ class Enrollment(models.Model):
 
     def __str__(self):
         return f'{self.student} in {self.course}'
+
+class CourseGrader(models.Model):
+    course = models.ForeignKey(
+        Course,
+        on_delete = models.CASCADE,
+        related_name = 'graders'
+    )
+
+    grader = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete = models.CASCADE,
+        related_name = 'grading_courses',
+        limit_choices_to = {'role': 'grader'}
+    )
+
+    assigned_at = models.DateTimeField(
+        auto_now_add = True
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields = ['course', 'grader'],
+                name = 'unique_course_grader'
+            )
+        ]
+
+    def __str__(self):
+        return f'{self.grader} - {self.course}'
