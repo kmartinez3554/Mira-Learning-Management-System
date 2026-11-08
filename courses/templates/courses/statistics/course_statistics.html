@@ -1,0 +1,75 @@
+{% extends "courses/course_base.html" %}
+{% load static %}
+
+{% block title %}Statistics | {{ course.name }} | Mira{% endblock %}
+
+{% block content %}
+    <h1>Statistics for {{ course.name }}</h1>
+    <section class="mt-5" aria-labelledby="class-overview-title">
+        <h2 id="class-overview-title">Class Overview</h2>
+        <p>This class has {{ enrolled_student_count }} student{{ enrolled_student_count|pluralize }}.</p>
+
+        {% include "courses/statistics/_class_average.html" %}
+
+        <section class="mt-5">
+            <h3 class="h4">How your class is performing</h3>
+            <p>Some graph that will show performance based on grades, sample normal distribution graph for now</p>
+            <figure>
+                <img
+                    src="{% static 'courses/images/normal_distribution_sample.svg' %}"
+                    class="img-fluid"
+                    alt="Sample normal distribution curve with percentages across performance bands."
+                >
+                <figcaption>Sample graph. Actual class data will be added later.</figcaption>
+            </figure>
+        </section>
+    </section>
+
+    <section class="mt-5" aria-labelledby="assignment-statistics-title">
+        <h2 id="assignment-statistics-title">Assignment Statistics</h2>
+        <p>{{ awaiting_grading.count }} assignment submission{{ awaiting_grading.count|pluralize }} awaiting grading.</p>
+
+        {% include "courses/statistics/_assignments.html" %}
+    </section>
+
+    <section class="mt-5" aria-labelledby="quiz-statistics-title">
+        <h2 id="quiz-statistics-title">Quiz Statistics</h2>
+
+        <section class="mt-3">
+            <h3 class="h5">Quizzes Awaiting Completion</h3>
+            <p>{{ quizzes_awaiting_completion }} student quiz submission{{ quizzes_awaiting_completion|pluralize }} still needed.</p>
+            <ul>
+                <li>Jane Doe - not started</li>
+                <li>Another Student - not started</li>
+                <li>Some Student - not started</li>
+            </ul>
+        </section>
+
+        <section class="mt-3">
+            <h3 class="h5">In-Class Participation</h3>
+            <p>Submitted: 3</p>
+            <p>In Progress: 0</p>
+            <p>Not Started: 3</p>
+        </section>
+
+        <section class="mt-3">
+            <h3 class="h5">Quiz Results</h3>
+            <p>Render the quizzes active as cards and then display the stat results for each one, expandable maybe</p>
+        </section>
+
+        <section class="mt-3">
+            <h3 class="h5">Most-Missed Questions</h3>
+            <p>Render a list for questions to review, with incorrect and blank answers counted separately</p>
+        </section>
+
+        <section class="mt-3">
+            <h3 class="h5">Time Spent per Question</h3>
+            <p>Track and render question timing statistics once time tracking is done</p>
+        </section>
+    </section>
+{% endblock %}
+
+{% block scripts %}
+    {{ block.super }}
+    <script src="{% static 'courses/js/student_toggles.js' %}"></script>
+{% endblock %}

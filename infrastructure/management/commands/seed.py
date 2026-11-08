@@ -16,6 +16,9 @@ class Command(BaseCommand):
                 f"{counts['courses']} sections, "
                 f"{counts['students']} students processed, "
                 f"{counts['questions']} questions, "
-                f"{counts['quizzes']} quiz."
+                f"{counts['quizzes']} quizzes, "
+                f"{counts['assignments']} statistics assignment, "
+                f"{counts['submissions']} assignment submissions, "
+                f"{counts['quiz_attempts']} quiz attempts processed."
             )
         )

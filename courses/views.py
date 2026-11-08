@@ -13,12 +13,18 @@ from django.views.decorators.http import require_GET, require_POST
 from django.utils import timezone
 
 from assessments.models import Assignment, Submission
-from assessments.services import calculate_course_grade, calculate_class_average
+from assessments.services import TARGET_GRADE, calculate_course_grade, calculate_class_grade_stats
 from assessments.forms import AssignmentForm
+from quizzes.services import count_quizzes_awaiting_completion
 from question_bank.models import AssignmentQuestion
 from .forms import CourseForm
 from .documents import generate_assignment_files
 from .models import Course, Enrollment
+from .services import (
+    count_enrolled_students, count_incomplete_assignments,
+    students_with_incomplete_assignments,
+    assignments_awaiting_grading,
+)
 
 COMMENT_MAX_LENGTH = 1000
 
@@ -70,6 +76,9 @@ def course_detail(request, course_id):
     possible_points = 0
     class_average = None
     graded_student_count = 0
+    incomplete_assignment_count = 0
+    incomplete_students = []
+    below_target_students = []
 
     if request.user.role == 'teacher':
         courses = Course.objects.filter(
@@ -98,9 +107,12 @@ def course_detail(request, course_id):
             'student'
         ).order_by('submitted_at')
 
-        average_data = calculate_class_average(course)
+        incomplete_assignment_count = count_incomplete_assignments(course)
+        incomplete_students = students_with_incomplete_assignments(course)
+        average_data = calculate_class_grade_stats(course, include_students=True)
         class_average = average_data['class_average']
         graded_student_count = average_data['graded_student_count']
+        below_target_students = average_data['below_target_students']
 
     if request.user.role == 'student':
         now = timezone.now()
@@ -139,6 +151,11 @@ def course_detail(request, course_id):
         template_name,
         {
             'course': course,
+            'enrolled_student_count': count_enrolled_students(course),
+            'incomplete_assignment_count': incomplete_assignment_count,
+            'incomplete_students': incomplete_students,
+            'target_grade': TARGET_GRADE,
+            'below_target_students': below_target_students,
             'pending_assignments': pending_assignments,
             'overdue_assignments': overdue_assignments,
             'awaiting_grading': awaiting_grading,
@@ -151,7 +168,23 @@ def course_detail(request, course_id):
     )
 
 @login_required
-def course_create(request):    
+def course_statistics(request, course_id):
+    course = get_object_or_404(Course, pk=course_id, teacher=request.user)
+    stats = calculate_class_grade_stats(course, include_students=True)
+    return render(request, 'courses/statistics/course_statistics.html', {
+        **stats,
+        'course': course,
+        'target_grade': TARGET_GRADE,
+        'enrolled_student_count': count_enrolled_students(course),
+        'incomplete_assignment_count': count_incomplete_assignments(course),
+        'incomplete_students': students_with_incomplete_assignments(course),
+        'awaiting_grading': assignments_awaiting_grading(course),
+        'quizzes_awaiting_completion': count_quizzes_awaiting_completion(course),
+    })
+
+
+@login_required
+def course_create(request):
     if request.user.role != 'teacher':
         return redirect('course_list')
 
@@ -266,25 +299,32 @@ def roster_update(request, course_id):
     action = request.POST.get('action')
     if action == 'add':
         email = request.POST.get('email', '').strip()
+        
         try:
             validate_email(email)
         except ValidationError:
             return JsonResponse({'error': 'Enter a valid email address.'}, status=400)
+        
         student = get_user_model().objects.filter(email__iexact=email).first()
+        
         if student is None:
             return JsonResponse({'error': "Student couldn't be found."}, status=404)
+        
         if student.role != 'student' or not student.is_active or student.is_staff or student.is_superuser:
             return JsonResponse({'error': 'This account is not eligible for enrollment.'}, status=400)
-        # The unique enrollment constraint also prevents duplicate requests.
         _, created = Enrollment.objects.get_or_create(course=course, student=student)
         message = 'Student added to roster.' if created else 'Student already in the roster.'
+    
     elif action == 'remove':
         try:
             student_id = int(request.POST.get('student_id', ''))
+            
             if not 0 < student_id <= 9223372036854775807:
                 raise ValueError
+        
         except ValueError:
             return JsonResponse({'error': 'Invalid student.'}, status=400)
+        
         # Delete membership only; coursework remains attached to the student.
         deleted, _ = course.enrollments.filter(student_id=student_id).delete()
         message = 'Student removed from roster.' if deleted else 'Student is no longer in the roster.'
@@ -302,8 +342,10 @@ def roster_update(request, course_id):
 
 def visible_assignments(course, is_course_teacher):
     assignments = course.assignments.all()
+    
     if not is_course_teacher:
         assignments = assignments.exclude(status=Assignment.Status.DRAFT)
+    
     return assignments
 
 

@@ -10,6 +10,11 @@ urlpatterns = [
         name='course_detail',
     ),
     path(
+        '<int:course_id>/statistics/',
+        views.course_statistics,
+        name='course_statistics',
+    ),
+    path(
         '<int:course_id>/classlist/',
         views.classlist,
         name="classlist"
