@@ -1,3 +1,4 @@
+import logging
 from decimal import Decimal, InvalidOperation
 
 from autograder.manual_review import grade_with_manual_review
@@ -14,6 +15,8 @@ from courses.models import Course
 from question_bank.models import QuestionTemplate
 from .models import Quiz, QuizAttempt, QuizQuestion
 from .forms import QuizForm
+logger = logging.getLogger(__name__)
+
 
 
 def is_teacher_of(request, course):
@@ -105,8 +108,12 @@ def finalize_attempt(attempt):
             attempt.graded_at = None
 
     except ValueError:
-        # An invalid answer key or grading configuration
-        # should cause an error, not an incorrect student grade.
+        logger.exception(
+            "Quiz grading failed for quiz_id=%s attempt_id=%s",
+            attempt.quiz_id,
+            attempt.id,
+        )
+
         attempt.score = None
         attempt.grading_status = QuizAttempt.GradingStatus.ERROR
         attempt.graded_at = None

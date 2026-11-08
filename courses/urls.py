@@ -9,10 +9,30 @@ urlpatterns = [
         views.course_detail,
         name='course_detail',
     ),
+     path(
+        '<int:course_id>/grades/',
+        views.course_grades,
+        name='course_grades',
+    ),
+    path(
+        '<int:course_id>/grades/submissions/<int:submission_id>/update/',
+        views.grade_submission,
+        name='grade_submission',
+    ),
+    path(
+        '<int:course_id>/grades/assignments/<int:assignment_id>/points/',
+        views.grade_assignment_points,
+        name='grade_assignment_points',
+    ),
+    path(
+        '<int:course_id>/grades/feedback/<int:submission_id>/',
+        views.assignment_feedback,
+        name='assignment_feedback',
+    ),
     path(
         '<int:course_id>/classlist/',
         views.classlist,
-        name="classlist"
+        name='classlist',
     ),
     path(
         '<int:course_id>/classlist/manage-roster/',
