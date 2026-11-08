@@ -21,6 +21,15 @@ def grade_answer(problem_type, correct_answer, student_answer):
         if expected is None or str(expected).strip() == "":
             raise ValueError("Question is missing a correct answer.")
 
+        # KAN-350: True/false answer keys must be valid.
+        if problem_type == "true_false":
+            expected_text = str(expected).strip().casefold()
+
+            if expected_text not in ("true", "false"):
+                raise ValueError(
+                    "True/false answer key must be True or False."
+                )
+
         return (
             student_answer.casefold()
             == str(expected).strip().casefold()
@@ -77,6 +86,14 @@ def grade_quiz(quiz, student_answers):
     question_results = []
 
     for question in questions:
+        # KAN-350: Make sure the variation belongs to this template.
+        if (
+            question.template_variation.question_template_id
+            != question.question_template_id
+        ):
+            raise ValueError(
+                "Question variation belongs to a different template."
+            )
 
         # Get the student's submitted answer.
         # Accept either integer or string question IDs.
