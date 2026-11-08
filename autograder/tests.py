@@ -91,6 +91,14 @@ class AutoGraderTests(SimpleTestCase):
                 "15",
             )
 
+    def test_kan349_arithmetic_handles_negative_subtraction(self):
+        answer = generate_arithmetic_answer({
+            "a": -4,
+            "b": 6,
+            "operator": "-",
+        })
+        self.assertEqual(answer, {"value": -10})
+
 class QuizGradingTests(TestCase):
 
     def setUp(self):
@@ -574,3 +582,44 @@ class QuizGradingTests(TestCase):
         self.assertTrue(result["is_finalized"])
         self.assertFalse(result["is_error"])
         self.assertEqual(result["percent"], 100.0)
+
+    def test_kan349_multiple_choice_rejects_duplicate_choices(self):
+        template = QuestionTemplate.objects.create(
+            problem_type="multiple_choice",
+            subject="Mathematics",
+            topic="Addition",
+        )
+
+        # 5 + 3 = 8, but 8 appears twice.
+        with self.assertRaises(ValueError):
+            create_multiple_choice_arithmetic_variation(
+                template=template,
+                parameters={"a": 5, "b": 3, "operator": "+"},
+                choices=[6, 8, 8, 11],
+            )
+
+        # Invalid choices should not create a database record.
+        self.assertEqual(
+            TemplateVariation.objects.filter(
+                question_template=template
+            ).count(),
+            0,
+        )
+
+    def test_kan349_true_false_generator_saves_true_answer(self):
+        template = QuestionTemplate.objects.create(
+            problem_type="true_false",
+            subject="Mathematics",
+            topic="Multiplication",
+        )
+
+        variation = create_true_false_arithmetic_variation(
+            template=template,
+            parameters={"a": 3, "b": 3, "operator": "*"},
+            claimed_answer=9,
+        )
+
+        self.assertEqual(variation.correct_answer, {"ans": "True"})
+        self.assertTrue(
+            grade_answer("true_false", variation.correct_answer, "true")
+        )
