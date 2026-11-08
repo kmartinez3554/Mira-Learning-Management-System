@@ -48,6 +48,13 @@
 </li>
     {% if user.role == 'teacher' %}
     <li class="nav-item">
+      <a
+        class="nav-link {% if request.resolver_match.url_name == 'course_statistics' %}active{% endif %}"
+        {% if request.resolver_match.url_name == 'course_statistics' %}aria-current="page"{% endif %}
+        href="{% url 'course_statistics' course.id %}"
+      >Statistics</a>
+    </li>
+    <li class="nav-item">
       <a class="nav-link" href="{% url 'question_bank:list' course.id %}">Question Bank</a>
     </li>
     {% endif %}
