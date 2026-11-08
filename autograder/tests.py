@@ -7,6 +7,7 @@ from courses.models import Course
 from question_bank.models import QuestionTemplate, TemplateVariation
 from quizzes.models import Quiz, QuizQuestion
 
+from autograder.manual_review import grade_with_manual_review
 from autograder.grader import grade_answer, grade_quiz
 
 from autograder.answer_keys import (
@@ -574,3 +575,139 @@ class QuizGradingTests(TestCase):
         self.assertTrue(result["is_finalized"])
         self.assertFalse(result["is_error"])
         self.assertEqual(result["percent"], 100.0)
+
+    # KAN-351: Tests for grading written-response questions
+    def test_manual_review_finalizes_mixed_quiz(self):
+        # One question can be graded automatically.
+        arithmetic = self.add_question("arithmetic", {"value": 15})
+
+        # The other question requires a teacher's grade.
+        written = self.add_question("fill_in_blank", {})
+
+        student_answers = {
+            arithmetic.id: "15",
+            written.id: "I added 7 and 8.",
+        }
+
+        # The teacher awards 8.50 out of 10 for the written answer.
+        manual_grades = {written.id: "8.50"}
+
+        result = grade_with_manual_review(
+            self.quiz, student_answers, manual_grades
+        )
+
+        # 10 automatic points + 8.50 manual points = 18.50.
+        self.assertEqual(result["auto_graded_points"], Decimal("10"))
+        self.assertEqual(result["reviewed_points"], Decimal("8.50"))
+        self.assertEqual(result["score"], Decimal("18.50"))
+        self.assertEqual(result["points_possible"], Decimal("20"))
+        self.assertEqual(result["grading_status"], "finalized")
+        self.assertFalse(result["needs_teacher_review"])
+
+        # The written question is now marked as reviewed.
+        written_result = result["question_results"][1]
+        self.assertTrue(written_result["manual_reviewed"])
+        self.assertFalse(written_result["needs_review"])
+        self.assertEqual(written_result["points_awarded"], Decimal("8.50"))
+
+    def test_manual_review_stays_pending_when_incomplete(self):
+        first = self.add_question("fill_in_blank", {})
+        second = self.add_question("fill_in_blank", {})
+
+        student_answers = {
+            first.id: "My first explanation",
+            second.id: "My second explanation",
+        }
+
+        # The teacher has graded only the first written question.
+        result = grade_with_manual_review(
+            self.quiz,
+            student_answers,
+            {first.id: 6},
+        )
+
+        self.assertIsNone(result["score"])
+        self.assertEqual(result["reviewed_points"], Decimal("6"))
+        self.assertEqual(result["grading_status"], "pending")
+        self.assertTrue(result["needs_teacher_review"])
+
+        # First question reviewed, second question still pending.
+        self.assertTrue(result["question_results"][0]["manual_reviewed"])
+        self.assertTrue(result["question_results"][1]["needs_review"])
+
+    def test_manual_review_finalizes_all_written_questions(self):
+        first = self.add_question("fill_in_blank", {})
+        second = self.add_question("fill_in_blank", {})
+
+        student_answers = {
+            first.id: "First response",
+            second.id: "Second response",
+        }
+
+        # This time every written question has received points.
+        result = grade_with_manual_review(
+            self.quiz,
+            student_answers,
+            {str(first.id): 7, str(second.id): 9},
+        )
+
+        self.assertEqual(result["reviewed_points"], Decimal("16"))
+        self.assertEqual(result["score"], Decimal("16"))
+        self.assertEqual(result["points_possible"], Decimal("20"))
+        self.assertEqual(result["grading_status"], "finalized")
+        self.assertFalse(result["needs_teacher_review"])
+
+    def test_manual_review_cannot_override_auto_grade(self):
+        question = self.add_question("multiple_choice", {"ans": "B"})
+
+        # A teacher cannot replace points for an objective question.
+        with self.assertRaises(ValueError):
+            grade_with_manual_review(
+                self.quiz,
+                {question.id: "B"},
+                {question.id: 5},
+            )
+
+    def test_manual_review_rejects_grade_above_maximum(self):
+        question = self.add_question("fill_in_blank", {}, points=10)
+
+        # A 10-point question cannot receive 11 points.
+        with self.assertRaises(ValueError):
+            grade_with_manual_review(
+                self.quiz,
+                {question.id: "Written answer"},
+                {question.id: 11},
+            )
+
+    def test_manual_review_rejects_negative_grade(self):
+        question = self.add_question("fill_in_blank", {}, points=10)
+
+        # A teacher cannot award negative points.
+        with self.assertRaises(ValueError):
+            grade_with_manual_review(
+                self.quiz,
+                {question.id: "Written answer"},
+                {question.id: -1},
+            )
+
+    def test_manual_review_rejects_non_numeric_grade(self):
+        question = self.add_question("fill_in_blank", {})
+
+        # Grades must be numbers, not descriptive text.
+        with self.assertRaises(ValueError):
+            grade_with_manual_review(
+                self.quiz,
+                {question.id: "Written answer"},
+                {question.id: "great job"},
+            )
+
+    def test_manual_review_rejects_too_many_decimal_places(self):
+        question = self.add_question("fill_in_blank", {})
+
+        # 8.125 has three decimal places; only two are allowed.
+        with self.assertRaises(ValueError):
+            grade_with_manual_review(
+                self.quiz,
+                {question.id: "Written answer"},
+                {question.id: "8.125"},
+            )
