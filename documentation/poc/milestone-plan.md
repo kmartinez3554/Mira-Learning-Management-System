@@ -367,6 +367,20 @@ Requirements:
 
 - FAILURE CASE - Teacher can't create a quiz or see how many students have completed the quiz.
 
+## Statistics - Brian Cazares
+
+- STATS-1: Implement a reusable class average statistic function to render the class average on /statistics and the dashboard.        : Class average is calculated/displayed on statistics page and dashboard. 
+            Class average uses both assignments and quizzes to calculate its percentage.
+- STATS-2: Implement a reusable statistic function to render 75th, 50th, 25th, 10th percentile statistics.                            : Statistics page displays 75th, 50th, 25th, and 10th percentiles.        
+- STATS-3: Implement a reusable statistic function to render pending assignment gradings #.                                           : Number of assignments awaiting grading is displayed.                    
+- STATS-4: Implement a reusable statistic function to render incomplete assignments / quizzes #.                                      : Number of incomplete assignments and quizzes is displayed.              
+- STATS-5: Implement a reusable statistic function to render total enrolled students #.                                               : Total number of enrolled students is displayed.                         
+- STATS-6: Track time spent per question.                                                                                             : Time spent answering each question is recorded.        
+- STATS-7: Implement a reusable statistic function to render number of quizzes still needed to be completed.                          : Number of quizzes still need to be completed is displayed               
+- STATS-8: Use Bootstrap for styling.                                                                                                 : Page looks nice and visually appealing for user.  
+
+- FAILURE CASE - Users can't see statistics on dashboard for each course.
+
 Depends on: Demo 1 and Demo 2 functionality, user accounts and roles, course enrollment, assignments and quizzes, grading and feedback functionality, notification and discussion database models. 
 
 ### Demo 4 :
