@@ -303,21 +303,21 @@ Goal: Improve communication and organization within Mira by allowing users to re
 
 Requirements:
 
-## Notifications - Brian Cazares
+## Notifications - Roman Ralon
 
-- NOTIF-1: Display notifications associated with the user.                                                                            : User can see notifications on course dashboard.
-- NOTIF-2: Notify students when teachers submit feedback.                                                                             : Students receive notification when teachers submits feedback.
-- NOTIF-3: Notify teachers when a student's grade falls below 50%.                                                                    : Teachers receive notification if students grade fall below 50%.
-- NOTIF-4: Allow notifications to be sorted by creation date.                                                                         : Users can sort notifications based on creation date. 
-- NOTIF-5: Allow notifications to be deleted.                                                                                         : Users can delete notifications
-- NOTIF-6: Allow teachers to send notifications to students.                                                                          : Teachers can send notifications out to students.
-- NOTIF-7: Send notification emails to Mailpit.                                                                                       : Users receive notifications in Mailpit.
-- NOTIF-8: Use Bootstrap for styling.                                                                                                 : Page looks nice and visually appealing for user.   
+- NOTIF-1: Display notifications associated with the user as well as have /notifications page.                                        : User can see notifications on course dashboard.
+- NOTIF-2: Notify students when teachers submit feedback, grade changes, new assignments/quizzes, and announcements.                  : Students receive notification when teachers submits feedback.
+- NOTIF-3: Notify teachers when a student's grade falls below 50%, student submissions, and grade updates from grader.                : Teachers receive notification if students grade fall below 50%.
+- NOTIF-4: Notify graders when a student's submits work.                                                                              : Graders receive notification if students submits an assignment.
+- NOTIF-5: Allow notifications to be sorted by creation date.                                                                         : Users can sort notifications based on creation date. 
+- NOTIF-6: Allow notifications to be deleted.                                                                                         : Users can delete notifications
+- NOTIF-7: Allow teachers to send notifications to students.                                                                          : Teachers can send notifications out to students.
+- NOTIF-8: Send notification emails to Mailpit.                                                                                       : Users receive notifications in Mailpit.
+- NOTIF-9: Use Bootstrap for styling.                                                                                                 : Page looks nice and visually appealing for user.   
 
 - FAILURE CASE - Users dont receive notifications in dashboard or email. Users can't view or delete notifications.
 
-
-## Discussions - Kevin Martinez
+## Discussions - Fatima Raza
 
 - DISCUSS-1: A page along with other pages within a course thats labeled Discussions.                                                 : Students & Teachers have access to discussions page.
 - DISCUSS-2: Allow teachers to create discussions with titles, descriptions, and attachments.                                         : Teachers can create discussions with info and attachments that can be added.
@@ -328,7 +328,7 @@ Requirements:
 
 - FAILURE CASE - Teachers can't create or assign a discussion. Students can't make a reply to a teachers post. Graders can access this page.
 
-## Calendar - Roman Ralon
+## Calendar - Kevin Martinez
 
 - DATE-1: Display a "Work to do" widget for user to be able to access on home page.                                                   : User can see Work to do section
 - DATE-2: User should be able to click on "Work To Do" and redirected to /calender.                                                   : When clicking user gets redirected and can see their calender.
@@ -338,6 +338,48 @@ Requirements:
 - DATE-6: Use Bootstrap for styling.                                                                                                  : Page looks nice and visually appealing for user.    
 
 - FAILURE CASE - Users can't access calender or calender does display assignments or quizzes based on course for the user.
+
+## Grader Role - Kevin Martinez
+
+- GUSER-1: A separate role from teacher and student.                                                                                  : During account creation user can choose grader role now seperate from teacher or student.
+- GUSER-2: When logged in graders should be able to view a course, but only see the assignments page, and grades page.                : Graders should only view assignments, and grades page when viewing a course.
+- GUSER-3: A grader should only be able to make changes to grades.                                                                    : Graders can make changes to a students grades.
+- GUSER-4: A grader should not be able to create any new type of assignment, test or announcement.                                    : Graders do not have the same permissions as a teacher for a course.
+- GUSER-5: Grader should be able to see students info.                                                                                : Graders can view students information
+- GUSER-6: Graders should be able to leave comments.                                                                                  : Graders make comments on a students submission along with the grade. 
+- GUSER-7: Teacher can add a grader to their course from the classlist page.                                                          : The teacher can see a list of graders and choose one to assign to their course. 
+- GUSER-8: Graders should see/view assignments/quizzes but can't make any changes.                                                    : Grader goes to a course and can view an assignment but not make any edits to it.
+- GUSER-9: Grader should be able to download that assignment to grade.                                                                : The grader can see and download the submission file from the student. 
+
+- FAILURE CASE - Grader role has permissions to classlist, or quizzes pages. A grader makes changes to assignment or quiz. 
+
+## Teacher - /{course_id}/Quiz Page - Hammy Siddiqui
+
+- TQUIZ-1: Teacher should be able to create new quiz from 5 problem types from the supplied Question Bank.                : Teacher can create a quiz from quiz page.
+- TQUIZ-2: Each Quiz should have a due date assigned, weight of assignment and class (course_id).                         : Teacher can assign a dute date, and weight during quiz creation.
+- TQUIZ-3: Quizzes should have attempts either 1 to infinite.                                                             : Teacher can assign a number of attempts during quiz creation.
+- TQUIZ-4: Once a quiz has been created, teacher can see which students completed it vs which ones did not.               : Teacher has a simple view to see which students completed. "Students completed 25/30"
+- TQUIZ-5: Allow published or drafted quizzes to be edited                                                                : Teacher is able to edit a quiz and add problems or change date / time.
+- TQUIZ-6: Allow quizzes to be deleted                                                                                    : Teacher removes drafted or published quizzes.
+- TQUIZ-7: Use Bootstrap for styling.                                                                                     : Page looks nice and visually appealing for user.
+- TQUIZ-8: Student can see full list of questions that were right and which were wrong after submitting quiz with grade.  : Student can grade for quiz and which problems were right or wrong.
+- TQUIZ-9: Questions that were found correct during the first attempt do not appear on the second attempt.                : Student can see only questions they got wrong on the second attempt of a quiz.
+
+- FAILURE CASE - Teacher can't create a quiz or see how many students have completed the quiz.
+
+## Statistics - Brian Cazares
+
+- STATS-1: Implement a reusable class average statistic function to render the class average on /statistics and the dashboard.        : Class average is calculated/displayed on statistics page and dashboard. 
+            Class average uses both assignments and quizzes to calculate its percentage.
+- STATS-2: Implement a reusable statistic function to render 75th, 50th, 25th, 10th percentile statistics.                            : Statistics page displays 75th, 50th, 25th, and 10th percentiles.        
+- STATS-3: Implement a reusable statistic function to render pending assignment gradings #.                                           : Number of assignments awaiting grading is displayed.                    
+- STATS-4: Implement a reusable statistic function to render incomplete assignments / quizzes #.                                      : Number of incomplete assignments and quizzes is displayed.              
+- STATS-5: Implement a reusable statistic function to render total enrolled students #.                                               : Total number of enrolled students is displayed.                         
+- STATS-6: Track time spent per question.                                                                                             : Time spent answering each question is recorded.        
+- STATS-7: Implement a reusable statistic function to render number of quizzes still needed to be completed.                          : Number of quizzes still need to be completed is displayed               
+- STATS-8: Use Bootstrap for styling.                                                                                                 : Page looks nice and visually appealing for user.  
+
+- FAILURE CASE - Users can't see statistics on dashboard for each course.
 
 Depends on: Demo 1 and Demo 2 functionality, user accounts and roles, course enrollment, assignments and quizzes, grading and feedback functionality, notification and discussion database models. 
 
