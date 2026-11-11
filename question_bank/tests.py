@@ -9,8 +9,6 @@ from .models import (
     TemplateVariation,
     AssignmentQuestion,
 )
-from question_bank.models import QuestionTemplate, TemplateVariation
-
 
 class QuestionsBankAccessTests(TestCase):
     def setUp(self):
@@ -561,7 +559,7 @@ class QuestionsBankAccessTests(TestCase):
 class ManualReviewQuestionTests(TestCase):
 
     def test_fill_in_blank_question_can_be_saved(self):
-        # Create a fill-in-the-blank question template.
+        # Create a fill-in-the-blank question template
         template = QuestionTemplate.objects.create(
             problem_type=QuestionTemplate.ProblemType.FILL_IN_BLANK,
             subject="Mathematics",
@@ -569,32 +567,139 @@ class ManualReviewQuestionTests(TestCase):
             topic="Explain Your Answer",
         )
 
-        # Create a question variation.
+        # Create a question variation
         variation = TemplateVariation.objects.create(
             question_template=template,
             rendered_question="Explain why 7 + 5 equals 12.",
             correct_answer={},
         )
 
-        # Retrieve the saved question from the database.
+        # Retrieve the saved question from the database
         saved_template = QuestionTemplate.objects.get(
             id=template.id
         )
 
-        # Verify its question type.
+        # Verify its question type
         self.assertEqual(
             saved_template.problem_type,
             "fill_in_blank"
         )
 
-        # Verify its display label.
+        # Verify its display label
         self.assertEqual(
             saved_template.get_problem_type_display(),
             "Fill in the Blank"
         )
 
-        # Verify it does not require an automatic answer key.
+        # Verify it does not require an automatic answer key
         self.assertEqual(
             variation.correct_answer,
             {}
+        )
+
+
+# KAN-288: Question Bank Answer Preview Tests
+class AnswerPreviewTests(TestCase):
+
+    def create_variation(self, problem_type, answer):
+        # Create a sample question template.
+        template = QuestionTemplate.objects.create(
+            problem_type=problem_type,
+            subject="College Algebra",
+            unit="1.1",
+            topic="Test Question",
+        )
+
+        # Create a question variation with a saved answer.
+        variation = TemplateVariation.objects.create(
+            question_template=template,
+            parameters={},
+            correct_answer=answer,
+            rendered_question="Example question",
+        )
+
+        return variation
+
+    def test_arithmetic_answer(self):
+        # Arithmetic answer stored using "value".
+        variation = self.create_variation(
+            "arithmetic",
+            {"value": 11}
+        )
+
+        self.assertEqual(variation.rendered_answer, "11")
+
+    def test_multiple_choice_answer(self):
+        # Multiple-choice answer stored using "ans".
+        variation = self.create_variation(
+            "multiple_choice",
+            {"ans": "B"}
+        )
+
+        self.assertEqual(variation.rendered_answer, "B")
+
+    def test_true_false_answer(self):
+        # Boolean answers should display correctly.
+        variation = self.create_variation(
+            "true_false",
+            {"ans": False}
+        )
+
+        self.assertEqual(variation.rendered_answer, "False")
+
+    def test_short_answer(self):
+        # Short Answer should display the saved correct answer.
+        variation = self.create_variation(
+            "short_answer",
+            {"value": "repeating"}
+        )
+
+        self.assertEqual(
+            variation.rendered_answer,
+            "repeating"
+        )
+
+    def test_fill_in_blank_answer(self):
+        # Fill in the Blank should also display its answer.
+        variation = self.create_variation(
+            "fill_in_blank",
+            {"value": "repeating"}
+        )
+
+        self.assertEqual(
+            variation.rendered_answer,
+            "repeating"
+        )
+
+    def test_integer_answer(self):
+        # Older questions may store answers directly as numbers.
+        variation = self.create_variation(
+            "short_answer",
+            8
+        )
+
+        self.assertEqual(variation.rendered_answer, "8")
+
+    def test_missing_answer(self):
+        # A missing answer should show a helpful message.
+        variation = self.create_variation(
+            "arithmetic",
+            {}
+        )
+
+        self.assertEqual(
+            variation.rendered_answer,
+            "Answer unavailable"
+        )
+
+    def test_empty_answer(self):
+        # An empty answer should also be handled.
+        variation = self.create_variation(
+            "arithmetic",
+            {"value": ""}
+        )
+
+        self.assertEqual(
+            variation.rendered_answer,
+            "Answer unavailable"
         )

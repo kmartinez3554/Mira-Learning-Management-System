@@ -237,6 +237,12 @@
                     </div>
 
                     <!-- Template Details -->
+
+                    <!-- Display the template's database ID -->
+                    <p class="text-muted small mb-1">
+                        Template ID: {{ template.id }}
+                    </p>
+
                     <p class="text-muted small mb-1">
                         Subject: {{ template.subject }}
                     </p>
@@ -246,7 +252,7 @@
                     </p>
 
                     <p class="text-muted small mb-3">
-                        Problem Type: 
+                        Problem Type:
                         {{ template.get_problem_type_display }}
                     </p>
 
