@@ -15,6 +15,7 @@ from courses.models import Course
 from question_bank.models import QuestionTemplate
 from .models import Quiz, QuizAttempt, QuizQuestion
 from .forms import QuizForm
+from notifications import events as notify_events
 logger = logging.getLogger(__name__)
 
 
@@ -304,6 +305,8 @@ def quiz_create(request, course_id):
     quiz = form.save(commit=False)
     quiz.course = course
     quiz.save()
+    if quiz.status == Quiz.Status.PUBLISHED:
+        notify_events.quiz_published(quiz)
     return redirect(f"{reverse('quizzes:viewAllQuizzes', args=[course.id])}?created={quiz.id}")
 
 
@@ -374,11 +377,14 @@ def quiz_edit(request, course_id, quiz_id):
         return redirect("course_list")
 
     quiz = get_object_or_404(course.quizzes, pk=quiz_id)
+    was_published = quiz.status == Quiz.Status.PUBLISHED
 
     if request.method == "POST":
         form = QuizForm(request.POST, instance=quiz)
         if form.is_valid():
             form.save()
+            if not was_published and quiz.status == Quiz.Status.PUBLISHED:
+                notify_events.quiz_published(quiz)
             return redirect(
                 f"{reverse('quizzes:quiz_detail', args=[course.id, quiz.id])}?updated=1"
             )
