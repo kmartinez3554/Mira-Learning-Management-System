@@ -133,6 +133,9 @@ def finalize_attempt(attempt):
         "submitted_at",
     ])
 
+    if attempt.grading_status == QuizAttempt.GradingStatus.FINALIZED:
+        notify_events.check_failing(attempt.quiz.course, attempt.student)
+
 
 def auto_submit_expired(attempts):
     for attempt in attempts:

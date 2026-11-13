@@ -255,3 +255,16 @@ class NotificationTests(TestCase):
         self.client.force_login(self.student)
         response = self.client.get(reverse("course_detail", args=[self.course.id]))
         self.assertContains(response, f'href="{self.list_url}"')
+    def test_failing_quiz_alerts_teacher(self):
+        from datetime import timedelta
+        from decimal import Decimal
+        from unittest.mock import patch
+        from django.utils import timezone
+        from quizzes.models import Quiz, QuizAttempt
+        from quizzes.views import finalize_attempt
+        quiz = Quiz.objects.create(course=self.course, title="Quiz 1", status=Quiz.Status.PUBLISHED, due_at=timezone.now() + timedelta(days=1))
+        attempt = QuizAttempt.objects.create(quiz=quiz, student=self.student, attempt_number=1, points_possible=10)
+        result = {"score": Decimal("2"), "points_possible": Decimal("10"), "grading_status": "finalized"}
+        with patch("quizzes.views.grade_with_manual_review", return_value=result):
+            finalize_attempt(attempt)
+        self.assertTrue(Notification.objects.filter(recipient=self.teacher, title__contains="below 50%").exists())
