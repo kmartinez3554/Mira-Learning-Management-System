@@ -84,6 +84,16 @@ def course_list(request):
     )
 
 @login_required
+def calendar_view(request):
+    if request.user.role != 'student':
+        return redirect('course_list')
+
+    return render(
+        request,
+        'courses/calendar.html'
+    )
+
+@login_required
 def course_detail(request, course_id):
 
     overall_grade = None

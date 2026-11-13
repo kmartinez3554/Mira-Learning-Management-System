@@ -2042,3 +2042,39 @@ class TeacherAssignGraderTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
         self.assertFalse(CourseGrader.objects.exists())
+
+class CalendarNavigationTests(TestCase):
+    def setUp(self):
+        self.student = User.objects.create_user(
+            email = 'calendar@calendar.com',
+            password = 'TestPassword123!',
+            role = User.Role.STUDENT,
+        )
+
+    def test_student_can_view_calendar(self):
+        self.client.force_login(self.student)
+
+        response = self.client.get(
+            reverse('calendar')
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(
+            response,
+            'courses/calendar.html'
+        )
+        self.assertContains(response, 'My Calendar')
+
+    def test_work_to_do_widget_links_to_calendar(self):
+        self.client.force_login(self.student)
+
+        response = self.client.get(
+            reverse('course_list')
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Work To Do')
+        self.assertContains(
+            response,
+            'href="/calendar/"'
+        )

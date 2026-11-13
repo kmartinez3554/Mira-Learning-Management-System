@@ -17,23 +17,25 @@
 
     {% if user.role == 'student' %}
     <section class = "mb-4" aria-labelledby = "work-to-do-title">
-        <div class = "card shadow-sm">
-            <div class = "card-body p-4">
-                <div class = "d-flex align-items-center gap-3">
-                    <div class = "flex-grow-1">
-                        <h2 id = "work-to-do-title" class = "h4 mb-2">
-                            Work To Do
-                        </h2>
-                        <p class = "text-muted mb-0">
-                            View upcoming assignments, quizzes, and due dates.
-                        </p>
+        <a href="{% url 'calendar' %}" class = "text-decoration-none text-body d-block">
+            <div class = "card shadow-sm">
+                <div class = "card-body p-4">
+                    <div class = "d-flex align-items-center gap-3">
+                        <div class = "flex-grow-1">
+                            <h2 id = "work-to-do-title" class = "h4 mb-2">
+                                Work To Do
+                            </h2>
+                            <p class = "text-muted mb-0">
+                                View upcoming assignments, quizzes, and due dates.
+                            </p>
+                        </div>
+                        <span class = "badge text-bg-primary">
+                            Calendar
+                        </span>
                     </div>
-                    <span class = "badge text-bg-primary">
-                        Calendar
-                    </span>
                 </div>
             </div>
-        </div>
+        </a>
     </section>
     {% endif %}
 
