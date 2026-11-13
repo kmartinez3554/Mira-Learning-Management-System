@@ -28,6 +28,7 @@ urlpatterns = [
     path('courses/', include('quizzes.urls')),
     path('', include('public.urls')),
     path('', include('accounts.urls')),
+    path('', include('notifications.urls')),
     path('courses/', include('courses.urls')),
     path('mail', RedirectView.as_view(url=settings.MAILPIT_URL), name='mail'),
 ]

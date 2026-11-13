@@ -29,6 +29,7 @@ from .services import (
 )
 from .models import Course, Enrollment, CourseGrader
 from .forms_grading import GraderScoreForm
+from notifications import events as notify_events
 
 from decimal import Decimal, InvalidOperation
 
@@ -627,12 +628,13 @@ def assignment_submit(request, course_id, assignment_id):
     if len(comment) > COMMENT_MAX_LENGTH:
         return redirect(f"{list_url}?toolong={assignment.id}")
 
-    Submission.objects.create(
+    submission = Submission.objects.create(
         assignment=assignment,
         student=request.user,
         file=uploaded,
         comment=comment,
     )
+    notify_events.submission_received(submission)
     return redirect(f"{list_url}?submitted={assignment.id}")
 
 
@@ -651,6 +653,8 @@ def assignment_create(request, course_id):
     assignment = form.save(commit=False)
     assignment.course = course
     assignment.save()
+    if assignment.status == Assignment.Status.PUBLISHED:
+        notify_events.assignment_published(assignment)
     return redirect(f"{reverse('assignment_list', args=[course.id])}?created={assignment.id}")
 
 
@@ -669,6 +673,7 @@ def assignment_publish(request, course_id, assignment_id):
     )
     assignment.status = Assignment.Status.PUBLISHED
     assignment.save()
+    notify_events.assignment_published(assignment)
     return redirect(f"{reverse('assignment_list', args=[course.id])}?published={assignment.id}")
 
 
@@ -821,6 +826,7 @@ def grader_grade_submission(request, course_id, submission_id):
             submission.save(
                 update_fields = ['proposed_score', 'grading_status', 'feedback']
             )
+            notify_events.grader_updated(submission, request.user)
 
             return redirect('grader_submissions', course_id = course.id)
     else:
@@ -907,6 +913,7 @@ def grade_submission(request, course_id, submission_id):
             "graded_at",
         ]
     )
+    notify_events.student_graded(submission)
 
     return redirect("course_grades", course_id=course.id)
 

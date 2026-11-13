@@ -1,0 +1,29 @@
+{% load notification_tags %}
+{% recent_notifications user course as recent %}
+{% unread_notification_count user course as unread %}
+<section class="card shadow-sm mt-4" aria-labelledby="notifications-title">
+  <div class="card-header bg-body d-flex justify-content-between align-items-center py-3">
+    <h2 id="notifications-title" class="h5 mb-0">Notifications</h2>
+    {% if unread %}<span class="badge text-bg-primary rounded-pill">{{ unread }} unread</span>{% endif %}
+  </div>
+  <div class="list-group list-group-flush">
+    {% for notification in recent %}
+    <a href="{% if notification.link %}{{ notification.link }}{% else %}{% url 'notification_list' course.id %}{% endif %}"
+       class="list-group-item list-group-item-action{% if not notification.is_read %} fw-semibold{% endif %}">
+      <div class="d-flex w-100 justify-content-between gap-2">
+        <span>{{ notification.title }}</span>
+        <small class="text-body-secondary text-nowrap fw-normal">{{ notification.created_at|timesince }} ago</small>
+      </div>
+      {% if notification.message %}
+      <p class="mb-0 small text-body-secondary fw-normal">{{ notification.message|truncatechars:120 }}</p>
+      {% endif %}
+    </a>
+    {% empty %}
+    <div class="list-group-item text-body-secondary">No notifications yet.</div>
+    {% endfor %}
+  </div>
+  <div class="card-footer bg-body d-flex justify-content-between small">
+    <span class="text-body-secondary">Showing {{ recent|length }} recent</span>
+    <a href="{% url 'notification_list' course.id %}">View all notifications</a>
+  </div>
+</section>
