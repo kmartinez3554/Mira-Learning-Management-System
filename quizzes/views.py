@@ -242,7 +242,11 @@ def view_all_quizzes(request, course_id, form=None):
         and course.enrollments.filter(student=request.user).exists()
     )
 
-    if not (is_course_teacher or is_enrolled_student):
+    is_course_grader = (
+        request.user.role == "grader" and course.graders.filter(grader = request.user).exists()
+    )
+
+    if not (is_course_teacher or is_enrolled_student or is_course_grader):
         return redirect("course_list")
 
     quizzes = list(visible_quizzes(course, is_course_teacher))
@@ -280,6 +284,7 @@ def view_all_quizzes(request, course_id, form=None):
         "course": course,
         "quizzes": quizzes,
         "is_course_teacher": is_course_teacher,
+        "is_course_grader": is_course_grader,
         "form": (form or QuizForm()) if is_course_teacher else None,
         "show_form": form is not None,
         "created_id": created_id,
@@ -316,7 +321,11 @@ def quiz_detail(request, course_id, quiz_id):
         and course.enrollments.filter(student=request.user).exists()
     )
 
-    if not (is_course_teacher or is_enrolled_student):
+    is_course_grader = (
+        request.user.role == "grader" and course.graders.filter(grader=request.user).exists()
+    )
+
+    if not (is_course_teacher or is_enrolled_student or is_course_grader):
         return redirect("course_list")
 
     quiz = get_object_or_404(visible_quizzes(course, is_course_teacher), pk=quiz_id)

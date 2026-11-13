@@ -38,13 +38,19 @@
         {% if request.resolver_match.url_name == 'viewAllQuizzes' %} aria-current="page" {% endif %}
         href="{% url 'quizzes:viewAllQuizzes' course.id %}">Quizzes</a>
     </li>
-<li class="nav-item">
-  <a
-    class="nav-link {% if request.resolver_match.url_name == 'course_grades' %}active{% endif %}"
-    {% if request.resolver_match.url_name == 'course_grades' %}aria-current="page"{% endif %}
-    href="{% url 'course_grades' course.id %}">
-    Grades
-  </a>
+    <li class="nav-item">
+        {% if user.role == "grader" %}
+            <a class="nav-link
+              {% if request.resolver_match.url_name == 'grader_submissions' or request.resolver_match.url_name == 'grader_grade_submission' %}active{% endif %}"
+              href="{% url 'grader_submissions' course.id %}">
+                Grading</a>
+        {% else %}
+            <a class="nav-link
+              {% if request.resolver_match.url_name == 'course_grades' %}active{% endif %}"
+              href="{% url 'course_grades' course.id %}">
+                Grades</a>
+        {% endif %}
+    </li>
 </li>
     {% if user.role == 'teacher' %}
     <li class="nav-item">

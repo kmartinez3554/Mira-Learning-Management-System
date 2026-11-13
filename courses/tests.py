@@ -1798,6 +1798,88 @@ class GraderCourseAccessTests(TestCase):
         )
 
         self.assertIsNone(submission.score)
+    
+    def test_grader_can_view_assignments(self):
+        assignment = Assignment.objects.create(
+            course=self.assigned_course,
+            title="Read Only",
+            points_possible=100,
+            status=Assignment.Status.PUBLISHED,
+        )
+
+        self.client.force_login(self.grader)
+
+        response = self.client.get(
+            reverse("assignment_list", args=[self.assigned_course.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, assignment.title)
+        self.assertContains(response, "View Assignment")
+        self.assertNotContains(response, "Create assignment")
+        self.assertNotContains(response, "Upload work")
+
+
+    def test_grader_can_open_read_only_assignment(self):
+        assignment = Assignment.objects.create(
+            course=self.assigned_course,
+            title="Read Only",
+            description="Complete.",
+            status=Assignment.Status.PUBLISHED,
+        )
+
+        self.client.force_login(self.grader)
+
+        response = self.client.get(
+            reverse(
+                "grader_assignment_detail",
+                args=[self.assigned_course.id, assignment.id],
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Complete.")
+        self.assertContains(response, "Read Only")
+        self.assertContains(response, "Published")
+        self.assertNotContains(response, "Remove")
+
+
+    def test_grader_cannot_view_unassigned_course_assignment(self):
+        assignment = Assignment.objects.create(
+            course=self.other_course,
+            title="Private Assignment",
+            status=Assignment.Status.PUBLISHED,
+        )
+
+        self.client.force_login(self.grader)
+
+        response = self.client.get(
+            reverse(
+                "grader_assignment_detail",
+                args=[self.other_course.id, assignment.id],
+            )
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+
+    def test_grader_cannot_view_draft_assignment(self):
+        assignment = Assignment.objects.create(
+            course=self.assigned_course,
+            title="Draft Assignment",
+            status=Assignment.Status.DRAFT,
+        )
+
+        self.client.force_login(self.grader)
+
+        response = self.client.get(
+            reverse(
+                "grader_assignment_detail",
+                args=[self.assigned_course.id, assignment.id],
+            )
+        )
+
+        self.assertEqual(response.status_code, 404)
 
 class TeacherAssignGraderTests(TestCase):
 
