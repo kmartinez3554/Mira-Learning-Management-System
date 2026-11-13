@@ -40,10 +40,24 @@
             {% endif %}
 
             {% if submission.file %}
-                <p>
-                    Attached file:
-                    {{ submission.file.name }}
-                </p>
+                <div class = "card bg-body-tertiary mb-4">
+                    <div class = "card-body">
+
+                        <h3 class = "h6">Student Submission File</h3>
+
+                        <p class = "text-muted small mb-3">
+                            {{ submission.file.name }}
+                        </p>
+
+                        <a href = "{% url 'grader_download_submission' course.id submission.id %}" class = "btn btn-outline-primary">
+                            Download Submission
+                        </a>
+                    </div>
+                </div>
+                {% else %}
+                    <p class = "text-muted">
+                        No file was attached to this submission.
+                    </p>
             {% endif %}
 
             <hr>

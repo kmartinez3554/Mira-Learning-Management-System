@@ -898,6 +898,40 @@ def grader_grade_submission(request, course_id, submission_id):
     )
 
 @login_required
+@require_GET
+def grader_download_submission(request, course_id, submission_id):
+    courses = (
+        Course.objects.filter(graders__grader = request.user)
+        if request.user.role == "grader"
+        else Course.objects.none()
+    )
+
+    course = get_object_or_404(
+        courses,
+        pk = course_id
+    )
+
+    submission = get_object_or_404(
+        Submission,
+        pk = submission_id,
+        assignment__course = course,
+    )
+
+    if not submission.file:
+        raise Http404("No attached file on this submission.")
+
+    try:
+        uploaded_file = submission.file.open("rb")
+    except (FileNotFoundError, OSError):
+        raise Http404("Submission file could not be found.")
+
+    return FileResponse(
+        uploaded_file,
+        as_attachment = True,
+        filename = os.path.basename(submission.file.name),
+    )
+
+@login_required
 @require_POST
 def grade_submission(request, course_id, submission_id):
     course = get_object_or_404(Course, pk=course_id)

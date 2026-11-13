@@ -5,7 +5,7 @@ import tempfile
 from django.test import TestCase, override_settings
 from .documents import format_answer
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.core.files.base import ContentFile
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.utils import timezone
@@ -1880,6 +1880,38 @@ class GraderCourseAccessTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 404)
+
+    
+    def test_grader_can_download_submission(self):
+        submission = self.create_test_submission()
+
+        with tempfile.TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                submission.file.save(
+                    "test_submission.txt",
+                    ContentFile(b"Student assignment"),
+                    save=True,
+                )
+
+                self.client.force_login(self.grader)
+
+                response = self.client.get(
+                    reverse(
+                        "grader_download_submission",
+                        args=[self.assigned_course.id, submission.id],
+                    )
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    b"".join(response.streaming_content),
+                    b"Student assignment",
+                )
+                self.assertIn(
+                    "attachment;",
+                    response["Content-Disposition"],
+                )
+
 
 class TeacherAssignGraderTests(TestCase):
 

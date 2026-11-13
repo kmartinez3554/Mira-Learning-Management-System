@@ -122,4 +122,9 @@ urlpatterns = [
         views.grader_assignment_detail,
         name="grader_assignment_detail",
     ),
+    path(
+        "<int:course_id>/grading/<int:submission_id>/download/",
+        views.grader_download_submission,
+        name = "grader_download_submission",
+    )
 ]
