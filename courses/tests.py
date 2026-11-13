@@ -393,6 +393,17 @@ class CourseListTests(TestCase):
         self.assertEqual(response.context['graded_student_count'], 2)
         self.assertContains(response, '80.00%')
 
+    def test_student_can_see_work_to_do_widget(self):
+        self.client.force_login(self.student)
+
+        response = self.client.get(
+            reverse("course_list")
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Work To Do")
+        self.assertContains(response, "Calendar")
+
 
 class CourseCreationValidationTests(TestCase):
 
