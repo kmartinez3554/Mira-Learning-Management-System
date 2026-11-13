@@ -69,6 +69,25 @@ class TemplateVariation(models.Model):
     def __str__(self):
         return f"Variation {self.pk} of Template {self.question_template_id}"
 
+    @property
+    def rendered_answer(self):
+        # Get the saved correct answer
+        answer = self.correct_answer
+
+        # Some answers are stored as dictionaries
+        if isinstance(answer, dict):
+            if "ans" in answer:
+                answer = answer["ans"]
+            else:
+                answer = answer.get("value")
+
+        # Handle missing or empty answers
+        if answer is None or str(answer).strip() == "":
+            return "Answer unavailable"
+
+        # Display the saved answer as text.
+        return str(answer)
+
     class Meta:
         verbose_name = "Template Variation"
 
