@@ -68,6 +68,13 @@
         <p class="card-text">{{ assignment.description }}</p>
         {% endif %}
 
+        {% if is_course_grader %}
+            <a href="{% url 'grader_assignment_detail' course.id assignment.id %}"
+              class="btn btn-outline-primary btn-sm mt-2">
+                View Assignment
+            </a>
+        {% endif %}
+
         {% if submitted_id == assignment.id %}
         <div class="alert alert-success py-2 small">Your work was submitted.</div>
         {% elif missing_id == assignment.id %}
@@ -93,7 +100,7 @@
               </form>
               {% endif %}
             </div>
-          {% else %}
+          {% elif not is_course_grader %}
             {% if assignment.my_submission %}
             <p class="text-success small mb-0 mt-3">
               <strong>Submitted</strong> {{ assignment.my_submission.submitted_at|date:"M d, Y g:i A" }}

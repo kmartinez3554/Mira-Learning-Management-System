@@ -392,6 +392,23 @@ def classlist(request, course_id):
         )
     )
 
+    assigned_graders = (
+        CourseGrader.objects.filter(course = course).select_related("grader").order_by("grader__last_name", "grader__first_name", "grader__email")
+    )
+
+    available_graders = get_user_model().objects.none()
+
+    if is_course_teacher:
+        available_graders = (get_user_model().objects.filter(
+            role = "grader",
+            is_active = True,
+            is_staff = False,
+            is_superuser = False,
+        ).exclude(
+            pk__in = assigned_graders.values_list("grader_id", flat = True)
+        ).order_by("last_name", "first_name", "email")
+        )
+
     return render(
         request,
         "courses/classlist/classlist.html",
@@ -399,9 +416,44 @@ def classlist(request, course_id):
          "enrolled_students": enrolled_students,
          "is_course_teacher": is_course_teacher,
          "is_course_grader": is_course_grader,
-         "teacher": course.teacher
+         "teacher": course.teacher,
+         "assigned_graders": assigned_graders,
+         "available_graders": available_graders,
         }
     )
+
+@login_required
+@require_POST
+def assign_course_grader(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if (
+        request.user.role != "teacher"
+        or course.teacher_id != request.user.id
+    ):
+        return JsonResponse(
+            {"error": "Only course teacher can assign graders."},
+            status=403,
+        )
+
+    grader_id = request.POST.get("grader_id")
+
+    grader = get_object_or_404(
+        get_user_model().objects.filter(
+            role="grader",
+            is_active=True,
+            is_staff=False,
+            is_superuser=False,
+        ),
+        pk=grader_id,
+    )
+
+    CourseGrader.objects.get_or_create(
+        course=course,
+        grader=grader,
+    )
+
+    return redirect("classlist", course_id=course.id)
 
 
 @login_required
@@ -522,8 +574,11 @@ def int_param(request, name):
 def is_teacher_of(request, course):
     return request.user.role == "teacher" and course.teacher_id == request.user.id
 
+def is_grader_of(request, course):
+    return(request.user.role == "grader" and CourseGrader.objects.filter(course = course, grader = request.user).exists())
 
-def assignment_page(request, course, is_course_teacher, form=None):
+
+def assignment_page(request, course, is_course_teacher, form=None, is_course_grader=False):
     assignments = list(visible_assignments(course, is_course_teacher))
 
     if is_course_teacher:
@@ -535,7 +590,7 @@ def assignment_page(request, course, is_course_teacher, form=None):
         )
         for assignment in assignments:
             assignment.problem_count = problem_counts.get(assignment.id, 0)
-    else:
+    elif not is_course_grader:
         my_submissions = {
             submission.assignment_id: submission
             for submission in Submission.objects.filter(student=request.user, assignment__course=course)
@@ -550,6 +605,7 @@ def assignment_page(request, course, is_course_teacher, form=None):
             "course": course,
             "assignments": assignments,
             "is_course_teacher": is_course_teacher,
+            "is_course_grader": is_course_grader,
             "form": (form or AssignmentForm()) if is_course_teacher else None,
             "show_form": form is not None,
             "submitted_id": int_param(request, "submitted"),
@@ -570,21 +626,24 @@ def assignment_list(request, course_id):
     is_enrolled_student = (request.user.role == "student"
                            and course.enrollments.filter(student=request.user).exists())
 
-    if not (is_course_teacher or is_enrolled_student):
+    is_course_grader = is_grader_of(request, course)
+
+    if not (is_course_teacher or is_enrolled_student or is_course_grader):
         return redirect("course_list")
 
-    return assignment_page(request, course, is_course_teacher)
+    return assignment_page(request, course, is_course_teacher, is_course_grader=is_course_grader,)
 
 
 @login_required
 def assignment_download(request, course_id, assignment_id):
     course = get_object_or_404(Course, pk=course_id)
 
+    is_course_grader = is_grader_of(request, course)
     is_course_teacher = is_teacher_of(request, course)
     is_enrolled_student = (request.user.role == "student"
                            and course.enrollments.filter(student=request.user).exists())
 
-    if not (is_course_teacher or is_enrolled_student):
+    if not (is_course_teacher or is_enrolled_student or is_course_grader):
         return redirect("course_list")
 
     assignment = get_object_or_404(visible_assignments(course, is_course_teacher), pk=assignment_id)
@@ -845,6 +904,40 @@ def grader_grade_submission(request, course_id, submission_id):
     )
 
 @login_required
+@require_GET
+def grader_download_submission(request, course_id, submission_id):
+    courses = (
+        Course.objects.filter(graders__grader = request.user)
+        if request.user.role == "grader"
+        else Course.objects.none()
+    )
+
+    course = get_object_or_404(
+        courses,
+        pk = course_id
+    )
+
+    submission = get_object_or_404(
+        Submission,
+        pk = submission_id,
+        assignment__course = course,
+    )
+
+    if not submission.file:
+        raise Http404("No attached file on this submission.")
+
+    try:
+        uploaded_file = submission.file.open("rb")
+    except (FileNotFoundError, OSError):
+        raise Http404("Submission file could not be found.")
+
+    return FileResponse(
+        uploaded_file,
+        as_attachment = True,
+        filename = os.path.basename(submission.file.name),
+    )
+
+@login_required
 @require_POST
 def grade_submission(request, course_id, submission_id):
     course = get_object_or_404(Course, pk=course_id)
@@ -993,5 +1086,29 @@ def assignment_feedback(request, course_id, submission_id):
         {
             "course": course,
             "submission": submission,
+        },
+    )
+
+@login_required
+def grader_assignment_detail(request, course_id, assignment_id):
+    course = get_object_or_404(
+        Course.objects.filter(
+            graders__grader=request.user
+        ) if request.user.role == "grader"
+        else Course.objects.none(),
+        pk=course_id,
+    )
+
+    assignment = get_object_or_404(
+        visible_assignments(course, False),
+        pk=assignment_id,
+    )
+
+    return render(
+        request,
+        "courses/assignments/grader_assignment_detail.html",
+        {
+            "course": course,
+            "assignment": assignment,
         },
     )

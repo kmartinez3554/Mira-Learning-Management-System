@@ -1,0 +1,41 @@
+{% extends "courses/course_base.html" %}
+
+{% block title %}
+    {{ assignment.title }} | Mira
+{% endblock %}
+
+{% block content %}
+<a href="{% url 'assignment_list' course.id %}"
+   class="btn btn-outline-secondary mb-4">
+    Back to Assignments
+</a>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h1 class="h3">{{ assignment.title }}</h1>
+        <span class="badge text-bg-secondary mb-3">
+            Read Only
+        </span>
+        <p>
+            <strong>Course:</strong>
+            {{ course.name }} — {{ course.section }}
+        </p>
+        <p>
+            <strong>Status:</strong>
+            {{ assignment.get_status_display }}
+        </p>
+        <p>
+            <strong>Points:</strong>
+            {{ assignment.points_possible }}
+        </p>
+        <p>
+            <strong>Due:</strong>
+            {{ assignment.due_at|default:"No due date" }}
+        </p>
+        <h2 class="h5">Description</h2>
+        <div>
+            {{ assignment.description|default:"No description."|linebreaksbr }}
+        </div>
+    </div>
+</div>
+{% endblock %}
