@@ -391,6 +391,23 @@ def classlist(request, course_id):
         )
     )
 
+    assigned_graders = (
+        CourseGrader.objects.filter(course = course).select_related("grader").order_by("grader__last_name", "grader__first_name", "grader__email")
+    )
+
+    available_graders = get_user_model().objects.none()
+
+    if is_course_teacher:
+        available_graders = (get_user_model().objects.filter(
+            role = "grader",
+            is_active = True,
+            is_staff = False,
+            is_superuser = False,
+        ).exclude(
+            pk__in = assigned_graders.values_list("grader_id", flat = True)
+        ).order_by("last_name", "first_name", "email")
+        )
+
     return render(
         request,
         "courses/classlist/classlist.html",
@@ -398,9 +415,44 @@ def classlist(request, course_id):
          "enrolled_students": enrolled_students,
          "is_course_teacher": is_course_teacher,
          "is_course_grader": is_course_grader,
-         "teacher": course.teacher
+         "teacher": course.teacher,
+         "assigned_graders": assigned_graders,
+         "available_graders": available_graders,
         }
     )
+
+@login_required
+@require_POST
+def assign_course_grader(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if (
+        request.user.role != "teacher"
+        or course.teacher_id != request.user.id
+    ):
+        return JsonResponse(
+            {"error": "Only course teacher can assign graders."},
+            status=403,
+        )
+
+    grader_id = request.POST.get("grader_id")
+
+    grader = get_object_or_404(
+        get_user_model().objects.filter(
+            role="grader",
+            is_active=True,
+            is_staff=False,
+            is_superuser=False,
+        ),
+        pk=grader_id,
+    )
+
+    CourseGrader.objects.get_or_create(
+        course=course,
+        grader=grader,
+    )
+
+    return redirect("classlist", course_id=course.id)
 
 
 @login_required

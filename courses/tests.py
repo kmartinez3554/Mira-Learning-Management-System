@@ -1798,3 +1798,122 @@ class GraderCourseAccessTests(TestCase):
         )
 
         self.assertIsNone(submission.score)
+
+class TeacherAssignGraderTests(TestCase):
+
+    def setUp(self):
+        self.teacher = User.objects.create_user(
+            email = "teacher@teacher.com",
+            password = "TestPassword123!",
+            role = User.Role.TEACHER,
+        )
+
+        self.other_teacher = User.objects.create_user(
+            email = "otherteacher@teacher.com",
+            password = "TestPassword123!",
+            role = User.Role.TEACHER,
+        )
+        
+        self.grader = User.objects.create_user(
+            email = "grader@grader.com",
+            password = "TestPassword123!",
+            role= User.Role.GRADER,
+        )
+
+        self.student = User.objects.create_user(
+            email="student@student.com",
+            password="TestPassword123!",
+            role=User.Role.STUDENT,
+        )
+
+        self.course = Course.objects.create(
+            name="Algebra I",
+            section="A",
+            teacher=self.teacher,
+        )
+
+        self.url = reverse(
+            "assign_course_grader",
+            args=[self.course.id],
+        )
+
+    def test_teacher_can_see_available_graders(self):
+        self.client.force_login(self.teacher)
+
+        response = self.client.get(
+            reverse("classlist", args=[self.course.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.grader.email)
+        self.assertContains(response, "Assign Grader")
+
+    def test_teacher_can_assign_grader(self):
+        self.client.force_login(self.teacher)
+
+        response = self.client.post(
+            self.url,
+            {"grader_id": self.grader.id},
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("classlist", args=[self.course.id]),
+        )
+
+        self.assertTrue(
+            CourseGrader.objects.filter(
+                course=self.course,
+                grader=self.grader,
+            ).exists()
+        )
+
+    def test_duplicate_assignments_are_prevented(self):
+        self.client.force_login(self.teacher)
+
+        for _ in range(2):
+            self.client.post(
+                self.url,
+                {"grader_id": self.grader.id},
+            )
+
+        self.assertEqual(
+            CourseGrader.objects.filter(
+                course=self.course,
+                grader=self.grader,
+            ).count(),
+            1,
+        )
+    
+    def test_other_teacher_cannot_assign_grader(self):
+        self.client.force_login(self.other_teacher)
+
+        response = self.client.post(
+            self.url,
+            {"grader_id": self.grader.id},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(CourseGrader.objects.exists())
+
+    def test_student_cannot_assign_grader(self):
+        self.client.force_login(self.student)
+
+        response = self.client.post(
+            self.url,
+            {"grader_id": self.grader.id},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(CourseGrader.objects.exists())
+
+    def test_teacher_cannot_assign_student_as_grader(self):
+        self.client.force_login(self.teacher)
+
+        response = self.client.post(
+            self.url,
+            {"grader_id": self.student.id},
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(CourseGrader.objects.exists())
