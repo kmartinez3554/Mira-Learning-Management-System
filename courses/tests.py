@@ -2144,3 +2144,68 @@ class CalendarDueDatesTests(TestCase):
         )
 
         self.assertContains(response, "Algebra Quiz")
+
+    def test_same_course_events_have_same_color(self):
+        Assignment.objects.create(
+            course=self.course,
+            title="Algebra Unique Assignment Color",
+            due_at=self.due_date(18),
+            status=Assignment.Status.PUBLISHED,
+        )
+
+        Quiz.objects.create(
+            course=self.course,
+            title="Algebra Unique Quiz Color",
+            due_at=self.due_date(20),
+            status=Quiz.Status.PUBLISHED,
+        )
+
+        response = self.client.get(
+            reverse("calendar"),
+            {"year": 2026, "month": 11},
+        )
+
+        events = [
+            event
+            for week in response.context["weeks"]
+            for day in week
+            for event in day["events"]
+        ]
+
+        assignment_event = next(
+            event for event in events
+            if event["title"] == "Algebra Unique Assignment Color"
+        )
+
+        quiz_event = next(
+            event for event in events
+            if event["title"] == "Algebra Unique Quiz Color"
+        )
+
+        self.assertEqual(
+            assignment_event["color"],
+            quiz_event["color"],
+        )
+
+
+    def test_calendar_assignment_links_to_correct_course(self):
+        assignment = Assignment.objects.create(
+            course=self.course,
+            title="Clickable Homework",
+            due_at=self.due_date(18),
+            status=Assignment.Status.PUBLISHED,
+        )
+
+        response = self.client.get(
+            reverse("calendar"),
+            {"year": 2026, "month": 11},
+        )
+
+        expected_url = (
+            reverse("assignment_list", args=[self.course.id])
+            + f"#assignment-{assignment.id}"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, expected_url)
+        self.assertContains(response, "Clickable Homework")

@@ -113,9 +113,32 @@ def calendar_view(request):
     else:
         next_month = date(year, month + 1, 1)
 
-    enrolled_courses = Course.objects.filter(
-        enrollments__student=request.user
+    enrolled_courses = list(
+        Course.objects.filter(
+            enrollments__student = request.user).order_by("id")
     )
+
+    course_colors = [
+        "primary",
+        "success",
+        "warning",
+        "info",
+        "danger",
+        "secondary",
+    ]
+
+    course_color_map = {
+        course.id: course_colors[index % len(course_colors)]
+        for index, course in enumerate(enrolled_courses)
+    }
+
+    course_legend = [
+        {
+            "name": str(course),
+            "color": course_color_map[course.id],
+        }
+        for course in enrolled_courses
+    ]
 
     assignments = Assignment.objects.filter(
         course__in=enrolled_courses,
@@ -142,9 +165,17 @@ def calendar_view(request):
             "type": "Assignment",
             "title": assignment.title,
             "course": str(assignment.course),
+            "color": course_color_map[assignment.course_id],
             "time": timezone.localtime(
                 assignment.due_at
             ).strftime("%I:%M %p"),
+            "url": (
+                reverse(
+                    "assignment_list",
+                    args=[assignment.course_id]
+                )
+                + f"#assignment-{assignment.id}"
+            ),
         })
 
     for quiz in quizzes:
@@ -154,6 +185,7 @@ def calendar_view(request):
             "type": "Quiz",
             "title": quiz.title,
             "course": str(quiz.course),
+            "color": course_color_map[quiz.course_id],
             "time": timezone.localtime(
                 quiz.due_at
             ).strftime("%I:%M %p"),
@@ -188,6 +220,7 @@ def calendar_view(request):
             "month_title": first_day.strftime("%B %Y"),
             "previous_month": previous_month,
             "next_month": next_month,
+            "course_legend": course_legend,
         }
     )
 
