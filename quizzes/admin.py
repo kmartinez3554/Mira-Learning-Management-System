@@ -22,6 +22,36 @@ class QuizAttemptAdmin(admin.ModelAdmin):
     list_select_related = ("student", "quiz")
 
 
+class StudentTimingFilter(admin.SimpleListFilter):
+    title = "student"
+    parameter_name = "student"
+
+    def lookups(self, request, model_admin):
+        rows = (
+            model_admin.get_queryset(request)
+            .order_by(
+                "attempt__student__last_name",
+                "attempt__student__first_name",
+            )
+            .values_list(
+                "attempt__student_id",
+                "attempt__student__last_name",
+                "attempt__student__first_name",
+                "attempt__student__email",
+            )
+            .distinct()
+        )
+        return [
+            (student_id, f"{last_name}, {first_name}".strip(", ") or email)
+            for student_id, last_name, first_name, email in rows
+        ]
+
+    def queryset(self, request, queryset):
+        if self.value():
+            return queryset.filter(attempt__student_id=self.value())
+        return queryset
+
+
 @admin.register(QuizQuestionTiming)
 class QuizQuestionTimingAdmin(admin.ModelAdmin):
     list_display = (
@@ -31,8 +61,7 @@ class QuizQuestionTimingAdmin(admin.ModelAdmin):
     list_filter = (
         "attempt__quiz__course",
         "attempt__quiz",
-        ("attempt__student", admin.RelatedOnlyFieldListFilter),
-        "attempt__attempt_number",
+        StudentTimingFilter,
     )
     search_fields = ("attempt__student__email", "attempt__quiz__title")
     list_select_related = (
