@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'question_bank',
     'quizzes',
     'notifications',
+    'discussions.apps.DiscussionsConfig',
     'infrastructure.apps.InfrastructureConfig',
 ]
 
