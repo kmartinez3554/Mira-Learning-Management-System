@@ -10,12 +10,13 @@ from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from assessments.models import Assignment, Submission
 from .models import Course, Enrollment, CourseGrader
 from quizzes.models import Quiz
+from courses.models import Course, Enrollment
 
 User = get_user_model()
 
@@ -2078,3 +2079,68 @@ class CalendarNavigationTests(TestCase):
             response,
             'href="/calendar/"'
         )
+
+class CalendarDueDatesTests(TestCase):
+
+    def setUp(self):
+        self.teacher = User.objects.create_user(
+            email="teacher@teacher.com",
+            password="TestPassword123!",
+            role=User.Role.TEACHER,
+        )
+
+        self.student = User.objects.create_user(
+            email="student@student.com",
+            password="TestPassword123!",
+            role=User.Role.STUDENT,
+        )
+
+        self.course = Course.objects.create(
+            name="Algebra I",
+            section="A",
+            teacher=self.teacher,
+        )
+
+        Enrollment.objects.create(
+            course=self.course,
+            student=self.student,
+        )
+
+        self.client.force_login(self.student)
+
+    def due_date(self, day):
+        return timezone.make_aware(
+            datetime(2026, 11, day, 17, 0)
+        )
+
+    def test_calendar_shows_assignment_due_date(self):
+        Assignment.objects.create(
+            course=self.course,
+            title="Algebra HW",
+            due_at=self.due_date(18),
+            status=Assignment.Status.PUBLISHED,
+        )
+
+        response = self.client.get(
+            reverse("calendar"),
+            {"year": 2026, "month": 11},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Algebra HW")
+        self.assertContains(response, "November 2026")
+
+    def test_calendar_shows_quiz_due_date(self):
+        Quiz.objects.create(
+            course=self.course,
+            title="Algebra Quiz",
+            due_at=self.due_date(20),
+            status=Quiz.Status.PUBLISHED,
+        )
+
+        response = self.client.get(
+            reverse("calendar"),
+            {"year": 2026, "month": 11},
+        )
+
+        self.assertContains(response, "Algebra Quiz")
