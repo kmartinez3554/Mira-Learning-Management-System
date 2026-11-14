@@ -1,0 +1,72 @@
+
+{% extends "courses/course_base.html" %}
+
+{% block title %}Discussions | Mira{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Discussions</h1>
+            <p class="text-muted mb-0">{{ course.name }}</p>
+        </div>
+
+        {% if is_teacher %}
+        <a href="{% url 'discussion_create' course.id %}"
+           class="btn btn-primary">
+            Create Discussion
+        </a>
+        {% endif %}
+    </div>
+
+    {% for discussion in discussions %}
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h5 class="card-title">
+                        <a href="{% url 'discussion_detail' course.id discussion.id %}"
+                           class="text-decoration-none">
+                            {{ discussion.title }}
+                        </a>
+                    </h5>
+
+                    <p class="text-muted small mb-2">
+                        Posted by {{ discussion.author }}
+                        on {{ discussion.created_at|date:"M d, Y" }}
+                    </p>
+                </div>
+
+                <div>
+                    {% if discussion.status == "draft" %}
+                        <span class="badge bg-warning text-dark">Draft</span>
+                    {% else %}
+                        <span class="badge bg-success">Published</span>
+                    {% endif %}
+
+                    {% if discussion.is_unread %}
+                        <span class="badge bg-primary">Unread</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Read</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <p class="card-text">
+                {{ discussion.description|truncatewords:35 }}
+            </p>
+
+            <a href="{% url 'discussion_detail' course.id discussion.id %}"
+               class="btn btn-outline-primary btn-sm">
+                View Discussion
+            </a>
+        </div>
+    </div>
+
+    {% empty %}
+    <div class="alert alert-info">
+        No discussions available yet.
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

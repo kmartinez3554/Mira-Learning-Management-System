@@ -1,0 +1,109 @@
+
+{% extends "courses/course_base.html" %}
+
+{% block title %}{{ discussion.title }} | Mira{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <a href="{% url 'discussion_list' course.id %}"
+       class="btn btn-link mb-3">
+        Back to Discussions
+    </a>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <h2>{{ discussion.title }}</h2>
+
+                {% if discussion.status == "draft" %}
+                    <span class="badge bg-warning text-dark">Draft</span>
+                {% else %}
+                    <span class="badge bg-success">Published</span>
+                {% endif %}
+            </div>
+
+            <p class="text-muted small">
+                Posted by {{ discussion.author }}
+                on {{ discussion.created_at|date:"M d, Y g:i A" }}
+            </p>
+
+            <div class="mb-4">
+                {{ discussion.description|linebreaks }}
+            </div>
+
+            {% if discussion.attachment %}
+            <a href="{% url 'discussion_attachment' course.id discussion.id %}"
+               class="btn btn-outline-secondary mb-3">
+                Download Attachment
+            </a>
+            {% endif %}
+
+            {% if is_teacher %}
+            <div class="d-flex gap-2 flex-wrap">
+                <a href="{% url 'discussion_edit' course.id discussion.id %}"
+                   class="btn btn-outline-primary">
+                    Edit
+                </a>
+
+                {% if discussion.status == "draft" %}
+                <form method="post"
+                      action="{% url 'discussion_publish' course.id discussion.id %}">
+                    {% csrf_token %}
+                    <button class="btn btn-success" type="submit">
+                        Publish
+                    </button>
+                </form>
+                {% else %}
+                <form method="post"
+                      action="{% url 'discussion_unpublish' course.id discussion.id %}">
+                    {% csrf_token %}
+                    <button class="btn btn-warning" type="submit">
+                        Unpublish
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <h3 class="mb-3">Replies</h3>
+
+    {% for reply in replies %}
+    <div class="card mb-3">
+        <div class="card-body">
+            <p class="text-muted small mb-2">
+                {{ reply.author }}
+                · {{ reply.created_at|date:"M d, Y g:i A" }}
+            </p>
+
+            {{ reply.message|linebreaks }}
+        </div>
+    </div>
+    {% empty %}
+    <p class="text-muted">No replies yet.</p>
+    {% endfor %}
+
+    {% if not is_teacher and discussion.status == "published" %}
+    <div class="card shadow-sm mt-4">
+        <div class="card-body">
+            <h4>Write a Reply</h4>
+
+            <form method="post"
+                  action="{% url 'discussion_reply' course.id discussion.id %}">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    {{ reply_form.message }}
+                    {{ reply_form.message.errors }}
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Post Reply
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

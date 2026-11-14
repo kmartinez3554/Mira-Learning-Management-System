@@ -51,9 +51,20 @@
                 Grades</a>
         {% endif %}
     </li>
-</li>
-<li class="nav-item">
-  <a class="nav-link {% if request.resolver_match.url_name == 'notification_list' %}active{% endif %}"
+
+    {% if user.role == "teacher" or user.role == "student" %}
+    <li class="nav-item">
+      <a
+        class="nav-link {% if request.resolver_match.url_name == 'discussion_list' or request.resolver_match.url_name == 'discussion_detail' or request.resolver_match.url_name == 'discussion_create' or request.resolver_match.url_name == 'discussion_edit' %}active{% endif %}"
+        {% if request.resolver_match.url_name == 'discussion_list' or request.resolver_match.url_name == 'discussion_detail' or request.resolver_match.url_name == 'discussion_create' or request.resolver_match.url_name == 'discussion_edit' %}aria-current="page"{% endif %}
+        href="{% url 'discussion_list' course.id %}">
+        Discussions
+      </a>
+    </li>
+    {% endif %}
+
+    <li class="nav-item">
+      <a class="nav-link {% if request.resolver_match.url_name == 'notification_list' %}active{% endif %}"
     {% if request.resolver_match.url_name == 'notification_list' %}aria-current="page"{% endif %}
     href="{% url 'notification_list' course.id %}">Notifications</a>
 </li>

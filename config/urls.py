@@ -26,6 +26,7 @@ urlpatterns = [
 
     path('courses/', include('question_bank.urls')),
     path('courses/', include('quizzes.urls')),
+    path('discussions/', include('discussions.urls')),
     path('', include('public.urls')),
     path('', include('accounts.urls')),
     path('', include('notifications.urls')),
