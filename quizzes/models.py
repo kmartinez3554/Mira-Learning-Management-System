@@ -170,7 +170,8 @@ class QuizQuestionTiming(models.Model):
 
     def __str__(self):
         return (
-            f"Attempt {self.attempt_id} question "
-            f"{self.question_id}: {self.seconds}s"
+            f"{self.attempt.student} - {self.attempt.quiz.title} "
+            f"(attempt {self.attempt.attempt_number}) "
+            f"question {self.question.position}: {self.seconds}s"
         )
     
