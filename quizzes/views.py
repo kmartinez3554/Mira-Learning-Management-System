@@ -1,5 +1,6 @@
 import logging
 from decimal import Decimal, InvalidOperation
+from urllib.parse import urlencode
 
 from autograder.manual_review import grade_with_manual_review
 from django.shortcuts import render, get_object_or_404, redirect
@@ -15,7 +16,12 @@ from courses.models import Course
 from question_bank.models import QuestionTemplate
 from .models import Quiz, QuizAttempt, QuizQuestion
 from .forms import QuizForm
-from .services import close_open_segment, open_segment, touch_segment
+from .services import (
+    close_open_segment,
+    open_segment,
+    pause_segment,
+    touch_segment,
+)
 from notifications import events as notify_events
 logger = logging.getLogger(__name__)
 
@@ -386,6 +392,7 @@ def quiz_detail(request, course_id, quiz_id):
         "completion": completion,
         "completed_count": sum(1 for row in completion if row["completed"]),
         "updated": request.GET.get("updated") == "1",
+        "published": request.GET.get("published") == "1",
         "unpublished": request.GET.get("unpublished") == "1",
         "question_removed": request.GET.get("questionremoved") == "1",
         "delete_blocked": request.GET.get("deleteblocked") == "1",
@@ -421,6 +428,27 @@ def quiz_edit(request, course_id, quiz_id):
         "form": form,
     }
     return render(request, "quiz_edit.html", context)
+
+
+@login_required
+@require_POST
+def quiz_publish(request, course_id, quiz_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    quiz = get_object_or_404(
+        course.quizzes,
+        pk=quiz_id,
+        status=Quiz.Status.DRAFT,
+    )
+    quiz.status = Quiz.Status.PUBLISHED
+    quiz.save(update_fields=["status"])
+    notify_events.quiz_published(quiz)
+    return redirect(
+        f"{reverse('quizzes:quiz_detail', args=[course.id, quiz.id])}?published=1"
+    )
 
 
 @login_required
@@ -630,7 +658,10 @@ def quiz_attempt_save(request, course_id, quiz_id):
     if question_id.isdigit():
         question = quiz.questions.filter(pk=question_id).first()
         if question:
-            touch_segment(attempt, question)
+            if request.POST.get("action") == "pause":
+                pause_segment(attempt, question)
+            else:
+                touch_segment(attempt, question)
 
     save_attempt_answers(attempt, request.POST)
     return JsonResponse({"saved": True})
@@ -733,6 +764,10 @@ def quiz_add_existing(request, course_id, quiz_id):
     type_dict = dict(QuestionTemplate.ProblemType.choices)
     type_label = type_dict.get(selected_type, selected_type)
 
+    add_url = reverse("quizzes:quiz_add_existing", args=[course.id, quiz.id])
+    if selected_type:
+        add_url = f"{add_url}?{urlencode({'type': selected_type})}"
+
     if request.method == "POST":
         template_id = request.POST.get("question_template_id", "")
         if template_id.isdigit():
@@ -740,6 +775,8 @@ def quiz_add_existing(request, course_id, quiz_id):
             variation = template.variations.first()
             if not variation:
                 messages.error(request, "This question template has no variations available.")
+            elif quiz.questions.filter(question_template=template).exists():
+                messages.error(request, f'"{template.topic}" is already in this quiz.')
             else:
                 next_pos = quiz.questions.count() + 1
                 QuizQuestion.objects.create(
@@ -749,7 +786,7 @@ def quiz_add_existing(request, course_id, quiz_id):
                     position=next_pos,
                 )
                 messages.success(request, f'Added "{template.topic}" to the quiz.')
-                return redirect("quizzes:quiz_detail", course_id=course.id, quiz_id=quiz.id)
+            return redirect(add_url)
 
     templates = QuestionTemplate.objects.filter(
         problem_type=selected_type

@@ -26,13 +26,21 @@
         <ol class="list-unstyled d-flex flex-wrap gap-2 mb-0">
           {% for item in question_links %}
           <li>
+            {% if item.question.id == question.id %}
+            <span class="d-inline-flex align-items-center justify-content-center rounded-circle border border-2 fw-semibold {% if item.answered %}bg-success border-success text-white{% else %}border-dark text-body-emphasis{% endif %}"
+                  style="width: 2.5rem; height: 2.5rem;"
+                  aria-current="page"
+                  aria-label="Question {{ item.number }}{% if item.answered %}, answered{% else %}, not answered{% endif %}">
+              {{ item.number }}
+            </span>
+            {% else %}
             <a href="{% url 'quizzes:quiz_question' course.id quiz.id item.question.id %}"
-               class="d-inline-flex align-items-center justify-content-center rounded-circle border border-2 text-decoration-none fw-semibold {% if item.answered %}bg-success border-success text-white{% elif item.question.id == question.id %}border-dark text-body-emphasis{% else %}border-secondary-subtle text-body-secondary{% endif %}"
+               class="d-inline-flex align-items-center justify-content-center rounded-circle border border-2 text-decoration-none fw-semibold {% if item.answered %}bg-success border-success text-white{% else %}border-secondary-subtle text-body-secondary{% endif %}"
                style="width: 2.5rem; height: 2.5rem;"
-               {% if item.question.id == question.id %}aria-current="page"{% endif %}
                aria-label="Question {{ item.number }}{% if item.answered %}, answered{% else %}, not answered{% endif %}">
               {{ item.number }}
             </a>
+            {% endif %}
           </li>
           {% endfor %}
         </ol>

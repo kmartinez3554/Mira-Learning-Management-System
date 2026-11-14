@@ -51,23 +51,57 @@ def close_open_segment(attempt, *, as_of=None):
 
 
 def open_segment(attempt, question, *, as_of=None):
-    """Start segment and close any other open segment."""
+    """Start or resume a visit, other open visits get closed first."""
     if as_of is None:
         as_of = timezone.now()
 
-    close_open_segment(attempt, as_of=as_of)
-
-    timing, _ = QuizQuestionTiming.objects.get_or_create(
+    timing, created = QuizQuestionTiming.objects.get_or_create(
         attempt=attempt,
         question=question,
     )
+    
+    if timing.opened_at is not None:
+        return timing
+
+    close_open_segment(attempt, as_of=as_of)
+
+    last_active = (
+        QuizQuestionTiming.objects
+        .filter(attempt=attempt)
+        .exclude(pk=timing.pk)
+        .order_by("-updated_at")
+        .first()
+    )
+    is_new_visit = created or (
+        last_active is not None and timing.updated_at < last_active.updated_at
+    )
+
     timing.opened_at = as_of
     if timing.first_opened_at is None:
         timing.first_opened_at = as_of
-    timing.visit_count += 1
+    if is_new_visit:
+        timing.visit_count += 1
     timing.save(
         update_fields=["opened_at", "first_opened_at", "visit_count", "updated_at"]
     )
+    return timing
+
+
+def pause_segment(attempt, question, *, as_of=None):
+    """Save the running visit and stop the time until the student returns."""
+    if as_of is None:
+        as_of = timezone.now()
+
+    timing = QuizQuestionTiming.objects.filter(
+        attempt=attempt,
+        question=question,
+    ).first()
+    if timing is None or timing.opened_at is None:
+        return timing
+
+    timing.seconds += segment_seconds(timing.opened_at, as_of)
+    timing.opened_at = None
+    timing.save(update_fields=["seconds", "opened_at", "updated_at"])
     return timing
 
 

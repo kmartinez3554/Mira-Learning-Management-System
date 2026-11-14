@@ -25,6 +25,11 @@ urlpatterns = [
         name="quiz_edit"
     ),
     path(
+        "<int:course_id>/quizzes/<int:quiz_id>/publish/",
+        views.quiz_publish,
+        name="quiz_publish"
+    ),
+    path(
         "<int:course_id>/quizzes/<int:quiz_id>/unpublish/",
         views.quiz_unpublish,
         name="quiz_unpublish"

@@ -61,21 +61,30 @@
   form.addEventListener('input', () => schedule(500));
   form.addEventListener('change', () => schedule(200));
 
-  const heartbeat = new FormData();
-  heartbeat.set('csrfmiddlewaretoken', csrfToken);
-  heartbeat.set('question_id', questionId);
-
-  function ping() {
-    navigator.sendBeacon(saveUrl, heartbeat);
+  function ping(action) {
+    const data = new FormData();
+    data.set('csrfmiddlewaretoken', csrfToken);
+    data.set('question_id', questionId);
+    data.set('action', action);
+    navigator.sendBeacon(saveUrl, data);
   }
 
-  setInterval(ping, 20000);
-  window.addEventListener('pagehide', ping);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      ping();
+  setInterval(() => {
+    if (!document.hidden) {
+      ping('touch');
     }
+  }, 20000);
+
+  window.addEventListener('pagehide', () => ping('pause'));
+  document.addEventListener('visibilitychange', () => {
+    ping(document.visibilityState === 'hidden' ? 'pause' : 'touch');
   });
+
+  setTimeout(() => {
+    if (!document.hidden) {
+      ping('touch');
+    }
+  }, 1000);
 
   const dueAt = form.dataset.dueAt;
   const remaining = dueAt ? new Date(dueAt).getTime() - Date.now() : 0;

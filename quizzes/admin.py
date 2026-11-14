@@ -56,7 +56,8 @@ class StudentTimingFilter(admin.SimpleListFilter):
 class QuizQuestionTimingAdmin(admin.ModelAdmin):
     list_display = (
         "course", "quiz", "student", "attempt_number",
-        "question_position", "seconds", "visit_count", "opened_at",
+        "question_position", "seconds", "visit_count", "segment_started",
+        "first_opened",
     )
     list_filter = (
         "attempt__quiz__course",
@@ -95,3 +96,11 @@ class QuizQuestionTimingAdmin(admin.ModelAdmin):
     @admin.display(description="Question", ordering="question__position")
     def question_position(self, obj):
         return obj.question.position
+
+    @admin.display(description="Segment started", ordering="opened_at")
+    def segment_started(self, obj):
+        return obj.opened_at
+
+    @admin.display(description="First opened", ordering="first_opened_at")
+    def first_opened(self, obj):
+        return obj.first_opened_at
