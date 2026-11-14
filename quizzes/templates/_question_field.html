@@ -1,0 +1,62 @@
+<div class="fw-bold">{{ question.question_template.topic }}</div>
+<div class="mb-2">{{ question.template_variation.rendered_question }}</div>
+<div class="text-body-secondary small mb-2">
+  {{ question.points_possible }} point{{ question.points_possible|pluralize }}
+</div>
+
+{% if problem_type == "multiple_choice" %}
+<fieldset>
+  <legend class="form-label fs-6">Choose a letter</legend>
+  <div class="d-flex flex-wrap gap-3">
+    {% for letter in choice_letters %}
+    <div class="form-check">
+      <input class="form-check-input" type="radio"
+             name="q_{{ question.id }}"
+             id="q{{ question.id }}-{{ letter }}"
+             value="{{ letter }}"
+             {% if answer == letter %}checked{% endif %}>
+      <label class="form-check-label" for="q{{ question.id }}-{{ letter }}">{{ letter }}</label>
+    </div>
+    {% endfor %}
+  </div>
+</fieldset>
+{% elif problem_type == "true_false" %}
+<fieldset>
+  <legend class="form-label fs-6">Choose one</legend>
+  <div class="d-flex gap-3">
+    <div class="form-check">
+      <input class="form-check-input" type="radio"
+             name="q_{{ question.id }}"
+             id="q{{ question.id }}-true"
+             value="True"
+             {% if answer == "True" %}checked{% endif %}>
+      <label class="form-check-label" for="q{{ question.id }}-true">True</label>
+    </div>
+    <div class="form-check">
+      <input class="form-check-input" type="radio"
+             name="q_{{ question.id }}"
+             id="q{{ question.id }}-false"
+             value="False"
+             {% if answer == "False" %}checked{% endif %}>
+      <label class="form-check-label" for="q{{ question.id }}-false">False</label>
+    </div>
+  </div>
+</fieldset>
+{% elif problem_type == "arithmetic" %}
+<label class="form-label" for="q{{ question.id }}">Your answer</label>
+<input type="text"
+       class="form-control"
+       id="q{{ question.id }}"
+       name="q_{{ question.id }}"
+       value="{{ answer }}"
+       inputmode="decimal"
+       autocomplete="off">
+{% else %}
+<label class="form-label" for="q{{ question.id }}">Your written answer</label>
+<input type="text"
+       class="form-control"
+       id="q{{ question.id }}"
+       name="q_{{ question.id }}"
+       value="{{ answer }}"
+       autocomplete="off">
+{% endif %}

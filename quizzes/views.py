@@ -15,6 +15,7 @@ from courses.models import Course
 from question_bank.models import QuestionTemplate
 from .models import Quiz, QuizAttempt, QuizQuestion
 from .forms import QuizForm
+from .services import close_open_segment, open_segment, touch_segment
 from notifications import events as notify_events
 logger = logging.getLogger(__name__)
 
@@ -44,6 +45,15 @@ def quiz_questions(quiz):
         .select_related("question_template", "template_variation")
         .order_by("position", "id")
     )
+
+
+def first_unanswered_question(attempt, quiz):
+    answers = attempt.answers or {}
+    questions = list(quiz_questions(quiz))
+    for question in questions:
+        if not str(answers.get(str(question.pk), "")).strip():
+            return question
+    return questions[0] if questions else None
 
 
 def answer_matches(correct_answer, answer):
@@ -82,6 +92,8 @@ def finalize_attempt(attempt):
     # Step 1: Do not submit an attempt that was already submitted.
     if attempt.status == QuizAttempt.Status.SUBMITTED:
         return
+
+    close_open_segment(attempt)
 
     # Step 2: Get the student's saved answers.
     student_answers = attempt.answers or {}
@@ -532,6 +544,16 @@ def quiz_take(request, course_id, quiz_id):
                 f"{reverse('quizzes:quiz_take', args=[course.id, quiz.id])}?submitted=1"
             )
 
+    if attempt and request.method == "GET":
+        question = first_unanswered_question(attempt, quiz)
+        if question:
+            return redirect(
+                "quizzes:quiz_question",
+                course_id=course.id,
+                quiz_id=quiz.id,
+                question_id=question.id,
+            )
+
     attempts = list(
         quiz.attempts.filter(student=request.user).order_by("attempt_number")
     )
@@ -604,8 +626,94 @@ def quiz_attempt_save(request, course_id, quiz_id):
         finalize_attempt(attempt)
         return JsonResponse({"submitted": True})
 
+    question_id = request.POST.get("question_id", "")
+    if question_id.isdigit():
+        question = quiz.questions.filter(pk=question_id).first()
+        if question:
+            touch_segment(attempt, question)
+
     save_attempt_answers(attempt, request.POST)
     return JsonResponse({"saved": True})
+
+
+@login_required
+def quiz_question(request, course_id, quiz_id, question_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_enrolled_student(request, course):
+        return redirect("course_list")
+
+    quiz = get_object_or_404(visible_quizzes(course, False), pk=quiz_id)
+    attempt = (
+        quiz.attempts
+        .filter(student=request.user, status=QuizAttempt.Status.IN_PROGRESS)
+        .order_by("-attempt_number")
+        .first()
+    )
+
+    if not attempt:
+        return redirect("quizzes:quiz_take", course_id=course.id, quiz_id=quiz.id)
+
+    if quiz.is_past_due:
+        finalize_attempt(attempt)
+        messages.info(request, "Time is up. Your saved answers were submitted automatically.")
+        return redirect("quizzes:quiz_take", course_id=course.id, quiz_id=quiz.id)
+
+    question = get_object_or_404(QuizQuestion, pk=question_id, quiz=quiz)
+    question_list = list(quiz_questions(quiz))
+    index = question_list.index(question)
+
+    if request.method == "POST":
+        action = request.POST.get("action", "save")
+        save_attempt_answers(attempt, request.POST)
+
+        if action == "submit":
+            finalize_attempt(attempt)
+            return redirect(
+                f"{reverse('quizzes:quiz_take', args=[course.id, quiz.id])}?submitted=1"
+            )
+
+        target = question
+        if action == "next" and index + 1 < len(question_list):
+            target = question_list[index + 1]
+        elif action == "prev" and index > 0:
+            target = question_list[index - 1]
+
+        return redirect(
+            "quizzes:quiz_question",
+            course_id=course.id,
+            quiz_id=quiz.id,
+            question_id=target.id,
+        )
+
+    open_segment(attempt, question)
+
+    answers = attempt.answers or {}
+    question_links = [
+        {
+            "question": item,
+            "number": number,
+            "answered": bool(str(answers.get(str(item.pk), "")).strip()),
+        }
+        for number, item in enumerate(question_list, start=1)
+    ]
+
+    context = {
+        "course": course,
+        "quiz": quiz,
+        "attempt": attempt,
+        "question": question,
+        "number": index + 1,
+        "question_count": len(question_list),
+        "answered_count": sum(1 for item in question_links if item["answered"]),
+        "question_links": question_links,
+        "answer": answers.get(str(question.pk), ""),
+        "problem_type": question.question_template.problem_type,
+        "choice_letters": ["A", "B", "C", "D", "E", "F"],
+        "prev_id": question_list[index - 1].id if index > 0 else None,
+        "next_id": question_list[index + 1].id if index + 1 < len(question_list) else None,
+    }
+    return render(request, "quiz_question.html", context)
 
 
 @login_required

@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Quiz, QuizQuestion, QuizAttempt
+from .models import Quiz, QuizQuestion, QuizAttempt, QuizQuestionTiming
 
 
 @admin.register(Quiz)
@@ -20,3 +20,6 @@ class QuizAttemptAdmin(admin.ModelAdmin):
     list_filter = ("status", "grading_status", "quiz__course")
     search_fields = ("student__email", "quiz__title")
     list_select_related = ("student", "quiz")
+
+
+admin.site.register(QuizQuestionTiming)
