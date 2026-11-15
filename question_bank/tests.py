@@ -555,6 +555,82 @@ class QuestionsBankAccessTests(TestCase):
             "No question templates match your search criteria.",
         )
 
+    # KAN-341: Verify shared course navigation
+    def test_question_bank_uses_course_navigation(self):
+        # Log in as a teacher who owns the Course
+        self.client.force_login(self.teacher_a)
+
+        # Open the course Question Bank
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id],
+        )
+
+        response = self.client.get(url)
+
+        # The page should loads successfully
+        self.assertEqual(response.status_code, 200)
+
+        # Bootstrap nav appears
+        self.assertContains(
+            response,
+            'class="nav nav-tabs fs-5"'
+        )
+
+        # Check that nav uses the current course
+        self.assertContains(
+            response,
+            reverse("course_detail", args=[self.course_a.id])
+        )
+
+        self.assertContains(
+            response,
+            reverse("classlist", args=[self.course_a.id])
+        )
+
+        self.assertContains(
+            response,
+            reverse("assignment_list", args=[self.course_a.id])
+        )
+
+        # Verify the navigation appears above the page heading
+        html = response.content.decode()
+
+        navigation_position = html.index(
+            'class="nav nav-tabs fs-5"'
+        )
+
+        heading_position = html.index(
+            '<h1 class="h3">Question Bank</h1>'
+        )
+
+        self.assertLess(navigation_position, heading_position)
+
+    # KAN-359: Verify simplified search interface.
+    def test_search_field_has_simple_label(self):
+        # Log in as the course teacher
+        self.client.force_login(self.teacher_a)
+
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id],
+        )
+
+        response = self.client.get(url)
+
+        # The page should load successfully
+        self.assertEqual(response.status_code, 200)
+
+        # The search input should still exist
+        self.assertContains(response, 'name="search"')
+
+        # The noticeable fuzzy search explanation is removed
+        self.assertNotContains(response, "Fuzzy Search")
+
+        self.assertNotContains(
+            response,
+            "Search even if you make a small spelling mistake."
+        )
 
 class ManualReviewQuestionTests(TestCase):
 

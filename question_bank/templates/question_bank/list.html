@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "courses/course_base.html" %}
 
 {% block title %}Question Bank | Mira{% endblock %}
 
@@ -53,13 +53,10 @@
 
             <form method="get">
 
-                <!-- Filter Fields -->
-                <div class="row g-3">
-
-                <!-- Fuzzy Search -->
+                <!-- Search -->
                 <div class="col-12">
                     <label for="search" class="form-label">
-                        Fuzzy Search
+                        Search
                     </label>
 
                     <input
@@ -70,11 +67,6 @@
                         value="{{ search }}"
                         placeholder="Search topics, subjects, or units"
                     >
-
-                    <div class="form-text">
-                        Search even if you make a small spelling mistake.
-                        For example: algbera instead of algebra.
-                    </div>
                 </div>
                     
                     <!-- Subject -->
