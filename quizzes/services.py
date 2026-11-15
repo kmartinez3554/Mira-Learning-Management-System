@@ -1,8 +1,17 @@
-from django.db.models import Avg, Count, Max, Q, Sum
+import logging
+
+from django.db import transaction
+from django.db.models import Avg, Count, Max, Prefetch, Q, Sum
 from django.utils import timezone
 
+from assessments.services import calculate_grade_distribution
+from autograder.manual_review import grade_with_manual_review
 from courses.models import Enrollment
-from .models import Quiz, QuizAttempt, QuizQuestionTiming
+from .models import Quiz, QuizAttempt, QuizQuestion, QuizQuestionTiming
+from notifications import events as notify_events
+
+logger = logging.getLogger(__name__)
+
 
 """Cournt student-quiz pairs still awaiting a submission while the quiz is open"""
 def count_quizzes_awaiting_completion(course, *, as_of=None):
@@ -23,6 +32,268 @@ def count_quizzes_awaiting_completion(course, *, as_of=None):
     ).order_by().values('quiz_id', 'student_id').distinct().count()
     
     return quizzes.count() * students.count() - completed_count
+
+"""Gathers participation metrics for the students on quizzes: studentts, submitted count, in progress, not started, completion percent."""
+def _participation(students, attempts):
+    # Group attempts by student ID. setdefault creates an empty list the first time an ID appears then appendss that student's attempts.
+    attempts_by_student = {}
+    for attempt in attempts:
+        attempts_by_student.setdefault(attempt.student_id, []).append(attempt)
+
+    rows = []
+    for student in students:
+        # Start from the roster so students with no attempts are included too
+        student_attempts = attempts_by_student.get(student.pk, [])
+
+        submitted = [
+            attempt for attempt in student_attempts
+            if attempt.status == QuizAttempt.Status.SUBMITTED
+        ]
+
+        # Only compare grades that are finalized and have a valid denominator.
+        finalized = [
+            attempt for attempt in submitted
+            if attempt.grading_status == QuizAttempt.GradingStatus.FINALIZED
+            and attempt.score is not None and attempt.points_possible > 0
+        ]
+
+        rows.append({
+            'student': student,
+            'completed': bool(submitted),
+            # A submitted attempt counts as completed even during a retake.
+            'in_progress': not submitted and any(
+                attempt.status == QuizAttempt.Status.IN_PROGRESS for attempt in student_attempts
+            ),
+            # Callers supply attempts ordered by attempt number, then ID.
+            'first_attempt': submitted[0] if submitted else None,
+            # Compare percentages rather than raw points to select the best grade.
+            'best_attempt': max(
+                finalized, key=lambda attempt: attempt.score / attempt.points_possible,
+            ) if finalized else None,
+        })
+
+    completed = sum(row['completed'] for row in rows)
+    in_progress = sum(row['in_progress'] for row in rows)
+
+    return {
+        'students': rows,
+        'submitted_count': completed,
+        'in_progress_count': in_progress,
+        # These three participation groups do not overlap.
+        'not_started_count': len(students) - completed - in_progress,
+        # A class with no students gets None instead of 0 percent.
+        'completion_percent': round(completed / len(students) * 100, 2) if students else None,
+        'incomplete_students': [row for row in rows if not row['completed']],
+    }
+
+"""Count each currently enrolled student once, including students without attempts."""
+def get_quiz_participation(quiz):
+    students = [enrollment.student for enrollment in quiz.course.enrollments.select_related('student')]
+    attempts = quiz.attempts.order_by('attempt_number', 'pk')
+    return _participation(students, attempts)
+
+
+def _question_analysis(quiz, attempts):
+    questions = list(quiz.questions.all())
+    rows = {
+        question.pk: {
+            'question': question, 'correct': 0, 'incorrect': 0, 'blank': 0,
+            'pending': 0, 'manual': 0, 'partial': 0,
+            'earned': 0, 'graded_count': 0, 'average_points': None,
+        }
+        for question in questions
+    }
+    error_count = 0
+    for attempt in attempts:
+        if attempt.grading_status == QuizAttempt.GradingStatus.ERROR:
+            continue
+
+        if not isinstance(attempt.answers, dict):
+            error_count += 1
+            continue
+        
+        try:
+            result = grade_with_manual_review(quiz, attempt.answers, attempt.manual_grades or {}, questions=questions,)
+        except ValueError:
+            error_count += 1
+            continue
+
+        for grade in result['question_results']:
+
+            row = rows[grade['question_id']]
+
+            answer = attempt.answers.get(
+                str(grade['question_id']), attempt.answers.get(grade['question_id'], ''),
+            )
+
+            if answer is None or not str(answer).strip():
+                row['blank'] += 1
+            elif grade['needs_review']:
+                row['pending'] += 1
+            elif grade.get('manual_reviewed'):
+                row['manual'] += 1
+                if 0 < grade['points_awarded'] < row['question'].points_possible:
+                    row['partial'] += 1
+            elif grade['is_correct']:
+                row['correct'] += 1
+            else:
+                row['incorrect'] += 1
+            if grade['points_awarded'] is not None:
+                row['earned'] += grade['points_awarded']
+                row['graded_count'] += 1
+
+    for row in rows.values():
+        if row['graded_count']:
+            row['average_points'] = round(row['earned'] / row['graded_count'], 2)
+
+    return sorted(
+        rows.values(),
+        key=lambda row: (-(row['incorrect'] + row['blank']), row['question'].position, row['question'].pk),
+    ), error_count
+
+
+def calculate_course_quiz_statistics(course, *, as_of=None):
+    """Finalize expired work, then summarize currently enrolled students' first submissions."""
+    if as_of is None:
+        as_of = timezone.now()
+
+    students = [
+        enrollment.student for enrollment in course.enrollments.select_related('student').order_by(
+            'student__last_name', 'student__first_name', 'student__email',
+        )
+    ]
+
+    student_ids = [student.pk for student in students]
+
+    auto_submit_expired(QuizAttempt.objects.filter(
+        quiz__course=course, student_id__in=student_ids,
+        quiz__due_at__lte=as_of, status=QuizAttempt.Status.IN_PROGRESS,
+    ).exclude(quiz__status=Quiz.Status.DRAFT).select_related('quiz'), as_of=as_of)
+
+    quizzes = course.quizzes.exclude(status=Quiz.Status.DRAFT).prefetch_related(
+        Prefetch('questions', queryset=QuizQuestion.objects.select_related(
+            'question_template', 'template_variation',
+        ).order_by('position', 'pk')),
+        Prefetch('attempts', queryset=QuizAttempt.objects.filter(
+            student_id__in=student_ids,
+        ).order_by('attempt_number', 'pk')),
+    )
+
+    statistics = []
+
+    for quiz in quizzes:
+        participation = _participation(students, quiz.attempts.all())
+
+        first_attempts = [
+            row['first_attempt'] for row in participation['students'] if row['first_attempt']
+        ]
+
+        percentages = [
+            round(attempt.score / attempt.points_possible * 100, 2)
+            for attempt in first_attempts
+            if attempt.grading_status == QuizAttempt.GradingStatus.FINALIZED
+            and attempt.score is not None and attempt.points_possible > 0
+        ]
+
+        question_rows, analysis_errors = _question_analysis(quiz, first_attempts)
+        
+        statistics.append({
+            'quiz': quiz,
+            'is_open': quiz.status == Quiz.Status.PUBLISHED and (
+                quiz.due_at is None or quiz.due_at > as_of
+            ),
+            **participation,
+            'results': calculate_grade_distribution(percentages),
+            'pending_grading_count': sum(
+                attempt.grading_status == QuizAttempt.GradingStatus.PENDING for attempt in first_attempts
+            ),
+            'grading_error_count': sum(
+                attempt.grading_status == QuizAttempt.GradingStatus.ERROR for attempt in first_attempts
+            ),
+            'questions': question_rows,
+            'analysis_error_count': analysis_errors,
+        })
+
+    return statistics
+
+"""Submit a quiz and grade it using auto-grader. Written questions remain pending until teacher review."""
+@transaction.atomic
+def finalize_attempt(attempt):
+    
+
+    attempt.refresh_from_db(from_queryset=QuizAttempt.objects.select_for_update())
+
+    # Do not submit an attempt that was already submitted.
+    if attempt.status == QuizAttempt.Status.SUBMITTED:
+        return
+
+    close_open_segment(attempt)
+
+    # Get the student's saved answers.
+    student_answers = attempt.answers or {}
+
+    # Get any existing teacher-awarded grades.
+    manual_grades = attempt.manual_grades or {}
+
+    try:
+        # Use the auto-grader and manual-review system.
+        result = grade_with_manual_review(
+            attempt.quiz,
+            student_answers,
+            manual_grades,
+        )
+
+        # Store results
+        attempt.score = result["score"]
+        attempt.points_possible = result["points_possible"]
+        attempt.grading_status = result["grading_status"]
+
+        # Record the grading time only if finalized.
+        if result["grading_status"] == "finalized":
+            attempt.graded_at = timezone.now()
+        else:
+            attempt.graded_at = None
+
+    except ValueError:
+        logger.exception(
+            "Quiz grading failed for quiz_id=%s attempt_id=%s",
+            attempt.quiz_id,
+            attempt.id,
+        )
+
+        attempt.score = None
+        attempt.grading_status = QuizAttempt.GradingStatus.ERROR
+        attempt.graded_at = None
+
+    # Mark the attempt as submitted.
+    attempt.status = QuizAttempt.Status.SUBMITTED
+    attempt.submitted_at = attempt.submitted_at or timezone.now()
+
+    # Saveto the database.
+    attempt.save(update_fields=[
+        "score",
+        "points_possible",
+        "grading_status",
+        "graded_at",
+        "status",
+        "submitted_at",
+    ])
+
+
+    if attempt.grading_status == QuizAttempt.GradingStatus.FINALIZED:
+        notify_events.check_failing(attempt.quiz.course, attempt.student)
+
+
+def auto_submit_expired(attempts, *, as_of=None):
+    if as_of is None:
+        as_of = timezone.now()
+    for attempt in attempts:
+        if (
+            attempt.status == QuizAttempt.Status.IN_PROGRESS
+            and attempt.quiz.due_at is not None
+            and attempt.quiz.due_at <= as_of
+        ):
+            finalize_attempt(attempt)
 
 
 MAX_SEGMENT_SECONDS = 600

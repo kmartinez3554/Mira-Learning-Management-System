@@ -3,9 +3,9 @@ from decimal import Decimal, InvalidOperation
 from autograder.grader import grade_quiz
 
 
-def grade_with_manual_review(quiz, student_answers, manual_grades=None):
+def grade_with_manual_review(quiz, student_answers, manual_grades=None, *, questions=None):
     # Step 1: Grade questions using the existing auto-grader
-    result = grade_quiz(quiz, student_answers)
+    result = grade_quiz(quiz, student_answers, questions=questions)
 
     if manual_grades is None:
         manual_grades = {}
@@ -22,7 +22,7 @@ def grade_with_manual_review(quiz, student_answers, manual_grades=None):
     # Step 3: Look up the points possible for each question
     possible_points = {
         str(question.id): Decimal(question.points_possible)
-        for question in quiz.questions.all()
+        for question in (quiz.questions.all() if questions is None else questions)
     }
 
     # Step 4: Find which questions require manual grading.

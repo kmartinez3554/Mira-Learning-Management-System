@@ -16,15 +16,14 @@ from assessments.models import Assignment, Submission
 from assessments.services import (
     TARGET_GRADE, calculate_course_grade, calculate_class_grade_stats,
     calculate_class_average,
+    calculate_course_grade_distribution,
 )
 from assessments.forms import AssignmentForm
-from quizzes.services import (
-    calculate_question_time_stats,
-    count_quizzes_awaiting_completion,
-)
+from quizzes.services import calculate_course_quiz_statistics
 from question_bank.models import AssignmentQuestion
 from .forms import CourseForm
 from .documents import generate_assignment_files
+from .charts import render_grade_distribution
 from .services import (
     count_enrolled_students, count_incomplete_assignments,
     students_with_incomplete_assignments,
@@ -330,20 +329,32 @@ def course_grades(request, course_id):
 @login_required
 def course_statistics(request, course_id):
     course = get_object_or_404(Course, pk=course_id, teacher=request.user)
+
+    quiz_statistics = calculate_course_quiz_statistics(course)
     stats = calculate_class_grade_stats(course, include_students=True)
-    class_average_data = calculate_class_average(course)
+    distribution = calculate_course_grade_distribution(course)
+
+    # Draw from the distributions already calculated above.
+    distribution['chart_data_uri'] = render_grade_distribution(distribution)
+
+    for quiz in quiz_statistics:
+        quiz['results']['chart_data_uri'] = render_grade_distribution(quiz['results'])
+
     return render(request, 'courses/statistics/course_statistics.html', {
         **stats,
-        'class_average': class_average_data['class_average'],
-        'class_graded_student_count': class_average_data['graded_student_count'],
+        'class_average': distribution['mean'],
+        'class_graded_student_count': distribution['student_count'],
+        'course_grade_distribution': distribution,
         'course': course,
         'target_grade': TARGET_GRADE,
         'enrolled_student_count': count_enrolled_students(course),
         'incomplete_assignment_count': count_incomplete_assignments(course),
         'incomplete_students': students_with_incomplete_assignments(course),
         'awaiting_grading': assignments_awaiting_grading(course),
-        'quizzes_awaiting_completion': count_quizzes_awaiting_completion(course),
-        'question_time_stats': calculate_question_time_stats(course),
+        'quiz_statistics': quiz_statistics,
+        'quizzes_awaiting_completion': sum(
+            len(quiz['incomplete_students']) for quiz in quiz_statistics if quiz['is_open']
+        ),
     })
 
 

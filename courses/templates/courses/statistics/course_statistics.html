@@ -13,15 +13,8 @@
 
         <section class="mt-5">
             <h3 class="h4">How your class is performing</h3>
-            <p>Some graph that will show performance based on grades, sample normal distribution graph for now</p>
-            <figure>
-                <img
-                    src="{% static 'courses/images/normal_distribution_sample.svg' %}"
-                    class="img-fluid"
-                    alt="Sample normal distribution curve with percentages across performance bands."
-                >
-                <figcaption>Sample graph. Actual class data will be added later.</figcaption>
-            </figure>
+            <p>Overall course grades include assignment points and each quiz's best finalized attempt.</p>
+            {% include "courses/statistics/_grade_distribution.html" with distribution=course_grade_distribution only %}
         </section>
     </section>
 
@@ -32,43 +25,7 @@
         {% include "courses/statistics/_assignments.html" %}
     </section>
 
-    <section class="mt-5" aria-labelledby="quiz-statistics-title">
-        <h2 id="quiz-statistics-title">Quiz Statistics</h2>
-
-        <section class="mt-3">
-            <h3 class="h5">Quizzes Awaiting Completion</h3>
-            <p>{{ quizzes_awaiting_completion }} student quiz submission{{ quizzes_awaiting_completion|pluralize }} still needed.</p>
-            <p>The following student list is sample data.</p>
-            <ul>
-                <li>Jane Doe - not started</li>
-                <li>Another Student - not started</li>
-                <li>Some Student - not started</li>
-            </ul>
-        </section>
-
-        <section class="mt-3">
-            <h3 class="h5">In-Class Participation</h3>
-            <p>Sample counts for the planned participation display.</p>
-            <p>Submitted: 3</p>
-            <p>In Progress: 0</p>
-            <p>Not Started: 3</p>
-        </section>
-
-        <section class="mt-3">
-            <h3 class="h5">Quiz Results</h3>
-            <p>Render the quizzes active as cards and then display the stat results for each one, expandable maybe</p>
-        </section>
-
-        <section class="mt-3">
-            <h3 class="h5">Most-Missed Questions</h3>
-            <p>Render a list for questions to review, with incorrect and blank answers counted separately</p>
-        </section>
-
-        <section class="mt-3">
-            <h3 class="h5">Time Spent per Question</h3>
-            <p>Track and render question timing statistics once time tracking is done</p>
-        </section>
-    </section>
+    {% include "courses/statistics/_quizzes.html" %}
 {% endblock %}
 
 {% block scripts %}

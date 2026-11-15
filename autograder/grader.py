@@ -69,13 +69,14 @@ def grade_answer(problem_type, correct_answer, student_answer):
     raise ValueError(f"Unsupported question type: {problem_type}")
 
 
-def grade_quiz(quiz, student_answers):
-    questions = list(
-        quiz.questions.select_related(
-            "question_template",
-            "template_variation",
-        ).order_by("position", "id")
-    )
+def grade_quiz(quiz, student_answers, *, questions=None):
+    if questions is None:
+        questions = list(
+            quiz.questions.select_related(
+                "question_template",
+                "template_variation",
+            ).order_by("position", "id")
+        )
 
     if not questions:
         raise ValueError("Cannot grade a quiz with no questions.")

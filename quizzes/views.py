@@ -1,4 +1,3 @@
-import logging
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 
@@ -17,13 +16,14 @@ from question_bank.models import QuestionTemplate
 from .models import Quiz, QuizAttempt, QuizQuestion
 from .forms import QuizForm
 from .services import (
-    close_open_segment,
+    auto_submit_expired,
+    finalize_attempt,
+    get_quiz_participation,
     open_segment,
     pause_segment,
     touch_segment,
 )
 from notifications import events as notify_events
-logger = logging.getLogger(__name__)
 
 
 
@@ -87,78 +87,6 @@ def save_attempt_answers(attempt, data):
             answers[str(question.pk)] = data.get(key, "").strip()[:2000]
     attempt.answers = answers
     attempt.save(update_fields=["answers"])
-
-
-def finalize_attempt(attempt):
-    """
-    Submit a quiz and grade it using auto-grader.
-    Written questions remain pending until teacher review.
-    """
-
-    # Step 1: Do not submit an attempt that was already submitted.
-    if attempt.status == QuizAttempt.Status.SUBMITTED:
-        return
-
-    close_open_segment(attempt)
-
-    # Step 2: Get the student's saved answers.
-    student_answers = attempt.answers or {}
-
-    # Step 3: Get any existing teacher-awarded grades.
-    manual_grades = attempt.manual_grades or {}
-
-    try:
-        # Step 4: Use our auto-grader and manual-review system.
-        result = grade_with_manual_review(
-            attempt.quiz,
-            student_answers,
-            manual_grades,
-        )
-
-        # Step 5: Store the results.
-        attempt.score = result["score"]
-        attempt.points_possible = result["points_possible"]
-        attempt.grading_status = result["grading_status"]
-
-        # Step 6: Record the grading time only if finalized.
-        if result["grading_status"] == "finalized":
-            attempt.graded_at = timezone.now()
-        else:
-            attempt.graded_at = None
-
-    except ValueError:
-        logger.exception(
-            "Quiz grading failed for quiz_id=%s attempt_id=%s",
-            attempt.quiz_id,
-            attempt.id,
-        )
-
-        attempt.score = None
-        attempt.grading_status = QuizAttempt.GradingStatus.ERROR
-        attempt.graded_at = None
-
-    # Step 7: Mark the attempt as submitted.
-    attempt.status = QuizAttempt.Status.SUBMITTED
-    attempt.submitted_at = attempt.submitted_at or timezone.now()
-
-    # Step 8: Save the updated information to the database.
-    attempt.save(update_fields=[
-        "score",
-        "points_possible",
-        "grading_status",
-        "graded_at",
-        "status",
-        "submitted_at",
-    ])
-
-    if attempt.grading_status == QuizAttempt.GradingStatus.FINALIZED:
-        notify_events.check_failing(attempt.quiz.course, attempt.student)
-
-
-def auto_submit_expired(attempts):
-    for attempt in attempts:
-        if attempt.status == QuizAttempt.Status.IN_PROGRESS and attempt.quiz.is_past_due:
-            finalize_attempt(attempt)
 
 
 def attempt_result(attempt):
@@ -361,28 +289,7 @@ def quiz_detail(request, course_id, quiz_id):
             .filter(status=QuizAttempt.Status.IN_PROGRESS)
             .select_related("quiz")
         )
-        attempts_by_student = {}
-        for attempt in quiz.attempts.all():
-            attempts_by_student.setdefault(attempt.student_id, []).append(attempt)
-
-        for enrollment in course.enrollments.select_related("student"):
-            student_attempts = attempts_by_student.get(enrollment.student_id, [])
-            submitted = [
-                attempt for attempt in student_attempts
-                if attempt.status == QuizAttempt.Status.SUBMITTED
-            ]
-            completion.append({
-                "student": enrollment.student,
-                "completed": bool(submitted),
-                "in_progress": any(
-                    attempt.status == QuizAttempt.Status.IN_PROGRESS
-                    for attempt in student_attempts
-                ),
-                "best_attempt": (
-                    max(submitted, key=lambda attempt: attempt.score or 0)
-                    if submitted else None
-                ),
-            })
+        completion = get_quiz_participation(quiz)["students"]
 
     context = {
         "course": course,
