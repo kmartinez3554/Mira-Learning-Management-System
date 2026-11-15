@@ -1,4 +1,5 @@
 import os
+import calendar
 
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
@@ -37,6 +38,8 @@ from decimal import Decimal, InvalidOperation
 
 from django.http import HttpResponseBadRequest
 from quizzes.models import Quiz, QuizAttempt
+from collections import defaultdict
+from datetime import date, timedelta
 
 COMMENT_MAX_LENGTH = 1000
 
@@ -84,6 +87,144 @@ def course_list(request):
             'search_query': search_query,
             'status_filter': status_filter,
             }
+    )
+
+@login_required
+def calendar_view(request):
+    if request.user.role != 'student':
+        return redirect('course_list')
+
+    today = timezone.localdate()
+
+    try:
+        year = int(request.GET.get("year", today.year))
+        month = int(request.GET.get("month", today.month))
+
+        if not (1 <= year <= 9999 and 1 <= month <= 12):
+            raise ValueError
+
+    except (TypeError, ValueError):
+        year = today.year
+        month = today.month
+
+    first_day = date(year, month, 1)
+
+    previous_month = first_day - timedelta(days=1)
+
+    if month == 12:
+        next_month = date(year + 1, 1, 1) if year < 9999 else first_day
+    else:
+        next_month = date(year, month + 1, 1)
+
+    enrolled_courses = list(
+        Course.objects.filter(
+            enrollments__student = request.user).order_by("id")
+    )
+
+    course_colors = [
+        "primary",
+        "success",
+        "warning",
+        "info",
+        "danger",
+        "secondary",
+    ]
+
+    course_color_map = {
+        course.id: course_colors[index % len(course_colors)]
+        for index, course in enumerate(enrolled_courses)
+    }
+
+    course_legend = [
+        {
+            "name": str(course),
+            "color": course_color_map[course.id],
+        }
+        for course in enrolled_courses
+    ]
+
+    assignments = Assignment.objects.filter(
+        course__in=enrolled_courses,
+        due_at__date__year=year,
+        due_at__date__month=month,
+    ).exclude(
+        status=Assignment.Status.DRAFT
+    ).select_related("course")
+
+    quizzes = Quiz.objects.filter(
+        course__in=enrolled_courses,
+        due_at__date__year=year,
+        due_at__date__month=month,
+    ).exclude(
+        status=Quiz.Status.DRAFT
+    ).select_related("course")
+
+    events_by_date = defaultdict(list)
+
+    for assignment in assignments:
+        due_date = timezone.localtime(assignment.due_at).date()
+
+        events_by_date[due_date].append({
+            "type": "Assignment",
+            "title": assignment.title,
+            "course": str(assignment.course),
+            "color": course_color_map[assignment.course_id],
+            "time": timezone.localtime(
+                assignment.due_at
+            ).strftime("%I:%M %p"),
+            "url": (
+                reverse(
+                    "assignment_list",
+                    args=[assignment.course_id]
+                )
+                + f"#assignment-{assignment.id}"
+            ),
+        })
+
+    for quiz in quizzes:
+        due_date = timezone.localtime(quiz.due_at).date()
+
+        events_by_date[due_date].append({
+            "type": "Quiz",
+            "title": quiz.title,
+            "course": str(quiz.course),
+            "color": course_color_map[quiz.course_id],
+            "time": timezone.localtime(
+                quiz.due_at
+            ).strftime("%I:%M %p"),
+        })
+
+    month_calendar = calendar.Calendar(firstweekday=6)
+
+    weeks = []
+
+    for week in month_calendar.monthdatescalendar(year, month):
+        days = []
+
+        for day in week:
+            days.append({
+                "date": day,
+                "day_number": day.day,
+                "in_month": day.month == month,
+                "is_today": day == today,
+                "events": sorted(
+                    events_by_date.get(day, []),
+                    key=lambda event: event["time"]
+                ),
+            })
+
+        weeks.append(days)
+
+    return render(
+        request,
+        'courses/calendar.html',
+        {
+            "weeks": weeks,
+            "month_title": first_day.strftime("%B %Y"),
+            "previous_month": previous_month,
+            "next_month": next_month,
+            "course_legend": course_legend,
+        }
     )
 
 @login_required

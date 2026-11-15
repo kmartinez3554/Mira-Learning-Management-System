@@ -1,0 +1,111 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Calendar | Mira{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="mb-1">My Calendar</h1>
+            <p class="text-muted mb-0">
+                Assignments and quizzes due in courses you are currently taking.
+            </p>
+        </div>
+        <a href="{% url 'course_list' %}" class="btn btn-outline-secondary">
+            Back to Courses
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-4">
+                <a class="btn btn-outline-primary"
+                   href="{% url 'calendar' %}?year={{ previous_month.year }}&month={{ previous_month.month }}">
+                    &larr; Previous
+                </a>
+                <h2 class="h4 text-center mb-0">
+                    {{ month_title }}
+                </h2>
+                <a class="btn btn-outline-primary" href="{% url 'calendar' %}?year={{ next_month.year }}&month={{ next_month.month }}">
+                    Next &rarr;
+                </a>
+
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered align-top calendar-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Sunday</th>
+                            <th>Monday</th>
+                            <th>Tuesday</th>
+                            <th>Wednesday</th>
+                            <th>Thursday</th>
+                            <th>Friday</th>
+                            <th>Saturday</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for week in weeks %}
+                        <tr>
+                            {% for day in week %}
+                            <td style="min-width: 135px; height: 140px;" class="{% if not day.in_month %}bg-body-tertiary text-muted{% endif %}">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="{% if day.is_today %}badge text-bg-primary{% endif %}">
+                                        {{ day.day_number }}
+                                    </span>
+                                </div>
+                                {% if day.in_month %}            
+                                    {% for event in day.events %}
+                                        {% if event.type == "Assignment" %}
+                                            <a href="{{ event.url }}" class="d-block text-decoration-none">
+                                        {% endif %}
+                                        <div class="border border-{{ event.color }} bg-{{ event.color }}-subtle text-{{ event.color }}-emphasis rounded p-2 mb-2 small">
+                                            <div class="fw-semibold">
+                                                {{ event.title }}
+                                            </div>
+                                            <div class="small">
+                                                {{ event.course }}
+                                            </div>
+                                            <div class="small">
+                                                {{ event.type }} · Due {{ event.time }}
+                                            </div>
+                                        </div>
+                                        {% if event.type == "Assignment" %}
+                                            </a>
+                                        {% endif %}
+                                    {% endfor %}
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-4">
+                <h3 class="h6 mb-3">Course Colors</h3>
+                <div class="d-flex flex-wrap gap-3">
+                    {% for course in course_legend %}
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-{{ course.color }}"
+                                aria-hidden="true">
+                                &nbsp;
+                            </span>
+                            <span>
+                                {{ course.name }}
+                            </span>
+                        </div>
+                    {% empty %}
+                        <p class="text-muted">
+                            No enrolled courses to display.
+                        </p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
