@@ -25,6 +25,11 @@ urlpatterns = [
         name="quiz_edit"
     ),
     path(
+        "<int:course_id>/quizzes/<int:quiz_id>/publish/",
+        views.quiz_publish,
+        name="quiz_publish"
+    ),
+    path(
         "<int:course_id>/quizzes/<int:quiz_id>/unpublish/",
         views.quiz_unpublish,
         name="quiz_unpublish"
@@ -43,6 +48,11 @@ urlpatterns = [
         "<int:course_id>/quizzes/<int:quiz_id>/take/",
         views.quiz_take,
         name="quiz_take"
+    ),
+    path(
+        "<int:course_id>/quizzes/<int:quiz_id>/take/q/<int:question_id>/",
+        views.quiz_question,
+        name="quiz_question"
     ),
     path(
         "<int:course_id>/quizzes/<int:quiz_id>/take/save/",

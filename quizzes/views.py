@@ -1,5 +1,6 @@
 import logging
 from decimal import Decimal, InvalidOperation
+from urllib.parse import urlencode
 
 from autograder.manual_review import grade_with_manual_review
 from django.shortcuts import render, get_object_or_404, redirect
@@ -15,6 +16,13 @@ from courses.models import Course
 from question_bank.models import QuestionTemplate
 from .models import Quiz, QuizAttempt, QuizQuestion
 from .forms import QuizForm
+from .services import (
+    close_open_segment,
+    open_segment,
+    pause_segment,
+    touch_segment,
+)
+from notifications import events as notify_events
 logger = logging.getLogger(__name__)
 
 
@@ -43,6 +51,15 @@ def quiz_questions(quiz):
         .select_related("question_template", "template_variation")
         .order_by("position", "id")
     )
+
+
+def first_unanswered_question(attempt, quiz):
+    answers = attempt.answers or {}
+    questions = list(quiz_questions(quiz))
+    for question in questions:
+        if not str(answers.get(str(question.pk), "")).strip():
+            return question
+    return questions[0] if questions else None
 
 
 def answer_matches(correct_answer, answer):
@@ -81,6 +98,8 @@ def finalize_attempt(attempt):
     # Step 1: Do not submit an attempt that was already submitted.
     if attempt.status == QuizAttempt.Status.SUBMITTED:
         return
+
+    close_open_segment(attempt)
 
     # Step 2: Get the student's saved answers.
     student_answers = attempt.answers or {}
@@ -131,6 +150,9 @@ def finalize_attempt(attempt):
         "status",
         "submitted_at",
     ])
+
+    if attempt.grading_status == QuizAttempt.GradingStatus.FINALIZED:
+        notify_events.check_failing(attempt.quiz.course, attempt.student)
 
 
 def auto_submit_expired(attempts):
@@ -242,7 +264,11 @@ def view_all_quizzes(request, course_id, form=None):
         and course.enrollments.filter(student=request.user).exists()
     )
 
-    if not (is_course_teacher or is_enrolled_student):
+    is_course_grader = (
+        request.user.role == "grader" and course.graders.filter(grader = request.user).exists()
+    )
+
+    if not (is_course_teacher or is_enrolled_student or is_course_grader):
         return redirect("course_list")
 
     quizzes = list(visible_quizzes(course, is_course_teacher))
@@ -280,6 +306,7 @@ def view_all_quizzes(request, course_id, form=None):
         "course": course,
         "quizzes": quizzes,
         "is_course_teacher": is_course_teacher,
+        "is_course_grader": is_course_grader,
         "form": (form or QuizForm()) if is_course_teacher else None,
         "show_form": form is not None,
         "created_id": created_id,
@@ -304,6 +331,8 @@ def quiz_create(request, course_id):
     quiz = form.save(commit=False)
     quiz.course = course
     quiz.save()
+    if quiz.status == Quiz.Status.PUBLISHED:
+        notify_events.quiz_published(quiz)
     return redirect(f"{reverse('quizzes:viewAllQuizzes', args=[course.id])}?created={quiz.id}")
 
 
@@ -316,7 +345,11 @@ def quiz_detail(request, course_id, quiz_id):
         and course.enrollments.filter(student=request.user).exists()
     )
 
-    if not (is_course_teacher or is_enrolled_student):
+    is_course_grader = (
+        request.user.role == "grader" and course.graders.filter(grader=request.user).exists()
+    )
+
+    if not (is_course_teacher or is_enrolled_student or is_course_grader):
         return redirect("course_list")
 
     quiz = get_object_or_404(visible_quizzes(course, is_course_teacher), pk=quiz_id)
@@ -359,6 +392,7 @@ def quiz_detail(request, course_id, quiz_id):
         "completion": completion,
         "completed_count": sum(1 for row in completion if row["completed"]),
         "updated": request.GET.get("updated") == "1",
+        "published": request.GET.get("published") == "1",
         "unpublished": request.GET.get("unpublished") == "1",
         "question_removed": request.GET.get("questionremoved") == "1",
         "delete_blocked": request.GET.get("deleteblocked") == "1",
@@ -374,11 +408,14 @@ def quiz_edit(request, course_id, quiz_id):
         return redirect("course_list")
 
     quiz = get_object_or_404(course.quizzes, pk=quiz_id)
+    was_published = quiz.status == Quiz.Status.PUBLISHED
 
     if request.method == "POST":
         form = QuizForm(request.POST, instance=quiz)
         if form.is_valid():
             form.save()
+            if not was_published and quiz.status == Quiz.Status.PUBLISHED:
+                notify_events.quiz_published(quiz)
             return redirect(
                 f"{reverse('quizzes:quiz_detail', args=[course.id, quiz.id])}?updated=1"
             )
@@ -391,6 +428,27 @@ def quiz_edit(request, course_id, quiz_id):
         "form": form,
     }
     return render(request, "quiz_edit.html", context)
+
+
+@login_required
+@require_POST
+def quiz_publish(request, course_id, quiz_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    quiz = get_object_or_404(
+        course.quizzes,
+        pk=quiz_id,
+        status=Quiz.Status.DRAFT,
+    )
+    quiz.status = Quiz.Status.PUBLISHED
+    quiz.save(update_fields=["status"])
+    notify_events.quiz_published(quiz)
+    return redirect(
+        f"{reverse('quizzes:quiz_detail', args=[course.id, quiz.id])}?published=1"
+    )
 
 
 @login_required
@@ -514,6 +572,16 @@ def quiz_take(request, course_id, quiz_id):
                 f"{reverse('quizzes:quiz_take', args=[course.id, quiz.id])}?submitted=1"
             )
 
+    if attempt and request.method == "GET":
+        question = first_unanswered_question(attempt, quiz)
+        if question:
+            return redirect(
+                "quizzes:quiz_question",
+                course_id=course.id,
+                quiz_id=quiz.id,
+                question_id=question.id,
+            )
+
     attempts = list(
         quiz.attempts.filter(student=request.user).order_by("attempt_number")
     )
@@ -586,8 +654,97 @@ def quiz_attempt_save(request, course_id, quiz_id):
         finalize_attempt(attempt)
         return JsonResponse({"submitted": True})
 
+    question_id = request.POST.get("question_id", "")
+    if question_id.isdigit():
+        question = quiz.questions.filter(pk=question_id).first()
+        if question:
+            if request.POST.get("action") == "pause":
+                pause_segment(attempt, question)
+            else:
+                touch_segment(attempt, question)
+
     save_attempt_answers(attempt, request.POST)
     return JsonResponse({"saved": True})
+
+
+@login_required
+def quiz_question(request, course_id, quiz_id, question_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_enrolled_student(request, course):
+        return redirect("course_list")
+
+    quiz = get_object_or_404(visible_quizzes(course, False), pk=quiz_id)
+    attempt = (
+        quiz.attempts
+        .filter(student=request.user, status=QuizAttempt.Status.IN_PROGRESS)
+        .order_by("-attempt_number")
+        .first()
+    )
+
+    if not attempt:
+        return redirect("quizzes:quiz_take", course_id=course.id, quiz_id=quiz.id)
+
+    if quiz.is_past_due:
+        finalize_attempt(attempt)
+        messages.info(request, "Time is up. Your saved answers were submitted automatically.")
+        return redirect("quizzes:quiz_take", course_id=course.id, quiz_id=quiz.id)
+
+    question = get_object_or_404(QuizQuestion, pk=question_id, quiz=quiz)
+    question_list = list(quiz_questions(quiz))
+    index = question_list.index(question)
+
+    if request.method == "POST":
+        action = request.POST.get("action", "save")
+        save_attempt_answers(attempt, request.POST)
+
+        if action == "submit":
+            finalize_attempt(attempt)
+            return redirect(
+                f"{reverse('quizzes:quiz_take', args=[course.id, quiz.id])}?submitted=1"
+            )
+
+        target = question
+        if action == "next" and index + 1 < len(question_list):
+            target = question_list[index + 1]
+        elif action == "prev" and index > 0:
+            target = question_list[index - 1]
+
+        return redirect(
+            "quizzes:quiz_question",
+            course_id=course.id,
+            quiz_id=quiz.id,
+            question_id=target.id,
+        )
+
+    open_segment(attempt, question)
+
+    answers = attempt.answers or {}
+    question_links = [
+        {
+            "question": item,
+            "number": number,
+            "answered": bool(str(answers.get(str(item.pk), "")).strip()),
+        }
+        for number, item in enumerate(question_list, start=1)
+    ]
+
+    context = {
+        "course": course,
+        "quiz": quiz,
+        "attempt": attempt,
+        "question": question,
+        "number": index + 1,
+        "question_count": len(question_list),
+        "answered_count": sum(1 for item in question_links if item["answered"]),
+        "question_links": question_links,
+        "answer": answers.get(str(question.pk), ""),
+        "problem_type": question.question_template.problem_type,
+        "choice_letters": ["A", "B", "C", "D", "E", "F"],
+        "prev_id": question_list[index - 1].id if index > 0 else None,
+        "next_id": question_list[index + 1].id if index + 1 < len(question_list) else None,
+    }
+    return render(request, "quiz_question.html", context)
 
 
 @login_required
@@ -607,6 +764,10 @@ def quiz_add_existing(request, course_id, quiz_id):
     type_dict = dict(QuestionTemplate.ProblemType.choices)
     type_label = type_dict.get(selected_type, selected_type)
 
+    add_url = reverse("quizzes:quiz_add_existing", args=[course.id, quiz.id])
+    if selected_type:
+        add_url = f"{add_url}?{urlencode({'type': selected_type})}"
+
     if request.method == "POST":
         template_id = request.POST.get("question_template_id", "")
         if template_id.isdigit():
@@ -614,6 +775,8 @@ def quiz_add_existing(request, course_id, quiz_id):
             variation = template.variations.first()
             if not variation:
                 messages.error(request, "This question template has no variations available.")
+            elif quiz.questions.filter(question_template=template).exists():
+                messages.error(request, f'"{template.topic}" is already in this quiz.')
             else:
                 next_pos = quiz.questions.count() + 1
                 QuizQuestion.objects.create(
@@ -623,7 +786,7 @@ def quiz_add_existing(request, course_id, quiz_id):
                     position=next_pos,
                 )
                 messages.success(request, f'Added "{template.topic}" to the quiz.')
-                return redirect("quizzes:quiz_detail", course_id=course.id, quiz_id=quiz.id)
+            return redirect(add_url)
 
     templates = QuestionTemplate.objects.filter(
         problem_type=selected_type

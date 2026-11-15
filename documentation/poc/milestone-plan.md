@@ -364,6 +364,10 @@ Requirements:
 - TQUIZ-7: Use Bootstrap for styling.                                                                                     : Page looks nice and visually appealing for user.
 - TQUIZ-8: Student can see full list of questions that were right and which were wrong after submitting quiz with grade.  : Student can grade for quiz and which problems were right or wrong.
 - TQUIZ-9: Questions that were found correct during the first attempt do not appear on the second attempt.                : Student can see only questions they got wrong on the second attempt of a quiz.
+- TSQUIZ-1: Build the logic for a tracker for student quizzes that tracks how much time a student spent on a question     : Statistics for time spent on questions are available to the teacher on the dashboard or stats page. 
+- TSQUIZ-2: Time Segment Tracking Per Visit/Revisit  for students for quiz questions                                      : In the background, Mira is tracking the time spent on a question for the student. 
+- TSQUIZ-3: Student Quiz Attempts and QuizQuestionAttempt must be linked, with questions linked to students quiz attempt. : Timing data can be identified by quiz attempt and question.
+- TSQUIZ-4: Students need to be able to see each quiz question on its own page to track time for each question.           : Student logs in, starts a quiz, and has each question render as its own separate page.
 
 - FAILURE CASE - Teacher can't create a quiz or see how many students have completed the quiz.
 

@@ -8,7 +8,8 @@ from django.utils import timezone
 
 from courses.models import Course, Enrollment
 from question_bank.models import QuestionTemplate, TemplateVariation
-from quizzes.models import Quiz, QuizAttempt, QuizQuestion
+from quizzes.models import Quiz, QuizAttempt, QuizQuestion, QuizQuestionTiming
+from quizzes.services import calculate_question_time_stats
 
 User = get_user_model()
 
@@ -84,6 +85,17 @@ class QuizTests(TestCase):
 
     def take_url(self, quiz):
         return reverse("quizzes:quiz_take", args=[self.course.id, quiz.id])
+
+    def question_url(self, quiz, question):
+        return reverse(
+            "quizzes:quiz_question",
+            args=[self.course.id, quiz.id, question.id],
+        )
+
+    def start_attempt(self, quiz):
+        self.client.force_login(self.student)
+        self.client.post(self.take_url(quiz), {"action": "start"})
+        return QuizAttempt.objects.get(quiz=quiz, student=self.student)
 
     def test_teacher_sees_create_quiz_button(self):
         self.client.force_login(self.teacher)
@@ -172,13 +184,30 @@ class QuizTests(TestCase):
         post_response = self.client.post(f"{add_url}?type=multiple_choice", {
             "question_template_id": self.template_mc.id,
         })
-        detail_url = reverse("quizzes:quiz_detail", args=[self.course.id, quiz.id])
-        self.assertRedirects(post_response, detail_url)
+        self.assertRedirects(post_response, f"{add_url}?type=multiple_choice")
 
         self.assertEqual(quiz.questions.count(), 1)
         q = quiz.questions.first()
         self.assertEqual(q.question_template, self.template_mc)
         self.assertEqual(q.template_variation.rendered_question, "Which is A?")
+
+    def test_add_existing_does_not_duplicate_questions(self):
+        quiz = Quiz.objects.create(
+            course=self.course,
+            title="No Dupes",
+            status=Quiz.Status.DRAFT,
+        )
+        self.client.force_login(self.teacher)
+        add_url = reverse("quizzes:quiz_add_existing", args=[self.course.id, quiz.id])
+        payload = {"question_template_id": self.template_mc.id}
+
+        self.client.post(f"{add_url}?type=multiple_choice", payload)
+        response = self.client.post(
+            f"{add_url}?type=multiple_choice", payload, follow=True,
+        )
+
+        self.assertEqual(quiz.questions.count(), 1)
+        self.assertContains(response, "is already in this quiz")
 
     def test_student_quiz_list_shows_attempts_left_and_take_link(self):
         quiz = self.make_quiz(attempts_allowed=2)
@@ -193,17 +222,20 @@ class QuizTests(TestCase):
         self.client.force_login(self.student)
 
         response = self.client.post(self.take_url(quiz), {"action": "start"})
-        self.assertRedirects(response, self.take_url(quiz))
+        self.assertRedirects(response, self.take_url(quiz), fetch_redirect_response=False)
 
         attempt = QuizAttempt.objects.get(quiz=quiz, student=self.student)
         self.assertEqual(attempt.attempt_number, 1)
         self.assertEqual(attempt.status, QuizAttempt.Status.IN_PROGRESS)
 
         response = self.client.get(self.take_url(quiz))
+        question_url = self.question_url(quiz, self.mc_question)
+        self.assertRedirects(response, question_url, fetch_redirect_response=False)
+
+        response = self.client.get(question_url)
         self.assertContains(response, "Which is A?")
-        self.assertContains(response, "True or false: Is true true?")
+        self.assertNotContains(response, "True or false: Is true true?")
         self.assertContains(response, f'name="q_{self.mc_question.id}"')
-        self.assertContains(response, f'name="q_{self.tf_question.id}"')
 
     def test_autosave_stores_answers_on_attempt(self):
         quiz = self.make_quiz()
@@ -363,6 +395,37 @@ class QuizTests(TestCase):
         )
         self.assertContains(response, "You have used all of your attempts.")
 
+    def test_teacher_can_publish_and_unpublish_quiz(self):
+        quiz = Quiz.objects.create(
+            course=self.course,
+            title="Draft Quiz",
+            status=Quiz.Status.DRAFT,
+        )
+        self.client.force_login(self.teacher)
+        publish_url = reverse("quizzes:quiz_publish", args=[self.course.id, quiz.id])
+        unpublish_url = reverse("quizzes:quiz_unpublish", args=[self.course.id, quiz.id])
+        detail_url = reverse("quizzes:quiz_detail", args=[self.course.id, quiz.id])
+
+        response = self.client.post(publish_url)
+
+        quiz.refresh_from_db()
+        self.assertEqual(quiz.status, Quiz.Status.PUBLISHED)
+        self.assertRedirects(
+            response,
+            f"{detail_url}?published=1",
+            fetch_redirect_response=False,
+        )
+
+        response = self.client.post(unpublish_url)
+
+        quiz.refresh_from_db()
+        self.assertEqual(quiz.status, Quiz.Status.DRAFT)
+        self.assertRedirects(
+            response,
+            f"{detail_url}?unpublished=1",
+            fetch_redirect_response=False,
+        )
+
     def test_teacher_sees_completed_and_missing_students(self):
         quiz = self.make_quiz(attempts_allowed=2)
         classmate = User.objects.create_user(
@@ -403,3 +466,170 @@ class QuizTests(TestCase):
         response = self.client.get(self.take_url(quiz))
         self.assertRedirects(response, reverse("course_list"), fetch_redirect_response=False)
 
+    def test_question_page_renders_one_question_with_sidebar(self):
+        quiz = self.make_quiz()
+        self.start_attempt(quiz)
+
+        response = self.client.get(self.question_url(quiz, self.mc_question))
+
+        self.assertContains(response, "Which is A?")
+        self.assertNotContains(response, "True or false: Is true true?")
+        self.assertContains(response, self.question_url(quiz, self.tf_question))
+        self.assertNotContains(response, self.question_url(quiz, self.mc_question))
+        self.assertContains(response, 'aria-current="page"')
+        self.assertContains(response, 'aria-label="Question 1, not answered"')
+
+    def test_answered_question_is_filled_in_sidebar(self):
+        quiz = self.make_quiz()
+        self.start_attempt(quiz)
+        self.client.post(
+            self.question_url(quiz, self.mc_question),
+            {"action": "save", f"q_{self.mc_question.id}": "A"},
+        )
+
+        response = self.client.get(self.question_url(quiz, self.tf_question))
+
+        self.assertContains(response, 'aria-label="Question 1, answered"')
+        self.assertContains(response, 'aria-label="Question 2, not answered"')
+
+    def test_opening_another_question_closes_the_visit(self):
+        quiz = self.make_quiz()
+        attempt = self.start_attempt(quiz)
+        self.client.get(self.question_url(quiz, self.mc_question))
+
+        timing = QuizQuestionTiming.objects.get(attempt=attempt, question=self.mc_question)
+        timing.opened_at = timezone.now() - timedelta(seconds=90)
+        timing.save(update_fields=["opened_at"])
+
+        self.client.get(self.question_url(quiz, self.tf_question))
+
+        timing.refresh_from_db()
+        self.assertIsNone(timing.opened_at)
+        self.assertGreaterEqual(timing.seconds, 90)
+        self.assertLessEqual(timing.seconds, 600)
+
+        other = QuizQuestionTiming.objects.get(attempt=attempt, question=self.tf_question)
+        self.assertIsNotNone(other.opened_at)
+        self.assertEqual(other.visit_count, 1)
+
+    def test_reopening_a_question_adds_to_its_time(self):
+        quiz = self.make_quiz()
+        attempt = self.start_attempt(quiz)
+        self.client.get(self.question_url(quiz, self.mc_question))
+
+        timing = QuizQuestionTiming.objects.get(attempt=attempt, question=self.mc_question)
+        timing.opened_at = timezone.now() - timedelta(seconds=30)
+        timing.save(update_fields=["opened_at"])
+
+        self.client.get(self.question_url(quiz, self.tf_question))
+        self.client.get(self.question_url(quiz, self.mc_question))
+
+        timing.refresh_from_db()
+        self.assertGreaterEqual(timing.seconds, 30)
+        self.assertEqual(timing.visit_count, 2)
+
+    def test_submitting_freezes_question_time(self):
+        quiz = self.make_quiz()
+        attempt = self.start_attempt(quiz)
+        self.client.get(self.question_url(quiz, self.mc_question))
+
+        timing = QuizQuestionTiming.objects.get(attempt=attempt, question=self.mc_question)
+        timing.opened_at = timezone.now() - timedelta(seconds=45)
+        timing.save(update_fields=["opened_at"])
+
+        self.client.post(
+            self.question_url(quiz, self.mc_question),
+            {"action": "submit", f"q_{self.mc_question.id}": "A"},
+        )
+
+        attempt.refresh_from_db()
+        timing.refresh_from_db()
+        self.assertEqual(attempt.status, QuizAttempt.Status.SUBMITTED)
+        self.assertIsNone(timing.opened_at)
+        self.assertGreaterEqual(timing.seconds, 45)
+
+        frozen = timing.seconds
+        self.client.get(self.question_url(quiz, self.mc_question))
+        timing.refresh_from_db()
+        self.assertEqual(timing.seconds, frozen)
+
+    def test_save_endpoint_accepts_heartbeat(self):
+        quiz = self.make_quiz()
+        attempt = self.start_attempt(quiz)
+        self.client.get(self.question_url(quiz, self.mc_question))
+
+        timing = QuizQuestionTiming.objects.get(attempt=attempt, question=self.mc_question)
+        timing.opened_at = timezone.now() - timedelta(seconds=25)
+        timing.save(update_fields=["opened_at"])
+
+        response = self.client.post(
+            reverse("quizzes:quiz_attempt_save", args=[self.course.id, quiz.id]),
+            {"question_id": self.mc_question.id},
+        )
+
+        self.assertJSONEqual(response.content, {"saved": True})
+        timing.refresh_from_db()
+        self.assertGreaterEqual(timing.seconds, 25)
+        self.assertIsNotNone(timing.opened_at)
+
+    def test_question_time_stats_are_available_for_the_course(self):
+        quiz = self.make_quiz()
+        attempt = self.start_attempt(quiz)
+        QuizQuestionTiming.objects.create(
+            attempt=attempt, question=self.mc_question, seconds=60,
+        )
+        QuizQuestionTiming.objects.create(
+            attempt=attempt, question=self.tf_question, seconds=120,
+        )
+        self.client.post(
+            self.take_url(quiz),
+            {"action": "submit", f"q_{self.mc_question.id}": "A"},
+        )
+
+        stats = {
+            row["question_id"]: row
+            for row in calculate_question_time_stats(self.course)
+        }
+
+        self.assertEqual(stats[self.mc_question.id]["attempts"], 1)
+        self.assertEqual(stats[self.mc_question.id]["avg_seconds"], 60)
+        self.assertEqual(stats[self.mc_question.id]["median_seconds"], 60)
+        self.assertEqual(stats[self.tf_question.id]["median_seconds"], 120)
+
+    def test_statistics_page_loads_question_time_backend(self):
+        self.client.force_login(self.teacher)
+        response = self.client.get(reverse("course_statistics", args=[self.course.id]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("question_time_stats", response.context)
+
+    def test_refresh_and_pause_do_not_add_visits(self):
+        quiz = self.make_quiz()
+        attempt = self.start_attempt(quiz)
+        self.client.get(self.question_url(quiz, self.mc_question))
+        self.client.get(self.question_url(quiz, self.mc_question))
+
+        timing = QuizQuestionTiming.objects.get(
+            attempt=attempt, question=self.mc_question,
+        )
+        self.assertEqual(timing.visit_count, 1)
+
+        timing.opened_at = timezone.now() - timedelta(seconds=30)
+        timing.save(update_fields=["opened_at"])
+
+        response = self.client.post(
+            reverse("quizzes:quiz_attempt_save", args=[self.course.id, quiz.id]),
+            {"question_id": self.mc_question.id, "action": "pause"},
+        )
+        self.assertJSONEqual(response.content, {"saved": True})
+
+        timing.refresh_from_db()
+        self.assertIsNone(timing.opened_at)
+        paused_seconds = timing.seconds
+        self.assertGreaterEqual(paused_seconds, 30)
+
+        self.client.get(self.question_url(quiz, self.mc_question))
+
+        timing.refresh_from_db()
+        self.assertEqual(timing.visit_count, 1)
+        self.assertGreaterEqual(timing.seconds, paused_seconds)

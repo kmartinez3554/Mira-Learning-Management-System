@@ -37,13 +37,25 @@
                     <td>
                         {{ submission.assignment.points_possible }}
                     </td>
+                    <td>
+                        <div class = "d-flex flex-wrap gap-2">
+                            <a href="{% url 'grader_grade_submission' course.id submission.id %}"
+                            class="btn btn-sm btn-primary">
+                                Grade Submission
+                            </a>
+
+                            {% if submission.file %}
+                                <a href = "{% url 'grader_download_submission' course.id submission.id %}" class = "btn btn-sm btn-outline-secondary">
+                                    Download File
+                                </a>
+                            {% else %}
+                                <span class = "text-muted small">
+                                    No File Attached
+                                </span>
+                            {% endif %}
+                        </div>
+                    </td>
                 </tr>
-                <td>
-                    <a href="{% url 'grader_grade_submission' course.id submission.id %}"
-                    class="btn btn-sm btn-primary">
-                        Grade Submission
-                    </a>
-                </td>
                 {% endfor %}
             </tbody>
         </table>

@@ -56,5 +56,72 @@
         </ul>
         
     </section>
+
+{% if is_course_teacher %}
+<section class="card mt-4">
+    <div class="card-header">
+        <h2 class="h5 mb-0">Course Graders</h2>
+    </div>
+
+    <div class="card-body">
+        <h3 class="h6">Assigned Graders</h3>
+
+        <ul class="list-group mb-4">
+            {% for assignment in assigned_graders %}
+                <li class="list-group-item">
+                    {{ assignment.grader.get_full_name | default:assignment.grader.email }}
+                    <span class="text-muted">
+                        ({{ assignment.grader.email }})
+                    </span>
+                </li>
+            {% empty %}
+                <li class="list-group-item text-muted">
+                    No graders are currently assigned to this course.
+                </li>
+            {% endfor %}
+        </ul>
+
+        <h3 class="h6">Add a Grader</h3>
+
+        {% if available_graders %}
+            <form method="post"
+                  action="{% url 'assign_course_grader' course.id %}">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="grader_id" class="form-label">
+                        Select a Grader
+                    </label>
+
+                    <select name="grader_id"
+                            id="grader_id"
+                            class="form-select"
+                            required>
+                        <option value="">
+                            Choose a grader...
+                        </option>
+
+                        {% for grader in available_graders %}
+                            <option value="{{ grader.id }}">
+                                {{ grader.get_full_name|default:grader.email }}
+                                — {{ grader.email }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Assign Grader
+                </button>
+            </form>
+        {% else %}
+            <p class="text-muted mb-0">
+                No additional graders are available.
+            </p>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+
 {% endblock %}
 

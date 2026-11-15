@@ -7,6 +7,8 @@
 
 {% if updated %}
 <div class="alert alert-success mt-3 d-print-none">Quiz updated.</div>
+{% elif published %}
+<div class="alert alert-success mt-3 d-print-none">Quiz published. Students can now see it.</div>
 {% elif unpublished %}
 <div class="alert alert-success mt-3 d-print-none">Quiz unpublished. Students can no longer see it.</div>
 {% elif question_removed %}
@@ -26,6 +28,17 @@
   </div>
   <div class="d-flex flex-wrap gap-2 d-print-none">
     {% if is_course_teacher %}
+      {% if quiz.status == "published" %}
+      <form method="post" action="{% url 'quizzes:quiz_unpublish' course.id quiz.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-secondary">Unpublish</button>
+      </form>
+      {% elif quiz.status == "draft" %}
+      <form method="post" action="{% url 'quizzes:quiz_publish' course.id quiz.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success">Publish</button>
+      </form>
+      {% endif %}
       {% if quiz.status == "draft" %}
       <div class="dropdown">
         <button class="btn btn-primary dropdown-toggle" type="button" id="addExistingDropdown" data-bs-toggle="dropdown" aria-expanded="false">
@@ -43,12 +56,6 @@
       </div>
       {% endif %}
       <a class="btn btn-outline-secondary" href="{% url 'quizzes:quiz_edit' course.id quiz.id %}">Edit Quiz</a>
-      {% if quiz.status == "published" %}
-      <form method="post" action="{% url 'quizzes:quiz_unpublish' course.id quiz.id %}">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-outline-secondary">Unpublish</button>
-      </form>
-      {% endif %}
       <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delete-quiz">Delete Quiz</button>
     {% endif %}
   </div>

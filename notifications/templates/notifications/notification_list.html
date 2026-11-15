@@ -1,0 +1,80 @@
+{% extends "courses/course_base.html" %}
+
+{% block title %}Notifications | {{ course.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h1 class="h2 mb-0">Notifications</h1>
+  <div class="btn-group" role="group" aria-label="Sort notifications">
+    <a href="?sort=newest" class="btn btn-sm {% if sort == 'newest' %}btn-primary{% else %}btn-outline-primary{% endif %}">Newest first</a>
+    <a href="?sort=oldest" class="btn btn-sm {% if sort == 'oldest' %}btn-primary{% else %}btn-outline-primary{% endif %}">Oldest first</a>
+  </div>
+</div>
+
+{% if sent %}
+<div class="alert alert-success">Notification sent to {{ sent }} student{{ sent|pluralize }}.</div>
+{% endif %}
+{% if deleted %}
+<div class="alert alert-success">Notification deleted.</div>
+{% endif %}
+{% if send_error %}
+<div class="alert alert-danger">Enter a title (up to 200 characters) and choose who to send it to.</div>
+{% endif %}
+
+{% if is_course_teacher %}
+<section class="card shadow-sm mb-4" aria-labelledby="send-heading">
+  <div class="card-body">
+    <h2 id="send-heading" class="h5 mb-3">Send a notification</h2>
+    <form method="post" action="{% url 'notification_send' course.id %}">
+      {% csrf_token %}
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="notification-recipient">Send to</label>
+          <select id="notification-recipient" name="recipient" class="form-select">
+            <option value="all">Whole class</option>
+            {% for student in students %}
+            <option value="{{ student.pk }}">{{ student }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label" for="notification-title">Title</label>
+          <input id="notification-title" name="title" class="form-control" maxlength="200" required>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="notification-message">Message (optional)</label>
+          <textarea id="notification-message" name="message" class="form-control" rows="3" maxlength="2000"></textarea>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary mt-3">Send</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+<div class="list-group shadow-sm">
+  {% for notification in notifications %}
+  <div class="list-group-item d-flex justify-content-between align-items-start gap-3">
+    <div class="me-auto">
+      <div class="fw-semibold">
+        {{ notification.title }}
+        {% if not notification.is_read %}<span class="badge text-bg-primary ms-1">New</span>{% endif %}
+      </div>
+      {% if notification.message %}
+      <div class="small">{{ notification.message|linebreaksbr }}</div>
+      {% endif %}
+      <div class="small text-body-secondary mt-1">
+        {{ notification.created_at|date:"M d, Y g:i A" }}
+        {% if notification.link %} · <a href="{{ notification.link }}">Open</a>{% endif %}
+      </div>
+    </div>
+    <form method="post" action="{% url 'notification_delete' course.id notification.id %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+    </form>
+  </div>
+  {% empty %}
+  <div class="list-group-item text-body-secondary">You have no notifications for this course.</div>
+  {% endfor %}
+</div>
+{% endblock %}

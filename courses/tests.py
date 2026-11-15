@@ -5,7 +5,7 @@ import tempfile
 from django.test import TestCase, override_settings
 from .documents import format_answer
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.core.files.base import ContentFile
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.utils import timezone
@@ -1798,3 +1798,236 @@ class GraderCourseAccessTests(TestCase):
         )
 
         self.assertIsNone(submission.score)
+    
+    def test_grader_can_view_assignments(self):
+        assignment = Assignment.objects.create(
+            course=self.assigned_course,
+            title="Read Only",
+            points_possible=100,
+            status=Assignment.Status.PUBLISHED,
+        )
+
+        self.client.force_login(self.grader)
+
+        response = self.client.get(
+            reverse("assignment_list", args=[self.assigned_course.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, assignment.title)
+        self.assertContains(response, "View Assignment")
+        self.assertNotContains(response, "Create assignment")
+        self.assertNotContains(response, "Upload work")
+
+
+    def test_grader_can_open_read_only_assignment(self):
+        assignment = Assignment.objects.create(
+            course=self.assigned_course,
+            title="Read Only",
+            description="Complete.",
+            status=Assignment.Status.PUBLISHED,
+        )
+
+        self.client.force_login(self.grader)
+
+        response = self.client.get(
+            reverse(
+                "grader_assignment_detail",
+                args=[self.assigned_course.id, assignment.id],
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Complete.")
+        self.assertContains(response, "Read Only")
+        self.assertContains(response, "Published")
+        self.assertNotContains(response, "Remove")
+
+
+    def test_grader_cannot_view_unassigned_course_assignment(self):
+        assignment = Assignment.objects.create(
+            course=self.other_course,
+            title="Private Assignment",
+            status=Assignment.Status.PUBLISHED,
+        )
+
+        self.client.force_login(self.grader)
+
+        response = self.client.get(
+            reverse(
+                "grader_assignment_detail",
+                args=[self.other_course.id, assignment.id],
+            )
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+
+    def test_grader_cannot_view_draft_assignment(self):
+        assignment = Assignment.objects.create(
+            course=self.assigned_course,
+            title="Draft Assignment",
+            status=Assignment.Status.DRAFT,
+        )
+
+        self.client.force_login(self.grader)
+
+        response = self.client.get(
+            reverse(
+                "grader_assignment_detail",
+                args=[self.assigned_course.id, assignment.id],
+            )
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    
+    def test_grader_can_download_submission(self):
+        submission = self.create_test_submission()
+
+        with tempfile.TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                submission.file.save(
+                    "test_submission.txt",
+                    ContentFile(b"Student assignment"),
+                    save=True,
+                )
+
+                self.client.force_login(self.grader)
+
+                response = self.client.get(
+                    reverse(
+                        "grader_download_submission",
+                        args=[self.assigned_course.id, submission.id],
+                    )
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    b"".join(response.streaming_content),
+                    b"Student assignment",
+                )
+                self.assertIn(
+                    "attachment;",
+                    response["Content-Disposition"],
+                )
+
+
+class TeacherAssignGraderTests(TestCase):
+
+    def setUp(self):
+        self.teacher = User.objects.create_user(
+            email = "teacher@teacher.com",
+            password = "TestPassword123!",
+            role = User.Role.TEACHER,
+        )
+
+        self.other_teacher = User.objects.create_user(
+            email = "otherteacher@teacher.com",
+            password = "TestPassword123!",
+            role = User.Role.TEACHER,
+        )
+        
+        self.grader = User.objects.create_user(
+            email = "grader@grader.com",
+            password = "TestPassword123!",
+            role= User.Role.GRADER,
+        )
+
+        self.student = User.objects.create_user(
+            email="student@student.com",
+            password="TestPassword123!",
+            role=User.Role.STUDENT,
+        )
+
+        self.course = Course.objects.create(
+            name="Algebra I",
+            section="A",
+            teacher=self.teacher,
+        )
+
+        self.url = reverse(
+            "assign_course_grader",
+            args=[self.course.id],
+        )
+
+    def test_teacher_can_see_available_graders(self):
+        self.client.force_login(self.teacher)
+
+        response = self.client.get(
+            reverse("classlist", args=[self.course.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.grader.email)
+        self.assertContains(response, "Assign Grader")
+
+    def test_teacher_can_assign_grader(self):
+        self.client.force_login(self.teacher)
+
+        response = self.client.post(
+            self.url,
+            {"grader_id": self.grader.id},
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("classlist", args=[self.course.id]),
+        )
+
+        self.assertTrue(
+            CourseGrader.objects.filter(
+                course=self.course,
+                grader=self.grader,
+            ).exists()
+        )
+
+    def test_duplicate_assignments_are_prevented(self):
+        self.client.force_login(self.teacher)
+
+        for _ in range(2):
+            self.client.post(
+                self.url,
+                {"grader_id": self.grader.id},
+            )
+
+        self.assertEqual(
+            CourseGrader.objects.filter(
+                course=self.course,
+                grader=self.grader,
+            ).count(),
+            1,
+        )
+    
+    def test_other_teacher_cannot_assign_grader(self):
+        self.client.force_login(self.other_teacher)
+
+        response = self.client.post(
+            self.url,
+            {"grader_id": self.grader.id},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(CourseGrader.objects.exists())
+
+    def test_student_cannot_assign_grader(self):
+        self.client.force_login(self.student)
+
+        response = self.client.post(
+            self.url,
+            {"grader_id": self.grader.id},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(CourseGrader.objects.exists())
+
+    def test_teacher_cannot_assign_student_as_grader(self):
+        self.client.force_login(self.teacher)
+
+        response = self.client.post(
+            self.url,
+            {"grader_id": self.student.id},
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(CourseGrader.objects.exists())

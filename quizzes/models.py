@@ -138,4 +138,40 @@ class QuizAttempt(models.Model):
         ]
         verbose_name = "Quiz Attempt"
         verbose_name_plural = "Quiz Attempts"
+
+
+class QuizQuestionTiming(models.Model):
+    attempt = models.ForeignKey(
+        QuizAttempt,
+        on_delete=models.CASCADE,
+        related_name="question_timings",
+    )
+    question = models.ForeignKey(
+        QuizQuestion,
+        on_delete=models.CASCADE,
+        related_name="timings",
+    )
+
+    seconds = models.PositiveIntegerField(default=0)
+    opened_at = models.DateTimeField(null=True, blank=True)
+    first_opened_at = models.DateTimeField(null=True, blank=True)
+    visit_count = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["attempt", "question"],
+                name="unique_attempt_question_timing",
+            ),
+        ]
+        verbose_name = "Quiz Question Timing"
+        verbose_name_plural = "Quiz Question Timings"
+
+    def __str__(self):
+        return (
+            f"{self.attempt.student} - {self.attempt.quiz.title} "
+            f"(attempt {self.attempt.attempt_number}) "
+            f"question {self.question.position}: {self.seconds}s"
+        )
     
