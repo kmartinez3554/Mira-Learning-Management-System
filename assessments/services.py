@@ -11,12 +11,9 @@ from .models import Assignment, Submission
 
 TARGET_GRADE = Decimal('70')
 
-"""Summarize one percentage per student using linear percentile interpolation.
+"""Summarize student grades using averages and fixed grade bands.
 
     Math references I used:
-    - For n sorted grades and percentile p, the zero-based position
-      is (n - 1) * p / 100. Make buckets using quantiles so if someone gets 64 percent they get sorted into the 60% bucket.
-      https://numpy.org/doc/stable/reference/generated/numpy.quantile.html#notes
     - Mean is sum(grades) / n. Median uses Python's statistics.median
       https://docs.python.org/3.14/library/statistics.html#statistics.mean
       https://docs.python.org/3.14/library/statistics.html#statistics.median
@@ -27,23 +24,12 @@ TARGET_GRADE = Decimal('70')
     """
 def calculate_grade_distribution(percentages):
     
-    grades = sorted(percentages)
-    percentiles = dict.fromkeys((75, 50, 25, 10))
+    grades = list(percentages)
     bands = [
         {'label': label, 'count': 0, 'percent': 0}
         for label in ('Below 60%', '60% to under 70%', '70% to under 80%', '80% to under 90%', '90% and above')
     ]
     if grades:
-        for percentile in percentiles:
-            position = Decimal(len(grades) - 1) * percentile / 100
-            
-            lower = int(position)
-            upper = min(lower + 1, len(grades) - 1)
-
-            percentiles[percentile] = round(
-                grades[lower] + (grades[upper] - grades[lower]) * (position - lower), 2,
-            )
-
         for grade in grades:
             bands[bisect_right((60, 70, 80, 90), grade)]['count'] += 1
 
@@ -54,7 +40,6 @@ def calculate_grade_distribution(percentages):
         'student_count': len(grades),
         'mean': round(sum(grades) / len(grades), 2) if grades else None,
         'median': round(median(grades), 2) if grades else None,
-        'percentiles': percentiles,
         'bands': bands,
     }
 
@@ -144,7 +129,6 @@ def calculate_class_grade_stats(course, *, include_students=False):
     stats = {
         'class_average': distribution['mean'],
         'graded_student_count': distribution['student_count'],
-        'percentiles': distribution['percentiles'],
     }
     if include_students:
         student_ids = [

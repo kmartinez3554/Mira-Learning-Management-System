@@ -19,13 +19,11 @@ from assessments.services import (
     calculate_course_grade_distribution,
 )
 from assessments.forms import AssignmentForm
-from quizzes.services import (
-    calculate_course_quiz_statistics,
-    calculate_question_time_stats,
-)
+from quizzes.services import calculate_course_quiz_statistics
 from question_bank.models import AssignmentQuestion
 from .forms import CourseForm
 from .documents import generate_assignment_files
+from .charts import render_grade_distribution
 from .services import (
     count_enrolled_students, count_incomplete_assignments,
     students_with_incomplete_assignments,
@@ -331,9 +329,17 @@ def course_grades(request, course_id):
 @login_required
 def course_statistics(request, course_id):
     course = get_object_or_404(Course, pk=course_id, teacher=request.user)
+
     quiz_statistics = calculate_course_quiz_statistics(course)
     stats = calculate_class_grade_stats(course, include_students=True)
     distribution = calculate_course_grade_distribution(course)
+
+    # Draw from the distributions already calculated above.
+    distribution['chart_data_uri'] = render_grade_distribution(distribution)
+
+    for quiz in quiz_statistics:
+        quiz['results']['chart_data_uri'] = render_grade_distribution(quiz['results'])
+
     return render(request, 'courses/statistics/course_statistics.html', {
         **stats,
         'class_average': distribution['mean'],
@@ -349,7 +355,6 @@ def course_statistics(request, course_id):
         'quizzes_awaiting_completion': sum(
             len(quiz['incomplete_students']) for quiz in quiz_statistics if quiz['is_open']
         ),
-        'question_time_stats': calculate_question_time_stats(course),
     })
 
 

@@ -596,12 +596,6 @@ class QuizTests(TestCase):
         self.assertEqual(stats[self.mc_question.id]["median_seconds"], 60)
         self.assertEqual(stats[self.tf_question.id]["median_seconds"], 120)
 
-    def test_statistics_page_loads_question_time_backend(self):
-        self.client.force_login(self.teacher)
-        response = self.client.get(reverse("course_statistics", args=[self.course.id]))
-
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("question_time_stats", response.context)
 
     def test_refresh_and_pause_do_not_add_visits(self):
         quiz = self.make_quiz()

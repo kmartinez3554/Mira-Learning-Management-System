@@ -1,0 +1,43 @@
+{% if distribution.student_count %}
+    <p>Based on {{ distribution.student_count }} graded student{{ distribution.student_count|pluralize }}.</p>
+    <p>Mean {{ distribution.mean|floatformat:2 }}%. Median {{ distribution.median|floatformat:2 }}%.</p>
+
+    <figure>
+        <figcaption>Grade distribution</figcaption>
+
+        {% if distribution.chart_data_uri %}
+            {# The PNG is generated from the same data as the table. #}
+            <img
+                src="{{ distribution.chart_data_uri }}"
+                class="img-fluid"
+                width="840"
+                height="420"
+                alt="Grade distribution showing student counts in each grade band. Exact values follow in the table."
+            >
+        {% endif %}
+
+        {# Keep the exact values available as readable text alongside the chart. #}
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Grade band</th>
+                    <th scope="col">Students</th>
+                    <th scope="col">Percentage</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for band in distribution.bands %}
+                    <tr>
+                        <th scope="row">{{ band.label }}</th>
+                        <td>{{ band.count }}</td>
+                        <td>
+                            {{ band.percent|floatformat:1 }}%
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </figure>
+{% else %}
+    <p>No graded results are available yet.</p>
+{% endif %}

@@ -25,6 +25,6 @@ def run_seed():
         "students": sum(
             len(students) for students in rosters.values()
         ),
-        "questions": len(questions),
+        "questions": len(questions) + statistics["questions"],
         "quizzes": len(premade_quizzes) + statistics["quizzes"],
     }
