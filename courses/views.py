@@ -18,7 +18,10 @@ from assessments.services import (
     calculate_class_average,
 )
 from assessments.forms import AssignmentForm
-from quizzes.services import count_quizzes_awaiting_completion
+from quizzes.services import (
+    calculate_question_time_stats,
+    count_quizzes_awaiting_completion,
+)
 from question_bank.models import AssignmentQuestion
 from .forms import CourseForm
 from .documents import generate_assignment_files
@@ -340,6 +343,7 @@ def course_statistics(request, course_id):
         'incomplete_students': students_with_incomplete_assignments(course),
         'awaiting_grading': assignments_awaiting_grading(course),
         'quizzes_awaiting_completion': count_quizzes_awaiting_completion(course),
+        'question_time_stats': calculate_question_time_stats(course),
     })
 
 
