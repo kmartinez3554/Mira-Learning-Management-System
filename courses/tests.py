@@ -10,12 +10,13 @@ from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from assessments.models import Assignment, Submission
 from .models import Course, Enrollment, CourseGrader
 from quizzes.models import Quiz
+from courses.models import Course, Enrollment
 
 User = get_user_model()
 
@@ -392,6 +393,17 @@ class CourseListTests(TestCase):
         self.assertEqual(response.context['class_average'], Decimal('80.00'))
         self.assertEqual(response.context['graded_student_count'], 2)
         self.assertContains(response, '80.00%')
+
+    def test_student_can_see_work_to_do_widget(self):
+        self.client.force_login(self.student)
+
+        response = self.client.get(
+            reverse("course_list")
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Work To Do")
+        self.assertContains(response, "Calendar")
 
 
 class CourseCreationValidationTests(TestCase):
@@ -2031,3 +2043,169 @@ class TeacherAssignGraderTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
         self.assertFalse(CourseGrader.objects.exists())
+
+class CalendarNavigationTests(TestCase):
+    def setUp(self):
+        self.student = User.objects.create_user(
+            email = 'calendar@calendar.com',
+            password = 'TestPassword123!',
+            role = User.Role.STUDENT,
+        )
+
+    def test_student_can_view_calendar(self):
+        self.client.force_login(self.student)
+
+        response = self.client.get(
+            reverse('calendar')
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(
+            response,
+            'courses/calendar.html'
+        )
+        self.assertContains(response, 'My Calendar')
+
+    def test_work_to_do_widget_links_to_calendar(self):
+        self.client.force_login(self.student)
+
+        response = self.client.get(
+            reverse('course_list')
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Work To Do')
+        self.assertContains(
+            response,
+            'href="/calendar/"'
+        )
+
+class CalendarDueDatesTests(TestCase):
+
+    def setUp(self):
+        self.teacher = User.objects.create_user(
+            email="teacher@teacher.com",
+            password="TestPassword123!",
+            role=User.Role.TEACHER,
+        )
+
+        self.student = User.objects.create_user(
+            email="student@student.com",
+            password="TestPassword123!",
+            role=User.Role.STUDENT,
+        )
+
+        self.course = Course.objects.create(
+            name="Algebra I",
+            section="A",
+            teacher=self.teacher,
+        )
+
+        Enrollment.objects.create(
+            course=self.course,
+            student=self.student,
+        )
+
+        self.client.force_login(self.student)
+
+    def due_date(self, day):
+        return timezone.make_aware(
+            datetime(2026, 11, day, 17, 0)
+        )
+
+    def test_calendar_shows_assignment_due_date(self):
+        Assignment.objects.create(
+            course=self.course,
+            title="Algebra HW",
+            due_at=self.due_date(18),
+            status=Assignment.Status.PUBLISHED,
+        )
+
+        response = self.client.get(
+            reverse("calendar"),
+            {"year": 2026, "month": 11},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Algebra HW")
+        self.assertContains(response, "November 2026")
+
+    def test_calendar_shows_quiz_due_date(self):
+        Quiz.objects.create(
+            course=self.course,
+            title="Algebra Quiz",
+            due_at=self.due_date(20),
+            status=Quiz.Status.PUBLISHED,
+        )
+
+        response = self.client.get(
+            reverse("calendar"),
+            {"year": 2026, "month": 11},
+        )
+
+        self.assertContains(response, "Algebra Quiz")
+
+    def test_same_course_events_have_same_color(self):
+        Assignment.objects.create(
+            course=self.course,
+            title="Algebra Unique Assignment Color",
+            due_at=self.due_date(18),
+            status=Assignment.Status.PUBLISHED,
+        )
+
+        Quiz.objects.create(
+            course=self.course,
+            title="Algebra Unique Quiz Color",
+            due_at=self.due_date(20),
+            status=Quiz.Status.PUBLISHED,
+        )
+
+        response = self.client.get(
+            reverse("calendar"),
+            {"year": 2026, "month": 11},
+        )
+
+        events = [
+            event
+            for week in response.context["weeks"]
+            for day in week
+            for event in day["events"]
+        ]
+
+        assignment_event = next(
+            event for event in events
+            if event["title"] == "Algebra Unique Assignment Color"
+        )
+
+        quiz_event = next(
+            event for event in events
+            if event["title"] == "Algebra Unique Quiz Color"
+        )
+
+        self.assertEqual(
+            assignment_event["color"],
+            quiz_event["color"],
+        )
+
+
+    def test_calendar_assignment_links_to_correct_course(self):
+        assignment = Assignment.objects.create(
+            course=self.course,
+            title="Clickable Homework",
+            due_at=self.due_date(18),
+            status=Assignment.Status.PUBLISHED,
+        )
+
+        response = self.client.get(
+            reverse("calendar"),
+            {"year": 2026, "month": 11},
+        )
+
+        expected_url = (
+            reverse("assignment_list", args=[self.course.id])
+            + f"#assignment-{assignment.id}"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, expected_url)
+        self.assertContains(response, "Clickable Homework")
