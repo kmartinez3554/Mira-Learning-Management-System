@@ -59,7 +59,7 @@
                                 </div>
                                 {% if day.in_month %}            
 
-                                    {% for event in day.events %}
+                                    {% for event in day.visible_events %}
                                         {% if event.url %}
                                             <a href="{{ event.url }}" class="d-block text-decoration-none" aria-label="Open {{ event.type }}: {{ event.title }}">
                                         {% endif %}
@@ -78,6 +78,12 @@
                                             </a>
                                         {% endif %}
                                     {% endfor %}
+                                    {% if day.extra_count > 0 %}
+                                        <a href="{% url 'calendar_day' day.date.year day.date.month day.date.day %}" class="btn btn-outline-primary btn-sm w-100 mt-1">
+                                            +{{ day.extra_count }} more
+                                            — View all work
+                                        </a>
+                                    {% endif %}
                                 {% endif %}
                             </td>
                             {% endfor %}

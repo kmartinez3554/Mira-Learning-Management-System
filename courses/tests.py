@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from decimal import Decimal
 
 from assessments.models import Assignment, Submission
@@ -2231,3 +2231,57 @@ class CalendarDueDatesTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, expected_url)
         self.assertContains(response, "Test Quiz")
+
+    def test_calendar_shows_more_link_for_three_events(self):
+        for i in range(3):
+            Assignment.objects.create(
+                course=self.course,
+                title=f"Test Homework {i + 1}",
+                due_at=self.due_date(18),
+                status=Assignment.Status.PUBLISHED,
+            )
+
+        response = self.client.get(
+            reverse("calendar"),
+            {"year": 2026, "month": 11},
+        )
+
+        day = next(
+            day
+            for week in response.context["weeks"]
+            for day in week
+            if day["date"] == date(2026, 11, 18)
+        )
+
+        self.assertEqual(len(day["visible_events"]), 2)
+        self.assertEqual(day["extra_count"], 1)
+
+        self.assertContains(response, "+1 more")
+
+    def test_calendar_day_shows_all_assignments_and_quizzes(self):
+        for i in range(2):
+            Assignment.objects.create(
+                course=self.course,
+                title=f"Test Homework {i + 1}",
+                due_at=self.due_date(18),
+                status=Assignment.Status.PUBLISHED,
+            )
+
+        Quiz.objects.create(
+            course=self.course,
+            title="Test Quiz",
+            due_at=self.due_date(18),
+            status=Quiz.Status.PUBLISHED,
+        )
+
+        response = self.client.get(
+            reverse("calendar_day", args=[2026, 11, 18])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["events"]), 3)
+
+        self.assertContains(response, "Test Homework 1")
+        self.assertContains(response, "Test Homework 2")
+        self.assertContains(response, "Test Quiz")
+        self.assertContains(response, "Back to Calendar")
