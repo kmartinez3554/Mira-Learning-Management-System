@@ -2285,3 +2285,31 @@ class CalendarDueDatesTests(TestCase):
         self.assertContains(response, "Test Homework 2")
         self.assertContains(response, "Test Quiz")
         self.assertContains(response, "Back to Calendar")
+
+    def test_calendar_filters_by_assessment_type(self):
+        Assignment.objects.create(
+            course=self.course,
+            title="Test Homework",
+            due_at=self.due_date(18),
+            status=Assignment.Status.PUBLISHED,
+        )
+
+        Quiz.objects.create(
+            course=self.course,
+            title="Test Quiz",
+            due_at=self.due_date(18),
+            status=Quiz.Status.PUBLISHED,
+        )
+
+        response = self.client.get(
+            reverse("calendar"),
+            {
+                "year": 2026,
+                "month": 11,
+                "type": "quiz",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Test Quiz")
+        self.assertNotContains(response, "Test Homework")

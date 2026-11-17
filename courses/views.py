@@ -121,6 +121,27 @@ def calendar_view(request):
             enrollments__student = request.user).order_by("id")
     )
 
+    selected_course = request.GET.get("course", "all")
+    selected_type = request.GET.get("type", "all")
+
+    if selected_type not in ("all", "assignment", "quiz"):
+        selected_type = "all"
+
+    valid_course_ids = {
+        str(course.id) for course in enrolled_courses
+    }
+
+    if selected_course != "all" and selected_course not in valid_course_ids:
+        selected_course = "all"
+
+    if selected_course == "all":
+        filtered_courses = enrolled_courses
+    else:
+        filtered_courses = [
+            course for course in enrolled_courses
+            if str(course.id) == selected_course
+        ]
+
     course_colors = [
         "primary",
         "success",
@@ -143,21 +164,26 @@ def calendar_view(request):
         for course in enrolled_courses
     ]
 
-    assignments = Assignment.objects.filter(
-        course__in=enrolled_courses,
-        due_at__date__year=year,
-        due_at__date__month=month,
-    ).exclude(
-        status=Assignment.Status.DRAFT
-    ).select_related("course")
+    assignments = Assignment.objects.none()
+    quizzes = Quiz.objects.none()
 
-    quizzes = Quiz.objects.filter(
-        course__in=enrolled_courses,
-        due_at__date__year=year,
-        due_at__date__month=month,
-    ).exclude(
-        status=Quiz.Status.DRAFT
-    ).select_related("course")
+    if selected_type in ("all", "assignment"):
+        assignments = Assignment.objects.filter(
+            course__in=filtered_courses,
+            due_at__date__year=year,
+            due_at__date__month=month,
+        ).exclude(
+            status=Assignment.Status.DRAFT
+        ).select_related("course")
+
+    if selected_type in ("all", "quiz"):
+        quizzes = Quiz.objects.filter(
+            course__in=filtered_courses,
+            due_at__date__year=year,
+            due_at__date__month=month,
+        ).exclude(
+            status=Quiz.Status.DRAFT
+        ).select_related("course")
 
     events_by_date = defaultdict(list)
 
@@ -219,6 +245,8 @@ def calendar_view(request):
                 "events": events,
                 "visible_events": events[:2],
                 "extra_count": max(len(events) - 2, 0),
+                "selected_course": selected_course,
+                "selected_type": selected_type,
             })
 
         weeks.append(days)
@@ -232,6 +260,11 @@ def calendar_view(request):
             "previous_month": previous_month,
             "next_month": next_month,
             "course_legend": course_legend,
+            "enrolled_courses": enrolled_courses,
+            "selected_course": selected_course,
+            "selected_type": selected_type,
+            "year": year,
+            "month": month,
         }
     )
 
