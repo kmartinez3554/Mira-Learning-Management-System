@@ -192,6 +192,10 @@ def calendar_view(request):
             "time": timezone.localtime(
                 quiz.due_at
             ).strftime("%I:%M %p"),
+            "url": reverse(
+                "quizzes:quiz_take",
+                args=[quiz.course_id, quiz.id]
+            ),
         })
 
     month_calendar = calendar.Calendar(firstweekday=6)

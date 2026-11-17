@@ -58,9 +58,10 @@
                                     </span>
                                 </div>
                                 {% if day.in_month %}            
+
                                     {% for event in day.events %}
-                                        {% if event.type == "Assignment" %}
-                                            <a href="{{ event.url }}" class="d-block text-decoration-none">
+                                        {% if event.url %}
+                                            <a href="{{ event.url }}" class="d-block text-decoration-none" aria-label="Open {{ event.type }}: {{ event.title }}">
                                         {% endif %}
                                         <div class="border border-{{ event.color }} bg-{{ event.color }}-subtle text-{{ event.color }}-emphasis rounded p-2 mb-2 small">
                                             <div class="fw-semibold">
@@ -73,7 +74,7 @@
                                                 {{ event.type }} · Due {{ event.time }}
                                             </div>
                                         </div>
-                                        {% if event.type == "Assignment" %}
+                                        {% if event.url %}
                                             </a>
                                         {% endif %}
                                     {% endfor %}

@@ -2209,3 +2209,25 @@ class CalendarDueDatesTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, expected_url)
         self.assertContains(response, "Clickable Homework")
+
+    def test_calendar_quiz_has_correct_url(self):
+        quiz = Quiz.objects.create(
+            course=self.course,
+            title="Test Quiz",
+            due_at=self.due_date(18),
+            status=Quiz.Status.PUBLISHED,
+        )
+
+        response = self.client.get(
+            reverse("calendar"),
+            {"year": 2026, "month": 11}
+        )
+
+        expected_url = reverse(
+            "quizzes:quiz_take",
+            args=[self.course.id, quiz.id]
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, expected_url)
+        self.assertContains(response, "Test Quiz")
