@@ -396,9 +396,11 @@ Requirements:
 ## UI and Refinement - Fatima Raza
 
 - UI-1: Support switching between dark mode and light mode from header.                                                               : Users can switch from light to dark mode.
-- UI-2: Use consistent color coding for courses that a user may assign to a course.                                                   : Users can add a color to the course.
-- UI-3: Refine page layouts and navigation.                                                                                           : Pages can be accessed easier within one another.
-- UI-4: Ensure consistent styling across pages using Bootstrap.                                                                       : All pages have nice styling.
+- UI-2: Use consistent color coding for courses that a user may assign to a course by a teacher.                                      : Teachers can add a color to the course.
+- UI-3: Allow a teacher to add or change a course banner from course dashboard on an already created course.                          : Teacher can add a banner or change it from course dashboard widget.
+- UI-4: Have a fuzzy search bar for "Grade submissions" to filter based on assignment and student on Grades page.                     : Teachers can search and filter submissions based on student and assignment.
+- UI-5: Have students overall course grade widget display right under notifications widget.                                           : Student can see overall course grade higher on the dashboard page.
+- UI-6: Ensure consistent styling across pages using Bootstrap.                                                                       : All pages have nice styling.
 
 - FAILURE CASE - Users cant change page color or assign colors to a course. Users dont have quick access between pages.
 
@@ -410,13 +412,37 @@ Requirements:
 
 - FAILURE CASE - Students can't access textbook or receive hints.
 
-## Performance Testing - Hammy Siddiqui
+## Assignments / Submission - /{course_id}/Assignments - Roman Ralon
 
-- PERFORM-1: Measure how the page responds to large amounts of data.                                                                  : Page responds normal to large amount of data.
-- PERFORM-2: Measure database query execution times.                                                                                  : Query times get measured.
-- PERFORM-3: Measure how long it takes to update student grades.                                                                      : Updating students grades gets measured. 
+- TASUB-5: Teacher can delete or unpublish a created assignment and have the option to edit an assignment.                            : Teacher can edit or delete an assignment.
+- TASUB-6: Teacher can click on an assignment see which students have submitted and which haven't.                                    : Sees classlist completion of an assignment similar to quizzes view.
+- TASUB-7: Teacher can download if a submission has been made from the student.                                                       : Teacher can see student completed assignment and next to completion status is a download link for the submission.
+- TASUB-8: Have a fuzzy search bar for assignments to be filtered based on name, status of assignment and due date.                   : ALL USERS can search and filter assignments.
 
-- FAILURE CASE - Query times take too late, or page is unstable due to large amount of data.
+- FAILURE CASE - Teacher can't create an assignment or assign problems from the question bank.
+
+## Calendar - Kevin Martinez
+
+- DATE-7: Allow students to navigate directly to a quiz from the calendar.                                                            : Users can click on the quiz and be taken to it from the calendar.    
+- DATE-8: If a day has more than 2 assignments the student should be able to click on that day to view full list of assignments.      : User can click on a day that has more than two assignments to see list of all other assignments and quizzes.
+- DATE-9: There is a filter bar that allows student to sort by class and assignment/quiz.                                             : User can sort based on course and assignment/quiz and calendar dynamically changes.   
+
+- FAILURE CASE - Users can't access calendar or calendar does display assignments or quizzes based on course for the user.
+
+## Statistics - Brian Cazares
+
+- STATS-6: Implement reusable statistic for tracking time spent per question for a quiz.                                              : Time spent answering each question is recorded and can be seen on stats page for a given quiz.
+- STATS-9: Add a filter to the quizzes stat section to filter based on name of quiz or if the quiz is open/closed.                    : User can sort quizzes based on name and status of quiz. 
+
+
+- FAILURE CASE - Users can't see statistics on dashboard for each course.
+
+## Teacher - /{course_id}/Quiz Page - Hammy Siddiqui
+
+- TQUIZ-10: When a teacher views the quiz completion, they can navigate to see the results of the students quiz.                       : Teacher can see the page the student sees when submitting a quiz displaying overall grade, and what answers are right or wrong. 
+- TSQUIZ-5: Have a fuzzy search bar for quizzes to be filtered based on name, status of quiz, number of attempts(for student) and due date.      : ALL USERS can search and filter quizzes.
+
+- FAILURE CASE - Teacher can't create a quiz or see how many students have completed the quiz.
 
 
 Depends on: Demo 1, Demo 2, and Demo 3 functionality, existing page layouts and navigation, assignment and quiz functionality, question attempts and feedback, student resource storage, and a working database for performance testing.
