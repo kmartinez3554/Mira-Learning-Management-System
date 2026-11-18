@@ -40,8 +40,8 @@
         </p>
 
         <p class="text-muted">
-            Browse shared question templates by subject,
-            topic, unit, and difficulty.
+            Browse shared question templates by Subject,
+            Topic, Unit, Difficulty and Problem Type.
         </p>
     </div>
 
@@ -52,6 +52,7 @@
             <h2 class="h5 mb-3">Search and Filter</h2>
 
             <form method="get">
+                <div class="row g-3">
 
                 <!-- Search -->
                 <div class="col-12">
@@ -69,36 +70,61 @@
                     >
                 </div>
                     
-                    <!-- Subject -->
+                    <!-- Subject Dropdown -->
                     <div class="col-md-6">
-                        <label for ="subject" class="form-label">
+
+                        <label for="subject" class="form-label">
                             Subject
                         </label>
-                    
-                        <input
-                            type="text"
-                            class="form-control"
+
+                        <select
+                            class="form-select"
                             id="subject"
                             name="subject"
-                            value="{{ subject }}"
-                            placeholder="e.g. Mathematics"
                         >
-                    </div>
+                            <option value="">
+                                All Subjects
+                            </option>
 
-                    <!-- Topic -->
+                            {% for option in subject_options %}
+                                <option
+                                    value="{{ option }}"
+                                    {% if subject == option %}selected{% endif %}
+                                >
+                                    {{ option }}
+                                </option>
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+                    <!-- Topic Dropdown -->
                     <div class="col-md-6">
-                        <label for ="topic" class="form-label">
+
+                        <label for="topic" class="form-label">
                             Topic
                         </label>
-                    
-                        <input
-                            type="text"
-                            class="form-control"
+
+                        <select
+                            class="form-select"
                             id="topic"
                             name="topic"
-                            value="{{ topic }}"
-                            placeholder="e.g. Addition"
                         >
+                            <option value="">
+                                All Topics
+                            </option>
+
+                            {% for option in topic_options %}
+                                <option
+                                    value="{{ option }}"
+                                    {% if topic == option %}selected{% endif %}
+                                >
+                                    {{ option }}
+                                </option>
+                            {% endfor %}
+
+                        </select>
+
                     </div>
 
                     <!-- Unit -->
@@ -141,6 +167,32 @@
                         </select>
                     </div>
 
+                    <!-- Problem Type -->
+                    <div class="col-md-6">
+                        <label for="problem_type" class="form-label">
+                            Problem Type
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="problem_type"
+                            name="problem_type"
+                        >
+                            <option value="">
+                                All Problem Types
+                            </option>
+
+                            {% for value, label in problem_type_choices %}
+                                <option
+                                    value="{{ value }}"
+                                    {% if problem_type == value %}selected{% endif %}
+                                >
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
                     <!-- Sorting-->
                     <div class="col-md-6">
                         <label for="sort" class="form-label">
@@ -159,12 +211,12 @@
 
                             <option value="subject"
                                 {% if sort == "subject" %}selected{% endif %}>
-                                Subject
+                                Subject (A-Z)
                             </option>
 
                             <option value="subject_desc"
                                 {% if sort == "subject_desc" %}selected{% endif %}>
-                                Subject Z-A
+                                Subject (Z-A)
                             </option>
 
                             <option value="difficulty"
@@ -251,16 +303,47 @@
                     <hr>
 
                     <!-- Example Question and Answer -->
-                     {% with example=template.variations.all|first %}
+                    {% with example=template.variations.all|first %}
 
                         {% if example %}
 
                             <h4 class="h6">Example Question</h4>
 
-                            <p class="card-text">
-                                {{ example.rendered_question }}
-                            </p>
+                            <!-- Display formatted question if available -->
+                            {% if example.parameters.math_question %}
 
+                                <p class="card-text">
+                                    {{ example.parameters.math_question }}
+                                </p>
+
+                                <!-- Display formatted Multiple Choice options -->
+                                {% if example.parameters.math_choices %}
+
+                                    <ul class="list-unstyled ps-3">
+
+                                        {% for choice in example.parameters.math_choices %}
+
+                                            <li class="mb-1">
+                                                <strong>{{ choice.value }}.</strong>
+                                                {{ choice.label }}
+                                            </li>
+
+                                        {% endfor %}
+
+                                    </ul>
+
+                                {% endif %}
+
+                            {% else %}
+
+                                <!-- Display original question when no math formatting exists -->
+                                <p class="card-text">
+                                    {{ example.rendered_question }}
+                                </p>
+
+                            {% endif %}
+
+                            <!-- Correct Answer -->
                             <div class="bg-body-tertiary rounded p-3 mt-3">
 
                                 <h5 class="h6">
@@ -268,20 +351,18 @@
                                 </h5>
 
                                 <p class="mb-0">
-                                    {{ example.rendered_answer }}
+                                    {{ example.parameters.math_answer|default:example.rendered_answer }}
                                 </p>
-                            
+
                             </div>
-                        
+
                         {% else %}
-                            
+
                             <p class="text-muted mb-0">
-                                No example question has been
-                                saved for this template yet.
+                                No example question has been saved for this template yet.
                             </p>
 
                         {% endif %}
-
 
                     {% endwith %}
 
@@ -357,5 +438,16 @@
     </div>
 
 </div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<!-- MathJax: format mathematical equations on the Question Bank page -->
+<script
+    defer
+    src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js">
+</script>
 
 {% endblock %}
