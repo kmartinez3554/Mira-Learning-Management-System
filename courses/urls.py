@@ -76,6 +76,31 @@ urlpatterns = [
         name='assignment_create',
     ),
     path(
+        '<int:course_id>/assignments/<int:assignment_id>/edit/',
+        views.assignment_edit,
+        name='assignment_edit',
+    ),
+    path(
+        '<int:course_id>/assignments/<int:assignment_id>/unpublish/',
+        views.assignment_unpublish,
+        name='assignment_unpublish',
+    ),
+    path(
+        '<int:course_id>/assignments/<int:assignment_id>/delete/',
+        views.assignment_delete,
+        name='assignment_delete',
+    ),
+    path(
+        '<int:course_id>/assignments/<int:assignment_id>/submissions/',
+        views.assignment_submissions,
+        name='assignment_submissions',
+    ),
+    path(
+        '<int:course_id>/assignments/<int:assignment_id>/submissions/<int:submission_id>/download/',
+        views.assignment_submission_download,
+        name='assignment_submission_download',
+    ),
+    path(
         '<int:course_id>/assignments/<int:assignment_id>/publish/',
         views.assignment_publish,
         name='assignment_publish',

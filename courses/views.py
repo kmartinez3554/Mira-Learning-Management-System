@@ -1,12 +1,13 @@
 import os
 import calendar
+from difflib import SequenceMatcher
 
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db.models import Count, Q
+from django.db.models import Count, ProtectedError, Q
 from django.http import FileResponse, Http404, JsonResponse
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
@@ -735,7 +736,9 @@ def is_grader_of(request, course):
 
 
 def assignment_page(request, course, is_course_teacher, form=None, is_course_grader=False):
-    assignments = list(visible_assignments(course, is_course_teacher))
+    assignments, filters = filter_assignments(
+        request, list(visible_assignments(course, is_course_teacher))
+    )
 
     if is_course_teacher:
         problem_counts = dict(
@@ -744,8 +747,15 @@ def assignment_page(request, course, is_course_teacher, form=None, is_course_gra
             .values_list("assignment")
             .annotate(total=Count("id"))
         )
+        submission_counts = dict(
+            Submission.objects.filter(assignment__course=course)
+            .order_by()
+            .values_list("assignment")
+            .annotate(total=Count("id"))
+        )
         for assignment in assignments:
             assignment.problem_count = problem_counts.get(assignment.id, 0)
+            assignment.submission_count = submission_counts.get(assignment.id, 0)
     elif not is_course_grader:
         my_submissions = {
             submission.assignment_id: submission
@@ -769,6 +779,13 @@ def assignment_page(request, course, is_course_teacher, form=None, is_course_gra
             "too_long_id": int_param(request, "toolong"),
             "created_id": int_param(request, "created"),
             "published_id": int_param(request, "published"),
+            "updated_id": int_param(request, "updated"),
+            "unpublished_id": int_param(request, "unpublished"),
+            "deleted": request.GET.get("deleted") == "1",
+            "delete_blocked": request.GET.get("deleteblocked") == "1",
+            "filters": filters,
+            "status_choices": STAFF_STATUS_FILTERS if is_course_teacher else STUDENT_STATUS_FILTERS,
+            "enrolled_count": course.enrollments.count(),
             "comment_max_length": COMMENT_MAX_LENGTH,
         }
     )
@@ -1267,4 +1284,200 @@ def grader_assignment_detail(request, course_id, assignment_id):
             "course": course,
             "assignment": assignment,
         },
+    )
+
+
+STAFF_STATUS_FILTERS = [
+    (Assignment.Status.DRAFT, "Draft"),
+    (Assignment.Status.PUBLISHED, "Open"),
+    (Assignment.Status.CLOSED, "Closed"),
+]
+STUDENT_STATUS_FILTERS = [
+    (Assignment.Status.PUBLISHED, "Open"),
+    (Assignment.Status.CLOSED, "Closed"),
+]
+
+
+def assignment_matches(query, assignment):
+    title = assignment.title.lower()
+    if query in title:
+        return True
+    if SequenceMatcher(None, query, title).ratio() >= 0.6:
+        return True
+    return any(
+        SequenceMatcher(None, query, word).ratio() >= 0.75
+        for word in title.split()
+    )
+
+
+def filter_assignments(request, assignments):
+    query = request.GET.get("q", "").strip()
+    status = request.GET.get("status", "")
+    due = request.GET.get("due", "")
+    now = timezone.now()
+
+    if query:
+        assignments = [a for a in assignments if assignment_matches(query.lower(), a)]
+    if status in Assignment.Status.values:
+        assignments = [a for a in assignments if a.status == status]
+    if due == "week":
+        assignments = [a for a in assignments if a.due_at and now <= a.due_at <= now + timedelta(days=7)]
+    elif due == "upcoming":
+        assignments = [a for a in assignments if a.due_at and a.due_at >= now]
+    elif due == "past":
+        assignments = [a for a in assignments if a.due_at and a.due_at < now]
+    elif due == "none":
+        assignments = [a for a in assignments if not a.due_at]
+
+    filters = {
+        "q": query,
+        "status": status,
+        "due": due,
+        "active": bool(query or status or due),
+    }
+    return assignments, filters
+
+
+def assignment_edit_form(assignment, *args):
+    form = AssignmentForm(*args, instance=assignment)
+    if assignment.status == Assignment.Status.CLOSED:
+        form.fields["status"].choices = [
+            *form.fields["status"].choices,
+            (Assignment.Status.CLOSED, "Closed"),
+        ]
+    return form
+
+
+@login_required
+def assignment_edit(request, course_id, assignment_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    assignment = get_object_or_404(course.assignments, pk=assignment_id)
+    was_published = assignment.status == Assignment.Status.PUBLISHED
+
+    if request.method == "POST":
+        form = assignment_edit_form(assignment, request.POST, request.FILES)
+        if form.is_valid():
+            assignment = form.save()
+            if not was_published and assignment.status == Assignment.Status.PUBLISHED:
+                notify_events.assignment_published(assignment)
+            return redirect(f"{reverse('assignment_list', args=[course.id])}?updated={assignment.id}")
+    else:
+        form = assignment_edit_form(assignment)
+
+    return render(
+        request,
+        "courses/assignments/assignment_edit.html",
+        {
+            "course": course,
+            "assignment": assignment,
+            "form": form,
+        },
+    )
+
+
+@login_required
+@require_POST
+def assignment_unpublish(request, course_id, assignment_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    assignment = get_object_or_404(
+        course.assignments,
+        pk=assignment_id,
+        status=Assignment.Status.PUBLISHED,
+    )
+    assignment.status = Assignment.Status.DRAFT
+    assignment.save(update_fields=["status", "updated_at"])
+    return redirect(f"{reverse('assignment_list', args=[course.id])}?unpublished={assignment.id}")
+
+
+@login_required
+@require_POST
+def assignment_delete(request, course_id, assignment_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    assignment = get_object_or_404(course.assignments, pk=assignment_id)
+    list_url = reverse("assignment_list", args=[course.id])
+
+    if assignment.submissions.exists():
+        return redirect(f"{list_url}?deleteblocked=1")
+
+    try:
+        assignment.delete()
+    except ProtectedError:
+        return redirect(f"{list_url}?deleteblocked=1")
+
+    return redirect(f"{list_url}?deleted=1")
+
+
+@login_required
+def assignment_submissions(request, course_id, assignment_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    assignment = get_object_or_404(course.assignments, pk=assignment_id)
+    submissions = {
+        submission.student_id: submission
+        for submission in assignment.submissions.all()
+    }
+
+    rows = [
+        {
+            "student": enrollment.student,
+            "submission": submissions.get(enrollment.student_id),
+        }
+        for enrollment in course.enrollments.select_related("student")
+    ]
+    rows.sort(key=lambda row: (row["student"].get_full_name() or row["student"].email).lower())
+
+    return render(
+        request,
+        "courses/assignments/assignment_submissions.html",
+        {
+            "course": course,
+            "assignment": assignment,
+            "rows": rows,
+            "submitted_count": sum(1 for row in rows if row["submission"]),
+        },
+    )
+
+
+@login_required
+@require_GET
+def assignment_submission_download(request, course_id, assignment_id, submission_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    submission = get_object_or_404(
+        Submission,
+        pk=submission_id,
+        assignment_id=assignment_id,
+        assignment__course=course,
+    )
+
+    if not submission.file:
+        raise Http404("No attached file on this submission.")
+
+    try:
+        uploaded_file = submission.file.open("rb")
+    except (FileNotFoundError, OSError):
+        raise Http404("Submission file could not be found.")
+
+    return FileResponse(
+        uploaded_file,
+        as_attachment=True,
+        filename=os.path.basename(submission.file.name),
     )
