@@ -40,8 +40,48 @@
 <div class="alert alert-success">Assignment created.</div>
 {% elif published_id %}
 <div class="alert alert-success">Assignment published. Students can see it now.</div>
+{% elif updated_id %}
+<div class="alert alert-success">Assignment updated.</div>
+{% elif unpublished_id %}
+<div class="alert alert-success">Assignment unpublished. Students can no longer see it.</div>
+{% elif deleted %}
+<div class="alert alert-success">Assignment deleted.</div>
+{% elif delete_blocked %}
+<div class="alert alert-danger">This assignment has student submissions, so it can't be deleted. Unpublish it instead.</div>
 {% endif %}
 {% endif %}
+
+<form method="get" class="row g-2 align-items-end mb-4" role="search" aria-label="Search assignments">
+  <div class="col-md-5">
+    <label class="form-label small" for="assignment-search">Search</label>
+    <input type="search" name="q" id="assignment-search" class="form-control" value="{{ filters.q }}" placeholder="Search by name">
+  </div>
+  <div class="col-md-3">
+    <label class="form-label small" for="assignment-status">Status</label>
+    <select name="status" id="assignment-status" class="form-select">
+      <option value="">All statuses</option>
+      {% for value, label in status_choices %}
+      <option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label small" for="assignment-due">Due date</label>
+    <select name="due" id="assignment-due" class="form-select">
+      <option value="">Any time</option>
+      <option value="week"{% if filters.due == "week" %} selected{% endif %}>Due this week</option>
+      <option value="upcoming"{% if filters.due == "upcoming" %} selected{% endif %}>Upcoming</option>
+      <option value="past"{% if filters.due == "past" %} selected{% endif %}>Past due</option>
+      <option value="none"{% if filters.due == "none" %} selected{% endif %}>No due date</option>
+    </select>
+  </div>
+  <div class="col-md-2 d-flex gap-2">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    {% if filters.active %}
+    <a class="btn btn-outline-secondary" href="{% url 'assignment_list' course.id %}">Clear</a>
+    {% endif %}
+  </div>
+</form>
 
 <div class="row g-3">
   {% for assignment in assignments %}
@@ -90,15 +130,44 @@
           <span class="text-body-secondary small">No file attached</span>
           {% endif %}
 
-                    {% if is_course_teacher %}
+          {% if is_course_teacher %}
             <div class="d-flex flex-wrap gap-2 mt-3">
               <a class="btn btn-outline-secondary btn-sm" href="{% url 'assignment_document' course.id assignment.id %}">Problems ({{ assignment.problem_count }})</a>
+              <a class="btn btn-outline-primary btn-sm" href="{% url 'assignment_submissions' course.id assignment.id %}">Submissions ({{ assignment.submission_count }}/{{ enrolled_count }})</a>
+              <a class="btn btn-outline-secondary btn-sm" href="{% url 'assignment_edit' course.id assignment.id %}">Edit</a>
               {% if assignment.status == "draft" %}
               <form method="post" action="{% url 'assignment_publish' course.id assignment.id %}">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-success btn-sm">Publish</button>
               </form>
+              {% elif assignment.status == "published" %}
+              <form method="post" action="{% url 'assignment_unpublish' course.id assignment.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Unpublish</button>
+              </form>
               {% endif %}
+              <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#delete-assignment-{{ assignment.id }}">Delete</button>
+            </div>
+
+            <div class="modal fade" id="delete-assignment-{{ assignment.id }}" tabindex="-1" aria-labelledby="delete-assignment-title-{{ assignment.id }}" aria-hidden="true">
+              <div class="modal-dialog">
+                <div class="modal-content">
+                  <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="delete-assignment-title-{{ assignment.id }}">Delete assignment?</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+                  <div class="modal-body">
+                    <p class="mb-0">This permanently deletes "{{ assignment.title }}".</p>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <form method="post" action="{% url 'assignment_delete' course.id assignment.id %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-danger">Delete assignment</button>
+                    </form>
+                  </div>
+                </div>
+              </div>
             </div>
           {% elif not is_course_grader %}
             {% if assignment.my_submission %}
@@ -148,7 +217,11 @@
   </div>
   {% empty %}
   <div class="col-12">
+    {% if filters.active %}
+    <p class="text-body-secondary">No assignments match your search.</p>
+    {% else %}
     <p class="text-body-secondary">No assignments have been posted yet.</p>
+    {% endif %}
   </div>
   {% endfor %}
 </div>

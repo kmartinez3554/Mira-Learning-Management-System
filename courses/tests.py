@@ -2209,3 +2209,256 @@ class CalendarDueDatesTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, expected_url)
         self.assertContains(response, "Clickable Homework")
+
+
+import shutil
+import tempfile
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from assessments.models import Assignment, Submission
+from courses.models import Course, Enrollment
+
+MANAGE_MEDIA_ROOT = tempfile.mkdtemp()
+
+
+@override_settings(MEDIA_ROOT=MANAGE_MEDIA_ROOT)
+class AssignmentManagementTests(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(MANAGE_MEDIA_ROOT, ignore_errors=True)
+
+    def setUp(self):
+        User = get_user_model()
+        self.teacher = User.objects.create_user(email="mgr.teacher@example.com", password="Testpass123", role="teacher")
+        self.other_teacher = User.objects.create_user(email="mgr.other@example.com", password="Testpass123", role="teacher")
+        self.student = User.objects.create_user(email="mgr.student@example.com", password="Testpass123", role="student")
+        self.student2 = User.objects.create_user(email="mgr.nosub@example.com", password="Testpass123", role="student")
+        self.course = Course.objects.create(name="Algebra", section="101", teacher=self.teacher)
+        Enrollment.objects.create(course=self.course, student=self.student)
+        Enrollment.objects.create(course=self.course, student=self.student2)
+        now = timezone.now()
+        self.homework = Assignment.objects.create(course=self.course, title="Homework 1", status=Assignment.Status.PUBLISHED, due_at=now + timedelta(days=3))
+        self.lab = Assignment.objects.create(course=self.course, title="Lab Report", status=Assignment.Status.PUBLISHED, due_at=now - timedelta(days=3))
+        self.draft = Assignment.objects.create(course=self.course, title="Draft Essay")
+        self.list_url = reverse("assignment_list", args=[self.course.id])
+
+    def url(self, name, assignment):
+        return reverse(name, args=[self.course.id, assignment.id])
+
+    def submit(self, student=None, with_file=True):
+        return Submission.objects.create(
+            assignment=self.homework,
+            student=student or self.student,
+            file=SimpleUploadedFile("work.txt", b"my work") if with_file else "",
+        )
+
+    def test_teacher_sees_manage_buttons(self):
+        self.client.force_login(self.teacher)
+        response = self.client.get(self.list_url)
+        self.assertContains(response, self.url("assignment_edit", self.homework))
+        self.assertContains(response, self.url("assignment_delete", self.homework))
+        self.assertContains(response, self.url("assignment_unpublish", self.homework))
+        self.assertContains(response, self.url("assignment_submissions", self.homework))
+
+    def test_student_does_not_see_manage_buttons(self):
+        self.client.force_login(self.student)
+        response = self.client.get(self.list_url)
+        self.assertNotContains(response, self.url("assignment_edit", self.homework))
+        self.assertNotContains(response, self.url("assignment_delete", self.homework))
+        self.assertNotContains(response, self.url("assignment_submissions", self.homework))
+
+    def test_edit_page_is_prefilled(self):
+        self.client.force_login(self.teacher)
+        response = self.client.get(self.url("assignment_edit", self.homework))
+        self.assertContains(response, 'value="Homework 1"')
+
+    def test_teacher_edits_assignment(self):
+        self.client.force_login(self.teacher)
+        response = self.client.post(self.url("assignment_edit", self.homework), {
+            "title": "Homework 1 Revised",
+            "description": "New instructions",
+            "due_at": "",
+            "points_possible": 50,
+            "status": "published",
+        })
+        self.assertRedirects(response, f"{self.list_url}?updated={self.homework.id}")
+        self.homework.refresh_from_db()
+        self.assertEqual(self.homework.title, "Homework 1 Revised")
+        self.assertEqual(self.homework.points_possible, 50)
+
+    def test_invalid_edit_shows_errors(self):
+        self.client.force_login(self.teacher)
+        response = self.client.post(self.url("assignment_edit", self.homework), {
+            "title": "",
+            "points_possible": 0,
+            "status": "published",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.homework.refresh_from_db()
+        self.assertEqual(self.homework.title, "Homework 1")
+
+    def test_publishing_through_edit_makes_it_visible(self):
+        self.client.force_login(self.teacher)
+        self.client.post(self.url("assignment_edit", self.draft), {
+            "title": "Draft Essay",
+            "points_possible": 100,
+            "status": "published",
+        })
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get(self.list_url), "Draft Essay")
+
+    def test_student_cannot_edit(self):
+        self.client.force_login(self.student)
+        response = self.client.post(self.url("assignment_edit", self.homework), {
+            "title": "Hacked",
+            "points_possible": 100,
+            "status": "published",
+        })
+        self.assertRedirects(response, reverse("course_list"), fetch_redirect_response=False)
+        self.homework.refresh_from_db()
+        self.assertEqual(self.homework.title, "Homework 1")
+
+    def test_other_teacher_cannot_edit(self):
+        self.client.force_login(self.other_teacher)
+        response = self.client.get(self.url("assignment_edit", self.homework))
+        self.assertRedirects(response, reverse("course_list"), fetch_redirect_response=False)
+
+    def test_teacher_unpublishes_assignment(self):
+        self.client.force_login(self.teacher)
+        response = self.client.post(self.url("assignment_unpublish", self.homework))
+        self.assertRedirects(response, f"{self.list_url}?unpublished={self.homework.id}")
+        self.homework.refresh_from_db()
+        self.assertEqual(self.homework.status, Assignment.Status.DRAFT)
+        self.client.force_login(self.student)
+        self.assertNotContains(self.client.get(self.list_url), "Homework 1")
+
+    def test_cannot_unpublish_draft(self):
+        self.client.force_login(self.teacher)
+        response = self.client.post(self.url("assignment_unpublish", self.draft))
+        self.assertEqual(response.status_code, 404)
+
+    def test_student_cannot_unpublish(self):
+        self.client.force_login(self.student)
+        self.client.post(self.url("assignment_unpublish", self.homework))
+        self.homework.refresh_from_db()
+        self.assertEqual(self.homework.status, Assignment.Status.PUBLISHED)
+
+    def test_teacher_deletes_assignment(self):
+        self.client.force_login(self.teacher)
+        response = self.client.post(self.url("assignment_delete", self.draft))
+        self.assertRedirects(response, f"{self.list_url}?deleted=1")
+        self.assertFalse(Assignment.objects.filter(pk=self.draft.pk).exists())
+
+    def test_delete_blocked_when_submissions_exist(self):
+        self.submit()
+        self.client.force_login(self.teacher)
+        response = self.client.post(self.url("assignment_delete", self.homework))
+        self.assertRedirects(response, f"{self.list_url}?deleteblocked=1")
+        self.assertTrue(Assignment.objects.filter(pk=self.homework.pk).exists())
+
+    def test_student_cannot_delete(self):
+        self.client.force_login(self.student)
+        self.client.post(self.url("assignment_delete", self.draft))
+        self.assertTrue(Assignment.objects.filter(pk=self.draft.pk).exists())
+
+    def test_delete_requires_post(self):
+        self.client.force_login(self.teacher)
+        response = self.client.get(self.url("assignment_delete", self.draft))
+        self.assertEqual(response.status_code, 405)
+
+    def test_submissions_page_shows_who_submitted(self):
+        self.submit()
+        self.client.force_login(self.teacher)
+        response = self.client.get(self.url("assignment_submissions", self.homework))
+        self.assertContains(response, "1 of 2 students submitted this assignment.")
+        self.assertContains(response, "mgr.student@example.com")
+        self.assertContains(response, "mgr.nosub@example.com")
+        self.assertContains(response, "Not submitted")
+
+    def test_list_shows_submission_count(self):
+        self.submit()
+        self.client.force_login(self.teacher)
+        self.assertContains(self.client.get(self.list_url), "Submissions (1/2)")
+
+    def test_student_cannot_view_submissions(self):
+        self.client.force_login(self.student)
+        response = self.client.get(self.url("assignment_submissions", self.homework))
+        self.assertRedirects(response, reverse("course_list"), fetch_redirect_response=False)
+
+    def test_teacher_downloads_submission(self):
+        submission = self.submit()
+        self.client.force_login(self.teacher)
+        response = self.client.get(reverse("assignment_submission_download", args=[self.course.id, self.homework.id, submission.id]))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("attachment", response["Content-Disposition"])
+        self.assertEqual(b"".join(response.streaming_content), b"my work")
+
+    def test_download_link_on_submissions_page(self):
+        submission = self.submit()
+        self.client.force_login(self.teacher)
+        response = self.client.get(self.url("assignment_submissions", self.homework))
+        self.assertContains(response, reverse("assignment_submission_download", args=[self.course.id, self.homework.id, submission.id]))
+
+    def test_download_without_file_returns_404(self):
+        submission = self.submit(with_file=False)
+        self.client.force_login(self.teacher)
+        response = self.client.get(reverse("assignment_submission_download", args=[self.course.id, self.homework.id, submission.id]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_student_cannot_download_submissions(self):
+        submission = self.submit(student=self.student2)
+        self.client.force_login(self.student)
+        response = self.client.get(reverse("assignment_submission_download", args=[self.course.id, self.homework.id, submission.id]))
+        self.assertRedirects(response, reverse("course_list"), fetch_redirect_response=False)
+
+    def test_other_teacher_cannot_download(self):
+        submission = self.submit()
+        self.client.force_login(self.other_teacher)
+        response = self.client.get(reverse("assignment_submission_download", args=[self.course.id, self.homework.id, submission.id]))
+        self.assertRedirects(response, reverse("course_list"), fetch_redirect_response=False)
+
+    def test_search_box_shown(self):
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get(self.list_url), 'name="q"')
+
+    def test_search_by_name(self):
+        self.client.force_login(self.student)
+        response = self.client.get(self.list_url, {"q": "homework"})
+        self.assertContains(response, "Homework 1")
+        self.assertNotContains(response, "Lab Report")
+
+    def test_fuzzy_search_handles_typo(self):
+        self.client.force_login(self.student)
+        response = self.client.get(self.list_url, {"q": "homwork"})
+        self.assertContains(response, "Homework 1")
+        self.assertNotContains(response, "Lab Report")
+
+    def test_filter_by_status(self):
+        self.client.force_login(self.teacher)
+        response = self.client.get(self.list_url, {"status": "draft"})
+        self.assertContains(response, "Draft Essay")
+        self.assertNotContains(response, "Homework 1")
+
+    def test_filter_upcoming(self):
+        self.client.force_login(self.student)
+        response = self.client.get(self.list_url, {"due": "upcoming"})
+        self.assertContains(response, "Homework 1")
+        self.assertNotContains(response, "Lab Report")
+
+    def test_filter_past_due(self):
+        self.client.force_login(self.student)
+        response = self.client.get(self.list_url, {"due": "past"})
+        self.assertContains(response, "Lab Report")
+        self.assertNotContains(response, "Homework 1")
+
+    def test_no_match_message(self):
+        self.client.force_login(self.student)
+        response = self.client.get(self.list_url, {"q": "zzzzzz"})
+        self.assertContains(response, "No assignments match your search.")
