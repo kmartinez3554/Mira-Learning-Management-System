@@ -264,7 +264,7 @@ class NotificationTests(TestCase):
         from quizzes.services import finalize_attempt
         quiz = Quiz.objects.create(course=self.course, title="Quiz 1", status=Quiz.Status.PUBLISHED, due_at=timezone.now() + timedelta(days=1))
         attempt = QuizAttempt.objects.create(quiz=quiz, student=self.student, attempt_number=1, points_possible=10)
-        result = {"score": Decimal("2"), "points_possible": Decimal("10"), "grading_status": "finalized"}
+        result = {"score": Decimal("2"), "points_possible": Decimal("10"), "grading_status": "finalized", "question_results": []}
         with patch("quizzes.services.grade_with_manual_review", return_value=result):
             finalize_attempt(attempt)
         self.assertTrue(Notification.objects.filter(recipient=self.teacher, title__contains="below 50%").exists())

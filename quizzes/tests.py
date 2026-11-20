@@ -9,7 +9,7 @@ from django.utils import timezone
 from courses.models import Course, Enrollment
 from question_bank.models import QuestionTemplate, TemplateVariation
 from quizzes.models import Quiz, QuizAttempt, QuizQuestion, QuizQuestionTiming
-from quizzes.services import calculate_question_time_stats
+from quizzes.services import calculate_course_quiz_statistics, calculate_question_time_stats
 
 User = get_user_model()
 
@@ -314,6 +314,9 @@ class QuizTests(TestCase):
         # No final score should exist yet
         self.assertIsNone(attempt.score)
         self.assertIsNone(attempt.graded_at)
+
+        self.assertEqual(len(attempt.question_results), 2)
+        self.assertTrue(attempt.question_results[1]['needs_review'])
 
         # Confirm the student's answer was saved
         self.assertEqual(
@@ -627,3 +630,119 @@ class QuizTests(TestCase):
         timing.refresh_from_db()
         self.assertEqual(timing.visit_count, 1)
         self.assertGreaterEqual(timing.seconds, paused_seconds)
+
+    def test_saved_results_survive_question_changes(self):
+        quiz = self.make_quiz()
+        attempt = self.start_attempt(quiz)
+        self.client.post(self.take_url(quiz), {
+            'action': 'submit',
+            f'q_{self.mc_question.pk}': 'B',
+            f'q_{self.tf_question.pk}': 'True',
+        })
+        attempt.refresh_from_db()
+        saved_results = attempt.question_results
+        self.assertEqual(attempt.score, 10)
+
+        self.variation_mc.rendered_question = 'Changed question wording'
+        self.variation_mc.correct_answer = {'ans': 'B'}
+        self.variation_mc.save()
+        self.mc_question.points_possible = 50
+        self.mc_question.save()
+        self.tf_question.delete()
+
+        stats = calculate_course_quiz_statistics(self.course)[0]
+        self.assertEqual(len(stats['questions']), 2)
+        self.assertEqual(stats['questions'][0]['question']['text'], 'Which is A?')
+        self.assertEqual(stats['questions'][0]['question']['points_possible'], 10)
+        self.assertEqual(stats['questions'][0]['incorrect'], 1)
+        self.assertEqual(stats['results']['mean'], 50)
+
+        response = self.client.get(self.take_url(quiz))
+        self.assertContains(response, 'Which is A?')
+        self.assertContains(response, 'Correct answer: A')
+        self.assertNotContains(response, 'Changed question wording')
+        attempt.refresh_from_db()
+        self.assertEqual(attempt.question_results, saved_results)
+        self.assertEqual(attempt.score, 10)
+
+    def test_seeding_saves_results_and_preserves_existing_attempts(self):
+        from infrastructure.seeding.questions import seed_questions
+        from infrastructure.seeding.statistics import seed_statistics
+
+        self.teacher.email = 'kelly.obrien@example.com'
+        self.teacher.save(update_fields=['email'])
+        second_student = User.objects.create_user(
+            email='secondstudent@example.com', role=User.Role.STUDENT,
+        )
+        Enrollment.objects.create(course=self.course, student=second_student)
+        students = [self.student, second_student]
+        templates = seed_questions()
+
+        seed_statistics({'demo': self.course}, {'demo': students}, templates)
+        attempts = QuizAttempt.objects.filter(quiz__course=self.course)
+        self.assertTrue(attempts.exists())
+        for attempt in attempts:
+            self.assertEqual(len(attempt.question_results), attempt.quiz.questions.count())
+
+        first_attempt = attempts.order_by('pk').first()
+        saved_results = first_attempt.question_results
+        saved_score = first_attempt.score
+        seed_statistics({'demo': self.course}, {'demo': students}, templates)
+        first_attempt.refresh_from_db()
+        self.assertEqual(first_attempt.question_results, saved_results)
+        self.assertEqual(first_attempt.score, saved_score)
+
+    def test_statistics_page_shows_participation_counts(self):
+        quiz = self.make_quiz()
+        QuizAttempt.objects.create(
+            quiz=quiz, student=self.student, attempt_number=1,
+            status=QuizAttempt.Status.SUBMITTED, points_possible=20,
+        )
+        second_student = User.objects.create_user(email='second@example.com', role='student')
+        Enrollment.objects.create(course=self.course, student=second_student)
+
+        self.client.force_login(self.teacher)
+        response = self.client.get(reverse('course_statistics', args=[self.course.pk]))
+
+        self.assertContains(response, 'Submitted: 1')
+        self.assertContains(response, 'In progress: 0')
+        self.assertContains(response, 'Not started: 1')
+        self.assertContains(response, 'Submissions awaiting grading: 1')
+
+    def test_pending_retake_is_included_in_grading_workload(self):
+        quiz = self.make_quiz(attempts_allowed=2)
+        QuizAttempt.objects.create(
+            quiz=quiz, student=self.student, attempt_number=1,
+            status=QuizAttempt.Status.SUBMITTED,
+            grading_status=QuizAttempt.GradingStatus.FINALIZED,
+            score=10, points_possible=20,
+        )
+        QuizAttempt.objects.create(
+            quiz=quiz, student=self.student, attempt_number=2,
+            status=QuizAttempt.Status.SUBMITTED, points_possible=20,
+        )
+
+        stats = calculate_course_quiz_statistics(self.course)[0]
+
+        self.assertEqual(stats['submitted_count'], 1)
+        self.assertEqual(stats['pending_grading_count'], 1)
+        self.assertEqual(stats['results']['mean'], 50)
+
+    def test_class_average_shows_grade_coverage(self):
+        from assessments.models import Assignment, Submission
+
+        second_student = User.objects.create_user(email='second@example.com', role='student')
+        Enrollment.objects.create(course=self.course, student=second_student)
+        assignment = Assignment.objects.create(
+            course=self.course, title='Graded work', status=Assignment.Status.PUBLISHED,
+            points_possible=100,
+        )
+        Submission.objects.create(
+            assignment=assignment, student=self.student, score=60,
+            grading_status=Submission.GradingStatus.FINALIZED,
+        )
+
+        self.client.force_login(self.teacher)
+        response = self.client.get(reverse('course_statistics', args=[self.course.pk]))
+
+        self.assertContains(response, 'Final grades available for 1 of 2 enrolled students.')

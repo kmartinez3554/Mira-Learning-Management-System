@@ -1,4 +1,6 @@
+import json
 import logging
+from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import Avg, Count, Max, Prefetch, Q, Sum
@@ -7,7 +9,7 @@ from django.utils import timezone
 from assessments.services import calculate_grade_distribution
 from autograder.manual_review import grade_with_manual_review
 from courses.models import Enrollment
-from .models import Quiz, QuizAttempt, QuizQuestion, QuizQuestionTiming
+from .models import Quiz, QuizAttempt, QuizQuestionTiming
 from notifications import events as notify_events
 
 logger = logging.getLogger(__name__)
@@ -92,64 +94,107 @@ def get_quiz_participation(quiz):
     attempts = quiz.attempts.order_by('attempt_number', 'pk')
     return _participation(students, attempts)
 
+"""Copy the question definitions and results used to grade this submission."""
+def snapshot_question_results(questions, answers, grading):
+    grades_by_question = {}
+    for grade in grading['question_results']:
+        grades_by_question[grade['question_id']] = grade
 
-def _question_analysis(quiz, attempts):
-    questions = list(quiz.questions.all())
-    rows = {
-        question.pk: {
-            'question': question, 'correct': 0, 'incorrect': 0, 'blank': 0,
-            'pending': 0, 'manual': 0, 'partial': 0,
-            'earned': 0, 'graded_count': 0, 'average_points': None,
+    saved_results = []
+
+    for question in questions:
+        saved = dict(grades_by_question[question.pk])
+        answer = answers.get(question.pk, answers.get(str(question.pk), ''))
+
+        saved['question'] = {
+            'id': question.pk,
+            'template_id': question.question_template_id,
+            'variation_id': question.template_variation_id,
+            'position': question.position,
+            'text': question.template_variation.rendered_question,
+            'topic': question.question_template.topic,
+            'problem_type': question.question_template.problem_type,
+            'points_possible': question.points_possible,
+            'correct_answer': question.template_variation.correct_answer,
         }
-        for question in questions
-    }
-    error_count = 0
+        saved['answer'] = str(answer).strip() if answer is not None else ''
+
+        # JSON cannot store Decimal values directly. Strings preserve exact points.
+        if saved['points_awarded'] is not None:
+            saved['points_awarded'] = str(saved['points_awarded'])
+
+        saved_results.append(saved)
+
+    return saved_results
+
+
+def _question_analysis(attempts):
+    """Summarize recorded first-submission results without grading them again."""
+    rows = {}
+    version_counts = {}
+
     for attempt in attempts:
         if attempt.grading_status == QuizAttempt.GradingStatus.ERROR:
             continue
 
-        if not isinstance(attempt.answers, dict):
-            error_count += 1
-            continue
-        
-        try:
-            result = grade_with_manual_review(quiz, attempt.answers, attempt.manual_grades or {}, questions=questions,)
-        except ValueError:
-            error_count += 1
-            continue
+        for saved in attempt.question_results or []:
+            question = saved['question']
 
-        for grade in result['question_results']:
+            # Keep different recorded definitions separate, even if the question ID
+            # is the same. Later edits must not merge incompatible point values.
+            question_key = json.dumps(question, sort_keys=True)
 
-            row = rows[grade['question_id']]
+            if question_key not in rows:
+                question_id = question['id']
+                version_counts[question_id] = version_counts.get(question_id, 0) + 1
+                rows[question_key] = {
+                    'question': question,
+                    'version': version_counts[question_id],
+                    'correct': 0, 'incorrect': 0, 'blank': 0,
+                    'pending': 0, 'manual': 0, 'partial': 0,
+                    'earned': Decimal('0'), 'graded_count': 0,
+                    'average_points': None, 'has_correctness': False,
+                }
 
-            answer = attempt.answers.get(
-                str(grade['question_id']), attempt.answers.get(grade['question_id'], ''),
-            )
+            row = rows[question_key]
+            answer = saved['answer']
+            points = saved['points_awarded']
 
-            if answer is None or not str(answer).strip():
+            if not answer:
                 row['blank'] += 1
-            elif grade['needs_review']:
+
+            if saved['is_correct'] is not None:
+                row['has_correctness'] = True
+
+            if saved['needs_review']:
                 row['pending'] += 1
-            elif grade.get('manual_reviewed'):
+            elif saved.get('manual_reviewed'):
                 row['manual'] += 1
-                if 0 < grade['points_awarded'] < row['question'].points_possible:
+                if points is not None and 0 < Decimal(points) < question['points_possible']:
                     row['partial'] += 1
-            elif grade['is_correct']:
+            elif saved['is_correct']:
                 row['correct'] += 1
-            else:
+            elif answer:
                 row['incorrect'] += 1
-            if grade['points_awarded'] is not None:
-                row['earned'] += grade['points_awarded']
+
+            if points is not None:
+                row['earned'] += Decimal(points)
                 row['graded_count'] += 1
 
     for row in rows.values():
+        row['multiple_versions'] = version_counts[row['question']['id']] > 1
         if row['graded_count']:
             row['average_points'] = round(row['earned'] / row['graded_count'], 2)
 
-    return sorted(
-        rows.values(),
-        key=lambda row: (-(row['incorrect'] + row['blank']), row['question'].position, row['question'].pk),
-    ), error_count
+    def question_sort_order(row):
+        missed_answers = row['incorrect'] + row['blank']
+        question = row['question']
+        return -missed_answers, question['position'], question['id'], row['version']
+
+    question_rows = list(rows.values())
+    question_rows.sort(key=question_sort_order)
+
+    return question_rows
 
 
 def calculate_course_quiz_statistics(course, *, as_of=None):
@@ -171,9 +216,6 @@ def calculate_course_quiz_statistics(course, *, as_of=None):
     ).exclude(quiz__status=Quiz.Status.DRAFT).select_related('quiz'), as_of=as_of)
 
     quizzes = course.quizzes.exclude(status=Quiz.Status.DRAFT).prefetch_related(
-        Prefetch('questions', queryset=QuizQuestion.objects.select_related(
-            'question_template', 'template_variation',
-        ).order_by('position', 'pk')),
         Prefetch('attempts', queryset=QuizAttempt.objects.filter(
             student_id__in=student_ids,
         ).order_by('attempt_number', 'pk')),
@@ -182,7 +224,12 @@ def calculate_course_quiz_statistics(course, *, as_of=None):
     statistics = []
 
     for quiz in quizzes:
-        participation = _participation(students, quiz.attempts.all())
+        attempts = list(quiz.attempts.all())
+        participation = _participation(students, attempts)
+        submitted_attempts = [
+            attempt for attempt in attempts
+            if attempt.status == QuizAttempt.Status.SUBMITTED
+        ]
 
         first_attempts = [
             row['first_attempt'] for row in participation['students'] if row['first_attempt']
@@ -195,7 +242,7 @@ def calculate_course_quiz_statistics(course, *, as_of=None):
             and attempt.score is not None and attempt.points_possible > 0
         ]
 
-        question_rows, analysis_errors = _question_analysis(quiz, first_attempts)
+        question_rows = _question_analysis(first_attempts)
         
         statistics.append({
             'quiz': quiz,
@@ -204,14 +251,22 @@ def calculate_course_quiz_statistics(course, *, as_of=None):
             ),
             **participation,
             'results': calculate_grade_distribution(percentages),
+            'first_ungraded_count': len(first_attempts) - len(percentages),
+            # Grading workload includes submitted retakes, unlike the results sample.
             'pending_grading_count': sum(
-                attempt.grading_status == QuizAttempt.GradingStatus.PENDING for attempt in first_attempts
+                attempt.grading_status == QuizAttempt.GradingStatus.PENDING
+                for attempt in submitted_attempts
             ),
             'grading_error_count': sum(
-                attempt.grading_status == QuizAttempt.GradingStatus.ERROR for attempt in first_attempts
+                attempt.grading_status == QuizAttempt.GradingStatus.ERROR
+                for attempt in submitted_attempts
             ),
             'questions': question_rows,
-            'analysis_error_count': analysis_errors,
+            'question_results_count': sum(
+                bool(attempt.question_results)
+                and attempt.grading_status != QuizAttempt.GradingStatus.ERROR
+                for attempt in first_attempts
+            ),
         })
 
     return statistics
@@ -234,6 +289,9 @@ def finalize_attempt(attempt):
 
     # Get any existing teacher-awarded grades.
     manual_grades = attempt.manual_grades or {}
+    questions = list(attempt.quiz.questions.select_related(
+        'question_template', 'template_variation',
+    ).order_by('position', 'pk'))
 
     try:
         # Use the auto-grader and manual-review system.
@@ -241,6 +299,12 @@ def finalize_attempt(attempt):
             attempt.quiz,
             student_answers,
             manual_grades,
+            questions=questions,
+        )
+
+        # Save the breakdown from the same question objects used by the grader.
+        attempt.question_results = snapshot_question_results(
+            questions, student_answers, result,
         )
 
         # Store results
@@ -261,6 +325,7 @@ def finalize_attempt(attempt):
             attempt.id,
         )
 
+        attempt.question_results = None
         attempt.score = None
         attempt.grading_status = QuizAttempt.GradingStatus.ERROR
         attempt.graded_at = None
@@ -271,6 +336,7 @@ def finalize_attempt(attempt):
 
     # Saveto the database.
     attempt.save(update_fields=[
+        "question_results",
         "score",
         "points_possible",
         "grading_status",

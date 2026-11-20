@@ -6,6 +6,7 @@ from django.utils import timezone
 from assessments.models import Assignment, Submission
 from autograder.grader import grade_quiz
 from quizzes.models import Quiz, QuizAttempt, QuizQuestion
+from quizzes.services import snapshot_question_results
 
 """Populate Kelly O'Brien's demo courses without replacing student work."""
 @transaction.atomic
@@ -55,6 +56,10 @@ def _seed_course_statistics(course, students, question_templates):
         },
     )
 
+    quiz_questions = list(quiz.questions.select_related(
+        'question_template', 'template_variation',
+    ).order_by('position', 'pk'))
+
     graded_count = len(students) // 2
     submitted_count = graded_count + len(students) // 4
     scores = (60, 70, 80, 90, 95)
@@ -87,7 +92,7 @@ def _seed_course_statistics(course, students, question_templates):
         # Alternating answers give this  quiz both correct andincorrect responses. The auto grader gives the  score.
         answer = 'True' if index % 2 == 0 else 'False'
         answers = {str(quiz_question.pk): answer}
-        result = grade_quiz(quiz, answers)
+        result = grade_quiz(quiz, answers, questions=quiz_questions)
         finalized = result['grading_status'] == QuizAttempt.GradingStatus.FINALIZED
 
         QuizAttempt.objects.get_or_create(
@@ -97,6 +102,7 @@ def _seed_course_statistics(course, students, question_templates):
                 "started_at": now,
                 "submitted_at": now,
                 "answers": answers,
+                "question_results": snapshot_question_results(quiz_questions, answers, result),
                 "score": result['score'],
                 "points_possible": result['points_possible'],
                 "grading_status": result['grading_status'],
@@ -176,6 +182,7 @@ def seed_quiz_statistics(course, students, templates):
                 defaults={
                     'status': attempt_status,
                     'answers': answers,
+                    'question_results': snapshot_question_results(questions, answers, result) if finalized else None,
                     'score': result['score'] if finalized else None,
                     'points_possible': result['points_possible'],
                     'grading_status': result['grading_status'] if finalized else QuizAttempt.GradingStatus.PENDING,
@@ -196,6 +203,7 @@ def seed_quiz_statistics(course, students, templates):
                     defaults={
                         'status': QuizAttempt.Status.SUBMITTED,
                         'answers': retake_answers,
+                        'question_results': snapshot_question_results(questions, retake_answers, retake),
                         'score': retake['score'],
                         'points_possible': retake['points_possible'],
                         'grading_status': retake['grading_status'],

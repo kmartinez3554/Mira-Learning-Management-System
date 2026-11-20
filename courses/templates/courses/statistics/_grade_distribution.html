@@ -1,5 +1,5 @@
 {% if distribution.student_count %}
-    <p>Based on {{ distribution.student_count }} graded student{{ distribution.student_count|pluralize }}.</p>
+    <p>Based on {{ distribution.student_count }} graded {{ sample_noun|default:"student" }}{{ distribution.student_count|pluralize }}.</p>
     <p>Mean {{ distribution.mean|floatformat:2 }}%. Median {{ distribution.median|floatformat:2 }}%.</p>
 
     <figure>

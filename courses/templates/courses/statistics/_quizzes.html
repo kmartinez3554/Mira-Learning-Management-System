@@ -1,7 +1,7 @@
 <section class="mt-5" aria-labelledby="quiz-statistics-title">
     <h2 id="quiz-statistics-title">Quiz Statistics</h2>
     <p>{{ quizzes_awaiting_completion }} student quiz submission{{ quizzes_awaiting_completion|pluralize }} still needed in open quizzes.</p>
-    <p>Participation counts each student once per quiz</p>
+    <p>Student counts include each student once per quiz. A student who submitted and is taking a retake remains counted as submitted.</p>
 
     {% for stats in quiz_statistics %}
         <article class="card mb-3">
@@ -12,9 +12,13 @@
                 <p>{% if stats.is_open %}Open{% else %}Ended{% endif %}{% if stats.quiz.due_at %} — Due {{ stats.quiz.due_at|date:"M d, Y g:i A" }}{% endif %}</p>
 
                 <h4 class="h5">Participation and Completion</h4>
-                <p>Submitted {{ stats.submitted_count }} · In progress {{ stats.in_progress_count }} · Not started {{ stats.not_started_count }}</p>
+                <p>Submitted: {{ stats.submitted_count }} · In progress: {{ stats.in_progress_count }} · Not started: {{ stats.not_started_count }}</p>
+                <p>Submissions awaiting grading: {{ stats.pending_grading_count }} (includes submitted retakes).</p>
+                {% if stats.grading_error_count %}
+                    <p>Submissions with grading errors: {{ stats.grading_error_count }} (includes submitted retakes).</p>
+                {% endif %}
                 {% if stats.completion_percent is not None %}
-                    <p>{{ stats.completion_percent|floatformat:1 }}% of enrolled students have submitted.</p>
+                    <p>{{ stats.submitted_count }} of {{ enrolled_student_count }} enrolled students have submitted ({{ stats.completion_percent|floatformat:1 }}%).</p>
                 {% else %}
                     <p>No students are enrolled.</p>
                 {% endif %}
@@ -31,18 +35,13 @@
 
                 <details class="mt-3">
                     <summary>Quiz Results Stats</summary>
-                    <p>
-                        {{ stats.pending_grading_count }} first attempt{{ stats.pending_grading_count|pluralize }} awaiting grading.
-                        {% if stats.grading_error_count %}
-                            {{ stats.grading_error_count }} with grading errors.
-                        {% endif %}
-                    </p>
-                    {% include "courses/statistics/_grade_distribution.html" with distribution=stats.results only %}
+                    <h4 class="h5">First-Submission Grades</h4>
+                    <p>First submitted attempts: {{ stats.results.student_count }} graded · {{ stats.first_ungraded_count }} not graded. Retakes are excluded from these results.</p>
+                    {% include "courses/statistics/_grade_distribution.html" with distribution=stats.results sample_noun="first submission" only %}
 
                     <h4 class="h5">Most-Missed Questions</h4>
-                    {% if stats.analysis_error_count %}
-                        <p>{{ stats.analysis_error_count }} attempt{{ stats.analysis_error_count|pluralize }} could not be analyzed with the current questions.</p>
-                    {% endif %}
+                    <p>Based on saved results from first submitted attempts. Different recorded question versions are shown separately.</p>
+                    <p>Saved question breakdowns available for {{ stats.question_results_count }} of {{ stats.submitted_count }} first submissions.</p>
 
                     <div class="table-responsive">
                         <table class="table">
@@ -58,9 +57,14 @@
                             <tbody>
                                 {% for row in stats.questions %}
                                     <tr>
-                                        <th scope="row">{{ row.question.template_variation.rendered_question }}</th>
-                                        <td>{{ row.correct }}</td>
-                                        <td>{{ row.incorrect }}</td>
+                                        <th scope="row">
+                                            {{ row.question.text }}
+                                            {% if row.multiple_versions %}
+                                                (recorded version {{ row.version }})
+                                            {% endif %}
+                                        </th>
+                                        <td>{% if row.has_correctness %}{{ row.correct }}{% else %}—{% endif %}</td>
+                                        <td>{% if row.has_correctness %}{{ row.incorrect }}{% else %}—{% endif %}</td>
                                         <td>{{ row.blank }}</td>
                                         <td>
                                             {% if row.average_points is not None %}
@@ -68,10 +72,11 @@
                                             {% else %}
                                                 —
                                             {% endif %}
+                                            <div class="small text-body-secondary">{{ row.graded_count }} graded response{{ row.graded_count|pluralize }}</div>
                                         </td>
                                     </tr>
                                 {% empty %}
-                                    <tr><td colspan="5">No questions are available.</td></tr>
+                                    <tr><td colspan="5">No saved question results are available.</td></tr>
                                 {% endfor %}
                             </tbody>
                         </table>
