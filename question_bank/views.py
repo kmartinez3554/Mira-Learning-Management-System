@@ -3,17 +3,17 @@ from difflib import SequenceMatcher
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-
 from django.db.models import Case, When, Value, IntegerField
-
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render, redirect
 
 from courses.models import Course
 from assessments.models import Assignment
+from quizzes.models import Quiz, QuizQuestion
 
 from .models import QuestionTemplate, AssignmentQuestion
 from .forms import QuestionBankAssignmentForm
+
 
 def fuzzy_matches(search, text):
     search = search.casefold().strip()
@@ -35,18 +35,77 @@ def fuzzy_matches(search, text):
 
     return False
 
+
 @login_required
 def question_bank(request, course_id):
-    #teacher access only to Question Bank
+    # Teacher access only to Question Bank.
     if request.user.role != 'teacher':
         raise Http404("Access denied.")
 
-    #verify course and teacher
+    # Verify the course belongs to this teacher.
     course = get_object_or_404(Course, id=course_id, teacher=request.user)
 
-    # Handle a teacher adding a question to an assignment.
+    # Handle adding a question to a quiz or assignment.
     if request.method == "POST":
 
+        # KAN-290: Add a Question Bank template to a draft quiz.
+        if "quiz_id" in request.POST:
+
+            quiz_id = request.POST.get("quiz_id", "")
+            template_id = request.POST.get("question_template_id", "")
+
+            # Make sure the submitted IDs are valid numbers.
+            if not quiz_id.isdigit() or not template_id.isdigit():
+                messages.error(request, "Please select a valid quiz.")
+                return redirect("question_bank:list", course_id=course.id)
+
+            # Only allow draft quizzes from the teacher's course.
+            quiz = get_object_or_404(
+                Quiz,
+                id=quiz_id,
+                course=course,
+                status=Quiz.Status.DRAFT,
+            )
+
+            # Find the selected question template.
+            template = get_object_or_404(
+                QuestionTemplate,
+                id=template_id,
+            )
+
+            # Use the first saved question variation.
+            variation = template.variations.first()
+
+            if variation is None:
+                messages.error(
+                    request,
+                    "This question template has no variations available."
+                )
+
+            elif quiz.questions.filter(question_template=template).exists():
+                messages.error(
+                    request,
+                    "This question is already in the selected quiz."
+                )
+
+            else:
+                with transaction.atomic():
+                    QuizQuestion.objects.create(
+                        quiz=quiz,
+                        question_template=template,
+                        template_variation=variation,
+                        position=quiz.questions.count() + 1,
+                    )
+
+                messages.success(
+                    request,
+                    f'Added "{template.topic}" to "{quiz.title}".'
+                )
+
+            # Return to Question Bank instead of the Quiz page.
+            return redirect("question_bank:list", course_id=course.id)
+
+        # Existing functionality: add a question to an assignment.
         # Read the submitted IDs.
         assignment_id = request.POST.get("assignment_id", "")
         template_id = request.POST.get("question_template_id", "")
@@ -90,10 +149,9 @@ def question_bank(request, course_id):
 
         return redirect("question_bank:list", course_id=course.id)
 
-    #Get all templates from shared question bank
+    # Get all templates from shared question bank
     templates = QuestionTemplate.objects.prefetch_related("variations")
 
-    
     # Pull filters from the webpage.
     search = request.GET.get("search", "").strip()
     topic = request.GET.get("topic", "").strip()
@@ -102,7 +160,6 @@ def question_bank(request, course_id):
     subject = request.GET.get("subject", "").strip()
     unit = request.GET.get("unit", "").strip()
     sort = request.GET.get("sort", "topic")
-
 
     # Get all available subjects for the dropdown
     subject_options = (
@@ -128,7 +185,7 @@ def question_bank(request, course_id):
         .values_list("topic", flat=True)
         .distinct()
     )
-    
+
     # Apply the existing filters
     if topic:
         templates = templates.filter(topic__icontains=topic)
@@ -166,14 +223,14 @@ def question_bank(request, course_id):
         # Only display templates that matched the search.
         templates = templates.filter(id__in=matching_ids)
 
-    #allowed sort fields
+    # Allowed sort fields.
     sort_options = {
-    'topic': 'topic',
-    'difficulty': 'difficulty',
-    'subject': 'subject',
-    'subject_desc': '-subject',
-    'unit': 'unit',
-    'newest': '-created_at',
+        "topic": "topic",
+        "difficulty": "difficulty",
+        "subject": "subject",
+        "subject_desc": "-subject",
+        "unit": "unit",
+        "newest": "-created_at",
     }
 
     if sort == "difficulty":
@@ -209,7 +266,12 @@ def question_bank(request, course_id):
         status=Assignment.Status.DRAFT,
     ).order_by("title")
 
-  
+    # Find draft quizzes belonging to this course.
+    draft_quizzes = Quiz.objects.filter(
+        course=course,
+        status=Quiz.Status.DRAFT,
+    ).order_by("title")
+
     # Send data to the HTML template.
     context = {
         "course": course,
@@ -226,10 +288,11 @@ def question_bank(request, course_id):
         "unit": unit,
         "sort": sort,
         "draft_assignments": draft_assignments,
+        "draft_quizzes": draft_quizzes,
     }
 
+    return render(request, "question_bank/list.html", context)
 
-    return render(request, 'question_bank/list.html', context)
 
 @login_required
 def create_assignment(request, course_id):
@@ -310,4 +373,4 @@ def create_assignment(request, course_id):
         request,
         "question_bank/create_assignment.html",
         context,
-    )
+)
