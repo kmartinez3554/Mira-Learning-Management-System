@@ -4,7 +4,7 @@
         <div class="card-body">
             {% if class_average is not None %}
                 <h3 class="display-6 mb-2">
-                    {{ class_average }}%
+                    <strong>{{ class_average }}%</strong>
                 </h3>
                 <div
                     class="progress"
@@ -18,10 +18,10 @@
                 </div>
             {% else %}
                 <p class="text-muted mb-0">
-                    No finalized grades available yet.
+                    No finalized assignment grades available yet.
                 </p>
             {% endif %}
-            <p class="text-muted mt-3 mb-0">Final grades available for {{ class_graded_student_count }} of {{ enrolled_student_count }} enrolled students.</p>
+            <p class="text-muted mt-3 mb-0">Based on <strong>{{ class_graded_student_count }}</strong> of <strong>{{ enrolled_student_count }}</strong> students with finalized assignment grades.</p>
         </div>
     </div>
 </section>

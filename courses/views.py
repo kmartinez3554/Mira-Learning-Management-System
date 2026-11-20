@@ -485,8 +485,7 @@ def course_statistics(request, course_id):
 
     return render(request, 'courses/statistics/course_statistics.html', {
         **stats,
-        'class_average': distribution['mean'],
-        'class_graded_student_count': distribution['student_count'],
+        'class_graded_student_count': stats['graded_student_count'],
         'course_grade_distribution': distribution,
         'course': course,
         'target_grade': TARGET_GRADE,

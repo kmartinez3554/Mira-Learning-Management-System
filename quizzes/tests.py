@@ -5,11 +5,12 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import strip_tags
 
 from courses.models import Course, Enrollment
 from question_bank.models import QuestionTemplate, TemplateVariation
 from quizzes.models import Quiz, QuizAttempt, QuizQuestion, QuizQuestionTiming
-from quizzes.services import calculate_course_quiz_statistics, calculate_question_time_stats
+from quizzes.services import calculate_course_quiz_statistics, calculate_question_time_stats, finalize_attempt
 
 User = get_user_model()
 
@@ -317,6 +318,11 @@ class QuizTests(TestCase):
 
         self.assertEqual(len(attempt.question_results), 2)
         self.assertTrue(attempt.question_results[1]['needs_review'])
+
+        stats = calculate_course_quiz_statistics(self.course)[0]
+        written_row = next(row for row in stats['questions'] if row['question']['id'] == self.tf_question.pk)
+        self.assertEqual(written_row['response_count'], 1)
+        self.assertIsNone(written_row['incorrect_percent'])
 
         # Confirm the student's answer was saved
         self.assertEqual(
@@ -704,10 +710,11 @@ class QuizTests(TestCase):
         self.client.force_login(self.teacher)
         response = self.client.get(reverse('course_statistics', args=[self.course.pk]))
 
-        self.assertContains(response, 'Submitted: 1')
-        self.assertContains(response, 'In progress: 0')
-        self.assertContains(response, 'Not started: 1')
-        self.assertContains(response, 'Submissions awaiting grading: 1')
+        page_text = strip_tags(response.content.decode())
+        self.assertIn('Submitted: 1', page_text)
+        self.assertIn('In progress: 0', page_text)
+        self.assertIn('Not started: 1', page_text)
+        self.assertIn('Submissions awaiting grading: 1', page_text)
 
     def test_pending_retake_is_included_in_grading_workload(self):
         quiz = self.make_quiz(attempts_allowed=2)
@@ -742,7 +749,56 @@ class QuizTests(TestCase):
             grading_status=Submission.GradingStatus.FINALIZED,
         )
 
+        quiz = self.make_quiz()
+        QuizAttempt.objects.create(
+            quiz=quiz, student=second_student, attempt_number=1,
+            status=QuizAttempt.Status.SUBMITTED,
+            grading_status=QuizAttempt.GradingStatus.FINALIZED,
+            score=20, points_possible=20,
+        )
+
         self.client.force_login(self.teacher)
         response = self.client.get(reverse('course_statistics', args=[self.course.pk]))
 
-        self.assertContains(response, 'Final grades available for 1 of 2 enrolled students.')
+        self.assertIn('Based on 1 of 2 students with finalized assignment grades.', strip_tags(response.content.decode()))
+        self.assertEqual(response.context['class_average'], 60)
+
+    def test_question_percentages_use_first_submissions(self):
+        quiz = self.make_quiz(attempts_allowed=2)
+        second_student = User.objects.create_user(email='second@example.com', role='student')
+        third_student = User.objects.create_user(email='third@example.com', role='student')
+        Enrollment.objects.create(course=self.course, student=second_student)
+        Enrollment.objects.create(course=self.course, student=third_student)
+
+        for student, answer in [(self.student, 'A'), (second_student, 'B'), (third_student, '')]:
+            attempt = QuizAttempt.objects.create(
+                quiz=quiz, student=student, attempt_number=1, points_possible=20,
+                answers={str(self.mc_question.pk): answer},
+            )
+            finalize_attempt(attempt)
+
+        retake = QuizAttempt.objects.create(
+            quiz=quiz, student=self.student, attempt_number=2, points_possible=20,
+            answers={str(self.mc_question.pk): 'B'},
+        )
+        finalize_attempt(retake)
+
+        stats = calculate_course_quiz_statistics(self.course)[0]
+        row = next(row for row in stats['questions'] if row['question']['id'] == self.mc_question.pk)
+
+        self.assertEqual(row['response_count'], 3)
+        self.assertEqual((row['correct'], row['incorrect'], row['blank']), (1, 1, 1))
+        self.assertEqual((row['correct_percent'], row['incorrect_percent'], row['blank_percent']), (33.3, 33.3, 33.3))
+
+        self.client.force_login(self.teacher)
+        response = self.client.get(reverse('course_statistics', args=[self.course.pk]))
+        self.assertIn('3 first-submission responses', strip_tags(response.content.decode()))
+        self.assertContains(response, '1 (33.3%)')
+
+    def test_question_analysis_has_an_empty_state(self):
+        self.make_quiz()
+        self.client.force_login(self.teacher)
+
+        response = self.client.get(reverse('course_statistics', args=[self.course.pk]))
+
+        self.assertContains(response, 'No analyzed responses are available yet.')

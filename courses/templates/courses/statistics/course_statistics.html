@@ -7,7 +7,7 @@
     <h1>Statistics for {{ course.name }}</h1>
     <section class="mt-5" aria-labelledby="class-overview-title">
         <h2 id="class-overview-title">Class Overview</h2>
-        <p>This class has {{ enrolled_student_count }} student{{ enrolled_student_count|pluralize }}.</p>
+        <p>This class has <strong>{{ enrolled_student_count }}</strong> student{{ enrolled_student_count|pluralize }}.</p>
 
         {% include "courses/statistics/_class_average.html" %}
 
@@ -20,7 +20,6 @@
 
     <section class="mt-5" aria-labelledby="assignment-statistics-title">
         <h2 id="assignment-statistics-title">Assignment Statistics</h2>
-        <p>{{ awaiting_grading.count }} assignment submission{{ awaiting_grading.count|pluralize }} awaiting grading.</p>
 
         {% include "courses/statistics/_assignments.html" %}
     </section>

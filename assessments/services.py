@@ -169,8 +169,5 @@ def calculate_course_grade_distribution(course):
 
 
 def calculate_class_average(course):
-    distribution = calculate_course_grade_distribution(course)
-    return {
-        'class_average': distribution['mean'],
-        'graded_student_count': distribution['student_count'],
-    }
+    """Average students' finalized assignment grades, excluding quiz grades."""
+    return calculate_class_grade_stats(course)

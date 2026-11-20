@@ -153,18 +153,20 @@ def _question_analysis(attempts):
                     'correct': 0, 'incorrect': 0, 'blank': 0,
                     'pending': 0, 'manual': 0, 'partial': 0,
                     'earned': Decimal('0'), 'graded_count': 0,
-                    'average_points': None, 'has_correctness': False,
+                    'average_points': None,
+                    'response_count': 0, 'classified_count': 0,
                 }
 
             row = rows[question_key]
             answer = saved['answer']
             points = saved['points_awarded']
+            row['response_count'] += 1
 
             if not answer:
                 row['blank'] += 1
 
-            if saved['is_correct'] is not None:
-                row['has_correctness'] = True
+            if saved['is_correct'] is not None and not saved['needs_review'] and not saved.get('manual_reviewed'):
+                row['classified_count'] += 1
 
             if saved['needs_review']:
                 row['pending'] += 1
@@ -183,6 +185,18 @@ def _question_analysis(attempts):
 
     for row in rows.values():
         row['multiple_versions'] = version_counts[row['question']['id']] > 1
+
+        # Each recorded response comes from one student's first submission.
+        # Only show correctness rates when every response has an automatic result.
+        row['has_correctness'] = row['classified_count'] == row['response_count']
+        row['blank_percent'] = round(row['blank'] / row['response_count'] * 100, 1)
+        row['correct_percent'] = None
+        row['incorrect_percent'] = None
+
+        if row['has_correctness']:
+            row['correct_percent'] = round(row['correct'] / row['response_count'] * 100, 1)
+            row['incorrect_percent'] = round(row['incorrect'] / row['response_count'] * 100, 1)
+
         if row['graded_count']:
             row['average_points'] = round(row['earned'] / row['graded_count'], 2)
 

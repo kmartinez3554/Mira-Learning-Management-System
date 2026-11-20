@@ -1,6 +1,6 @@
 {% if distribution.student_count %}
-    <p>Based on {{ distribution.student_count }} graded {{ sample_noun|default:"student" }}{{ distribution.student_count|pluralize }}.</p>
-    <p>Mean {{ distribution.mean|floatformat:2 }}%. Median {{ distribution.median|floatformat:2 }}%.</p>
+    <p>Based on <strong>{{ distribution.student_count }}</strong> graded {{ sample_noun|default:"student" }}{{ distribution.student_count|pluralize }}.</p>
+    <p>Mean <strong>{{ distribution.mean|floatformat:2 }}%</strong>. Median <strong>{{ distribution.median|floatformat:2 }}%</strong>.</p>
 
     <figure>
         <figcaption>Grade distribution</figcaption>
@@ -29,9 +29,9 @@
                 {% for band in distribution.bands %}
                     <tr>
                         <th scope="row">{{ band.label }}</th>
-                        <td>{{ band.count }}</td>
+                        <td><strong>{{ band.count }}</strong></td>
                         <td>
-                            {{ band.percent|floatformat:1 }}%
+                            <strong>{{ band.percent|floatformat:1 }}%</strong>
                         </td>
                     </tr>
                 {% endfor %}

@@ -81,6 +81,9 @@ class GradeEligibilityTests(TestCase):
         grade = calculate_course_grade(self.course, self.student)
         self.assertEqual(grade['overall_grade'], Decimal('70.00'))
 
+        # Class average reports assignment grades even when quizzes are graded.
+        self.assertEqual(calculate_class_average(self.course)['class_average'], 60)
+
     def test_pending_and_review_submissions_appear_in_grading_queue(self):
         awaiting_grading = []
 
