@@ -446,7 +446,8 @@ def course_grades(request, course_id):
 
             finalized = [
                 attempt for attempt in attempts
-                if attempt.grading_status
+                if attempt.status == QuizAttempt.Status.SUBMITTED
+                and attempt.grading_status
                 == QuizAttempt.GradingStatus.FINALIZED
                 and attempt.score is not None
                 and attempt.points_possible > 0

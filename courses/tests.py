@@ -331,13 +331,15 @@ class CourseListTests(TestCase):
         Submission.objects.create(
             assignment = assignment1,
             student = self.student,
-            score = 90
+            score = 90,
+            grading_status = Submission.GradingStatus.FINALIZED,
         )
 
         Submission.objects.create(
             assignment = assignment2,
             student = self.student,
-            score = 40
+            score = 40,
+            grading_status = Submission.GradingStatus.FINALIZED,
         )
 
         self.client.force_login(self.student)
@@ -374,13 +376,15 @@ class CourseListTests(TestCase):
         Submission.objects.create(
             assignment = assignment,
             student = self.student,
-            score = 90
+            score = 90,
+            grading_status = Submission.GradingStatus.FINALIZED,
         )
 
         Submission.objects.create(
             assignment = assignment,
             student = test_student,
-            score = 70
+            score = 70,
+            grading_status = Submission.GradingStatus.FINALIZED,
         )
 
         self.client.force_login(self.teacher)

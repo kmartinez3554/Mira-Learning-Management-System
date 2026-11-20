@@ -25,15 +25,18 @@ def count_incomplete_assignments(course):
     return assignments.count() * students.count() - submitted_count
 
 
-def assignments_awaiting_grading(course): #count
+def assignments_awaiting_grading(course):
     students = Enrollment.objects.filter(course=course).values('student_id')
 
     return Submission.objects.filter(
         assignment__course=course,
         student_id__in=students,
-        score__isnull=True,
+        grading_status__in=[
+            Submission.GradingStatus.PENDING,
+            Submission.GradingStatus.REVIEW,
+        ],
     ).exclude(
-        grading_status=Submission.GradingStatus.EXCUSED,
+        assignment__status=Assignment.Status.DRAFT,
     ).select_related('assignment', 'student').order_by('submitted_at', 'pk')
 
 # Return each enrolled student missing published work
