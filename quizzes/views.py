@@ -308,6 +308,29 @@ def quiz_detail(request, course_id, quiz_id):
 
 
 @login_required
+def quiz_attempt_result(request, course_id, quiz_id, attempt_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    quiz = get_object_or_404(course.quizzes, pk=quiz_id)
+    attempt = get_object_or_404(
+        quiz.attempts.select_related("student"),
+        pk=attempt_id,
+        status=QuizAttempt.Status.SUBMITTED,
+    )
+
+    context = {
+        "course": course,
+        "quiz": quiz,
+        "attempt": attempt,
+        "result": attempt_result(attempt),
+    }
+    return render(request, "quiz_attempt_result.html", context)
+
+
+@login_required
 def quiz_edit(request, course_id, quiz_id):
     course = get_object_or_404(Course, pk=course_id)
 
