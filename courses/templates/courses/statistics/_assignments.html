@@ -74,7 +74,9 @@
                 {% for row in missing_assignments %}
                     <tr>
                         <th scope="row">{{ row.student.get_full_name|default:row.student.email }}</th>
-                        <td>{{ row.assignment.title }}</td>
+                        <td>
+                            <a href="{% url 'assignment_submissions' course.id row.assignment.id %}">{{ row.assignment.title }}</a>
+                        </td>
                         <td>
                             {% if row.assignment.due_at %}
                                 {{ row.assignment.due_at|date:"M d, Y g:i A" }}

@@ -749,10 +749,22 @@ class QuizTests(TestCase):
         templates = seed_questions()
 
         seed_statistics({'demo': self.course}, {'demo': students}, templates)
+        assignment = self.course.assignments.get(title='Statistics Demo Assignment')
+        saved_due_at = assignment.due_at
+        self.assertIsNotNone(saved_due_at)
         attempts = QuizAttempt.objects.filter(quiz__course=self.course)
         self.assertTrue(attempts.exists())
         for attempt in attempts:
             self.assertEqual(len(attempt.question_results), attempt.quiz.questions.count())
+
+        demo_quizzes = self.course.quizzes.filter(title__in=[
+            'Linear Equations and Everyday Math', 'Multiplication, Functions, and Exponents',
+        ]).order_by('title')
+        topics = [set(quiz.questions.values_list('question_template__topic', flat=True)) for quiz in demo_quizzes]
+        self.assertNotEqual(topics[0], topics[1])
+        for attempt in attempts.filter(student=self.student):
+            self.assertEqual(attempt.score, attempt.points_possible)
+        self.assertTrue(QuestionTemplate.objects.filter(source_reference__textbook='college_algebra').exists())
 
         first_attempt = attempts.order_by('pk').first()
         saved_results = first_attempt.question_results
@@ -763,6 +775,9 @@ class QuizTests(TestCase):
         timing.seconds = 123
         timing.save()
         timing_count = timings.count()
+        base_quiz = first_attempt.quiz
+        base_quiz.title = 'Statistics Demo Quiz'
+        base_quiz.save(update_fields=['title'])
 
         seed_statistics({'demo': self.course}, {'demo': students}, templates)
         first_attempt.refresh_from_db()
@@ -771,6 +786,10 @@ class QuizTests(TestCase):
         self.assertEqual(first_attempt.score, saved_score)
         self.assertEqual(timing.seconds, 123)
         self.assertEqual(timings.count(), timing_count)
+        self.assertEqual(first_attempt.quiz.title, 'Addition Basics')
+        self.assertEqual(self.course.quizzes.count(), 3)
+        assignment.refresh_from_db()
+        self.assertEqual(assignment.due_at, saved_due_at)
 
     def test_statistics_page_shows_participation_counts(self):
         quiz = self.make_quiz()
@@ -937,6 +956,9 @@ class QuizTests(TestCase):
         self.assertEqual(response.context['incomplete_assignment_count'], 2)
         self.assertEqual(response.context['below_target_students'][0]['grade'], 60)
         self.assertContains(response, 'Missing dated assignment')
+        assignment_url = reverse('assignment_submissions', args=[self.course.pk, missing.pk])
+        self.assertContains(response, f'<a href="{assignment_url}">Missing dated assignment</a>', html=True)
+        self.assertEqual(self.client.get(assignment_url).status_code, 200)
         self.assertContains(response, 'No due date')
         self.assertContains(response, 'data-section-toggle', count=1)
         self.assertNotContains(response, 'statistics-assignment-picker')

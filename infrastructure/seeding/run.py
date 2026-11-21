@@ -1,4 +1,5 @@
 from django.db import transaction
+from question_bank.models import QuestionTemplate
 from .teachers import seed_teachers
 from .courses import seed_courses
 from .students import seed_students
@@ -25,6 +26,8 @@ def run_seed():
         "students": sum(
             len(students) for students in rosters.values()
         ),
-        "questions": len(questions) + statistics["questions"],
+        "questions": len(questions) + statistics["questions"] + QuestionTemplate.objects.filter(
+            source_reference__textbook='college_algebra',
+        ).count(),
         "quizzes": len(premade_quizzes) + statistics["quizzes"],
     }
