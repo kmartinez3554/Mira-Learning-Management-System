@@ -20,19 +20,61 @@
     <div class="card shadow-sm">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center gap-2 mb-4">
-                <a class="btn btn-outline-primary"
-                   href="{% url 'calendar' %}?year={{ previous_month.year }}&month={{ previous_month.month }}">
+                <a href="{% url 'calendar' %}?year={{ previous_month.year }}&amp;month={{ previous_month.month }}&amp;course={{ selected_course }}&amp;type={{ selected_type }}" class="btn btn-outline-primary">
                     &larr; Previous
                 </a>
                 <h2 class="h4 text-center mb-0">
                     {{ month_title }}
                 </h2>
-                <a class="btn btn-outline-primary" href="{% url 'calendar' %}?year={{ next_month.year }}&month={{ next_month.month }}">
+                <a href="{% url 'calendar' %}?year={{ next_month.year }}&amp;month={{ next_month.month }}&amp;course={{ selected_course }}&amp;type={{ selected_type }}" class="btn btn-outline-primary">
                     Next &rarr;
                 </a>
-
             </div>
-
+            <form method="get" action="{% url 'calendar' %}" class="card card-body mb-4">
+                <input type="hidden" name="year" value="{{ year }}">
+                <input type="hidden" name="month" value="{{ month }}">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-5">
+                        <label for="courseFilter" class="form-label fw-semibold">
+                            Filter by Course
+                        </label>
+                        <select name="course" id="courseFilter" class="form-select">
+                            <option value="all" {% if selected_course == "all" %}selected{% endif %}>
+                                All Courses
+                            </option>
+                            {% for course in enrolled_courses %}
+                                <option value="{{ course.id }}" {% if selected_course == course.id|stringformat:"s" %} selected {% endif %}>
+                                    {{ course }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="typeFilter" class="form-label fw-semibold">
+                            Filter by Type
+                        </label>
+                        <select name="type" id="typeFilter" class="form-select">
+                            <option value="all" {% if selected_type == "all" %}selected{% endif %}>
+                                All Types
+                            </option>
+                            <option value="assignment" {% if selected_type == "assignment" %}selected{% endif %}>
+                                Assignments
+                            </option>
+                            <option value="quiz" {% if selected_type == "quiz" %}selected{% endif %}>
+                                Quizzes
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1">
+                            Apply
+                        </button>
+                        <a href="{% url 'calendar' %}?year={{ year }}&amp;month={{ month }}" class="btn btn-outline-secondary">
+                            Clear
+                        </a>
+                    </div>
+                </div>
+            </form>
             <div class="table-responsive">
                 <table class="table table-bordered align-top calendar-table">
                     <thead class="table-light">
@@ -58,9 +100,9 @@
                                     </span>
                                 </div>
                                 {% if day.in_month %}            
-                                    {% for event in day.events %}
-                                        {% if event.type == "Assignment" %}
-                                            <a href="{{ event.url }}" class="d-block text-decoration-none">
+                                    {% for event in day.visible_events %}
+                                        {% if event.url %}
+                                            <a href="{{ event.url }}" class="d-block text-decoration-none" aria-label="Open {{ event.type }}: {{ event.title }}">
                                         {% endif %}
                                         <div class="border border-{{ event.color }} bg-{{ event.color }}-subtle text-{{ event.color }}-emphasis rounded p-2 mb-2 small">
                                             <div class="fw-semibold">
@@ -73,10 +115,16 @@
                                                 {{ event.type }} · Due {{ event.time }}
                                             </div>
                                         </div>
-                                        {% if event.type == "Assignment" %}
+                                        {% if event.url %}
                                             </a>
                                         {% endif %}
                                     {% endfor %}
+                                    {% if day.extra_count > 0 %}
+                                        <a href="{% url 'calendar_day' day.date.year day.date.month day.date.day %}?course={{ selected_course }}&amp;type={{ selected_type }}" class="btn btn-outline-primary btn-sm w-100 mt-1">
+                                            +{{ day.extra_count }} more
+                                            — View all work
+                                        </a>
+                                    {% endif %}
                                 {% endif %}
                             </td>
                             {% endfor %}

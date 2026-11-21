@@ -122,6 +122,27 @@ def calendar_view(request):
             enrollments__student = request.user).order_by("id")
     )
 
+    selected_course = request.GET.get("course", "all")
+    selected_type = request.GET.get("type", "all")
+
+    if selected_type not in ("all", "assignment", "quiz"):
+        selected_type = "all"
+
+    valid_course_ids = {
+        str(course.id) for course in enrolled_courses
+    }
+
+    if selected_course != "all" and selected_course not in valid_course_ids:
+        selected_course = "all"
+
+    if selected_course == "all":
+        filtered_courses = enrolled_courses
+    else:
+        filtered_courses = [
+            course for course in enrolled_courses
+            if str(course.id) == selected_course
+        ]
+
     course_colors = [
         "primary",
         "success",
@@ -144,21 +165,26 @@ def calendar_view(request):
         for course in enrolled_courses
     ]
 
-    assignments = Assignment.objects.filter(
-        course__in=enrolled_courses,
-        due_at__date__year=year,
-        due_at__date__month=month,
-    ).exclude(
-        status=Assignment.Status.DRAFT
-    ).select_related("course")
+    assignments = Assignment.objects.none()
+    quizzes = Quiz.objects.none()
 
-    quizzes = Quiz.objects.filter(
-        course__in=enrolled_courses,
-        due_at__date__year=year,
-        due_at__date__month=month,
-    ).exclude(
-        status=Quiz.Status.DRAFT
-    ).select_related("course")
+    if selected_type in ("all", "assignment"):
+        assignments = Assignment.objects.filter(
+            course__in=filtered_courses,
+            due_at__date__year=year,
+            due_at__date__month=month,
+        ).exclude(
+            status=Assignment.Status.DRAFT
+        ).select_related("course")
+
+    if selected_type in ("all", "quiz"):
+        quizzes = Quiz.objects.filter(
+            course__in=filtered_courses,
+            due_at__date__year=year,
+            due_at__date__month=month,
+        ).exclude(
+            status=Quiz.Status.DRAFT
+        ).select_related("course")
 
     events_by_date = defaultdict(list)
 
@@ -193,6 +219,10 @@ def calendar_view(request):
             "time": timezone.localtime(
                 quiz.due_at
             ).strftime("%I:%M %p"),
+            "url": reverse(
+                "quizzes:quiz_take",
+                args=[quiz.course_id, quiz.id]
+            ),
         })
 
     month_calendar = calendar.Calendar(firstweekday=6)
@@ -203,15 +233,21 @@ def calendar_view(request):
         days = []
 
         for day in week:
+            events = sorted(
+                events_by_date.get(day, []),
+                key=lambda event: event["time"]
+            )
+
             days.append({
                 "date": day,
                 "day_number": day.day,
                 "in_month": day.month == month,
                 "is_today": day == today,
-                "events": sorted(
-                    events_by_date.get(day, []),
-                    key=lambda event: event["time"]
-                ),
+                "events": events,
+                "visible_events": events[:2],
+                "extra_count": max(len(events) - 2, 0),
+                "selected_course": selected_course,
+                "selected_type": selected_type,
             })
 
         weeks.append(days)
@@ -225,8 +261,114 @@ def calendar_view(request):
             "previous_month": previous_month,
             "next_month": next_month,
             "course_legend": course_legend,
+            "enrolled_courses": enrolled_courses,
+            "selected_course": selected_course,
+            "selected_type": selected_type,
+            "year": year,
+            "month": month,
         }
     )
+
+
+@login_required
+def calendar_day_view(request, year, month, day):
+    if request.user.role != "student":
+        return redirect("course_list")
+    try:
+        selected_date = date(year, month, day)
+    except ValueError:
+        raise Http404("Invalid calendar date")
+
+    enrolled_courses = list(
+        Course.objects.filter(
+            enrollments__student=request.user
+        ).order_by("id")
+    )
+
+    course_colors = [
+        "primary",
+        "success",
+        "warning",
+        "info",
+        "danger",
+        "secondary",
+    ]
+
+    course_color_map = {
+        course.id: course_colors[index % len(course_colors)]
+        for index, course in enumerate(enrolled_courses)
+    }
+
+    assignments = Assignment.objects.filter(
+        course__in=enrolled_courses,
+        due_at__date=selected_date,
+    ).exclude(
+        status=Assignment.Status.DRAFT
+    ).select_related("course")
+
+    quizzes = Quiz.objects.filter(
+        course__in=enrolled_courses,
+        due_at__date=selected_date,
+    ).exclude(
+        status=Quiz.Status.DRAFT
+    ).select_related("course")
+
+    events = []
+
+    for assignment in assignments:
+        local_due = timezone.localtime(
+            assignment.due_at
+        )
+        events.append({
+            "type": "Assignment",
+            "title": assignment.title,
+            "course": str(assignment.course),
+            "color": course_color_map[assignment.course_id],
+            "time": local_due.strftime("%I:%M %p"),
+            "due_at": local_due,
+            "url": (
+                reverse(
+                    "assignment_list",
+                    args=[assignment.course_id]
+                )
+                + f"#assignment-{assignment.id}"
+            ),
+        })
+
+    for quiz in quizzes:
+        local_due = timezone.localtime(
+            quiz.due_at
+        )
+        events.append({
+            "type": "Quiz",
+            "title": quiz.title,
+            "course": str(quiz.course),
+            "color": course_color_map[quiz.course_id],
+            "time": local_due.strftime("%I:%M %p"),
+            "due_at": local_due,
+            "url": reverse(
+                "quizzes:quiz_take",
+                args=[quiz.course_id, quiz.id]
+            ),
+        })
+
+    events.sort(key=lambda event: event["due_at"])
+
+    calendar_url = (
+        reverse("calendar")
+        + f"?year={year}&month={month}"
+    )
+
+    return render(
+        request,
+        "courses/calendar_day.html",
+        {
+            "selected_date": selected_date,
+            "events": events,
+            "calendar_url": calendar_url,
+        }
+    )
+
 
 @login_required
 def course_detail(request, course_id):
