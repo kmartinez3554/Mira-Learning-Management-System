@@ -148,6 +148,9 @@
         <td>
           {% if row.best_attempt %}
             {{ row.best_attempt.score|floatformat:"-2" }} / {{ row.best_attempt.points_possible|floatformat:"-2" }}
+            <div><a class="small" href="{% url 'quizzes:quiz_attempt_result' course.id quiz.id row.best_attempt.id %}">View results</a></div>
+          {% elif row.first_attempt %}
+            <a class="small" href="{% url 'quizzes:quiz_attempt_result' course.id quiz.id row.first_attempt.id %}">View results</a>
           {% else %}
             <span class="text-body-secondary">—</span>
           {% endif %}

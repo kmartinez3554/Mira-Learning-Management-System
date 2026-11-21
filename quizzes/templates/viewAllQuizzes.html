@@ -148,6 +148,13 @@
                             {% endif %}
                         </div>
                         {% else %}
+                        {% if quiz.is_past_due %}
+                            {% if quiz.latest_attempt %}
+                            <a href="{% url 'quizzes:quiz_take' course.id quiz.id %}" class="btn btn-primary btn-sm mt-3">
+                                View result
+                            </a>
+                            {% endif %}
+                        {% else %}
                         <p class="text-muted small mb-2 mt-3">
                             {% if quiz.in_progress_attempt %}
                                 <span class="badge bg-info text-dark">In progress</span>
@@ -169,6 +176,7 @@
                                 Start quiz
                             {% endif %}
                         </a>
+                        {% endif %}
                         {% endif %}
                     </div>
                 </div>
