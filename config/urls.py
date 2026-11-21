@@ -34,6 +34,7 @@ urlpatterns = [
     path('courses/', include('courses.urls')),
     path('mail', RedirectView.as_view(url=settings.MAILPIT_URL), name='mail'),
     path('calendar/', calendar_view, name='calendar'),
+    path('textbooks/', include('student_resources.urls')),
     path("calendar/day/<int:year>/<int:month>/<int:day>/", calendar_day_view, name="calendar_day"),
 ]
 
