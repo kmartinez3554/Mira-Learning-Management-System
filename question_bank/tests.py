@@ -7,6 +7,7 @@ from django.core.management import call_command
 from autograder.grader import grade_answer
 
 from assessments.models import Assignment
+from quizzes.models import Quiz, QuizQuestion
 from courses .models import Course
 from .models import (
     QuestionTemplate,
@@ -148,7 +149,7 @@ class QuestionsBankAccessTests(TestCase):
 
         # Check if example question appears
         self.assertContains(response, "What is 3 + 5?")
-        
+
         #Check if answer section appears
         self.assertContains(response, "Correct Answer")
         self.assertContains(response, "8")
@@ -518,7 +519,7 @@ class QuestionsBankAccessTests(TestCase):
                 title="Empty Homework",
             ).exists()
         )
-    
+
     # KAN-359: Find a topic with a spelling mistake - Fuzzy
     def test_fuzzy_search_finds_misspelled_topic(self):
         QuestionTemplate.objects.create(
@@ -793,23 +794,316 @@ class QuestionsBankAccessTests(TestCase):
             "question_template_id": str(self.template.id),
         }
 
-        # First submission: attach the question.
+        # First submission: attach the question
         response = self.client.post(url, form_data)
 
         self.assertRedirects(response, url)
 
-        # Second submission: attempt to add it again.
+        # Second submission: attempt to add it again
         response = self.client.post(url, form_data)
 
         self.assertRedirects(response, url)
 
-        # The assignment must contain exactly one copy.
+        # The assignment must contain exactly one copy
         self.assertEqual(
             AssignmentQuestion.objects.filter(
                 assignment=assignment,
                 question_template=self.template,
             ).count(),
             1,
+        )
+
+    # KAN-290: Teacher add a Question Bank template to a draft quiz
+    def test_teacher_adds_question_to_draft_quiz(self):
+
+        # Create a variation for our existing question template
+        variation = TemplateVariation.objects.create(
+            question_template=self.template,
+            rendered_question="What is 3 + 5?",
+            parameters={"x": 3, "y": 5},
+            correct_answer={"value": 8},
+        )
+
+        # Create a draft quiz belonging to Teacher A's course
+        quiz = Quiz.objects.create(
+            course=self.course_a,
+            title="Algebra Practice Quiz",
+            status=Quiz.Status.DRAFT,
+        )
+
+        # Log in as Teacher A
+        self.client.force_login(self.teacher_a)
+
+        # Find the Question Bank page
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id],
+        )
+
+        # Select the quiz and clicking Add to Quiz
+        response = self.client.post(
+            url,
+            {
+                "quiz_id": str(quiz.id),
+                "question_template_id": str(self.template.id),
+            },
+        )
+
+        # Verify that the teacher returns to Question Bank page after adding the question
+        self.assertRedirects(response, url)
+
+        # Verify that exactly one question was added
+        self.assertEqual(
+            QuizQuestion.objects.filter(quiz=quiz).count(),
+            1,
+        )
+
+        # Retrieve the question that was added
+        saved_question = QuizQuestion.objects.get(quiz=quiz)
+
+        # Verify that it uses the correct template and variation
+        self.assertEqual(
+            saved_question.question_template,
+            self.template,
+        )
+
+        self.assertEqual(
+            saved_question.template_variation,
+            variation,
+        )
+
+        # Verify this is the first question in the quiz
+        self.assertEqual(saved_question.position, 1)
+
+
+    # KAN-290: Prevent dupe question add
+    def test_teacher_cannot_add_duplicate_question_to_quiz(self):
+
+        # Create a variation for the existing question template
+        variation = TemplateVariation.objects.create(
+            question_template=self.template,
+            rendered_question="What is 3 + 5?",
+            parameters={"x": 3, "y": 5},
+            correct_answer={"value": 8},
+        )
+
+        # Create a draft quiz for Teacher A's course
+        quiz = Quiz.objects.create(
+            course=self.course_a,
+            title="Duplicate Protection Quiz",
+            status=Quiz.Status.DRAFT,
+        )
+
+        # Log in as Teacher A
+        self.client.force_login(self.teacher_a)
+
+        # Find the Question Bank URL
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id],
+        )
+
+        # Form data used to add the question
+        form_data = {
+            "quiz_id": str(quiz.id),
+            "question_template_id": str(self.template.id),
+        }
+
+        # First attempt - add the question successfully
+        first_response = self.client.post(url, form_data)
+
+        self.assertRedirects(first_response, url)
+
+        # Second attempt - try to add the SAME question again
+        second_response = self.client.post(
+            url,
+            form_data,
+            follow=True,
+        )
+
+        # Verify the duplicate warning appears
+        self.assertContains(
+            second_response,
+            "This question is already in the selected quiz.",
+        )
+
+        # Verify the quiz contains exactly one question
+        self.assertEqual(
+            QuizQuestion.objects.filter(
+                quiz=quiz,
+                question_template=self.template,
+            ).count(),
+            1,
+        )
+
+        # Verify the original question still uses its variation
+        saved_question = QuizQuestion.objects.get(
+            quiz=quiz,
+            question_template=self.template,
+        )
+
+        self.assertEqual(
+            saved_question.template_variation,
+            variation,
+        )
+
+    # KAN-290: Published quizzes cannot receive new questions
+    def test_teacher_cannot_add_question_to_published_quiz(self):
+
+        # Create a published quiz in Teacher A's course
+        quiz = Quiz.objects.create(
+            course=self.course_a,
+            title="Published Algebra Quiz",
+            status=Quiz.Status.PUBLISHED,
+        )
+
+        # Log in as the teacher who owns the course
+        self.client.force_login(self.teacher_a)
+
+        # Find the Question Bank URL
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id],
+        )
+
+        # Try to add a question to the published quiz
+        response = self.client.post(
+            url,
+            {
+                "quiz_id": str(quiz.id),
+                "question_template_id": str(self.template.id),
+            },
+        )
+
+        # The request should be rejected with HTTP 404
+        self.assertEqual(response.status_code, 404)
+
+        # Verify that no question was added to the quiz
+        self.assertEqual(
+            QuizQuestion.objects.filter(quiz=quiz).count(),
+            0,
+        )
+
+    # KAN-290: Invalid quiz or template IDs must be rejected
+    def test_invalid_quiz_or_question_selection(self):
+
+        # Create a valid draft quiz
+        quiz = Quiz.objects.create(
+            course=self.course_a,
+            title="Invalid Selection Test Quiz",
+            status=Quiz.Status.DRAFT,
+        )
+
+        # Log in as Teacher A
+        self.client.force_login(self.teacher_a)
+
+        # Get the Question Bank URL
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id],
+        )
+
+        # The quiz ID is not a number
+        response = self.client.post(
+            url,
+            {
+                "quiz_id": "invalid",
+                "question_template_id": str(self.template.id),
+            },
+        )
+
+        # Invalid text IDs should redirect back to Question Bank
+        self.assertRedirects(response, url)
+
+        # The question template ID is not a number
+        response = self.client.post(
+            url,
+            {
+                "quiz_id": str(quiz.id),
+                "question_template_id": "invalid",
+            },
+        )
+
+        self.assertRedirects(response, url)
+
+        # The quiz ID is numeric but does not exist
+        response = self.client.post(
+            url,
+            {
+                "quiz_id": "999999",
+                "question_template_id": str(self.template.id),
+            },
+        )
+
+        # A nonexistent quiz should return HTTP 404
+        self.assertEqual(response.status_code, 404)
+
+        # The template ID is numeric but does not exist
+        response = self.client.post(
+            url,
+            {
+                "quiz_id": str(quiz.id),
+                "question_template_id": "999999",
+            },
+        )
+
+        # A nonexistent template should return HTTP 404
+        self.assertEqual(response.status_code, 404)
+
+        # No invalid submission should have created a quiz question
+        self.assertEqual(
+            QuizQuestion.objects.filter(quiz=quiz).count(),
+            0,
+        )
+
+    # KAN-290: Unauthorized users cannot add questions to quizzes
+    def test_unauthorized_users_cannot_add_question_to_quiz(self):
+
+        # Create a draft quiz belonging to Teacher A's course
+        quiz = Quiz.objects.create(
+            course=self.course_a,
+            title="Protected Algebra Quiz",
+            status=Quiz.Status.DRAFT,
+        )
+
+        # Get the Question Bank URL for Course A
+        url = reverse(
+            "question_bank:list",
+            args=[self.course_a.id],
+        )
+
+        # Data that an unauthorized user might submit
+        form_data = {
+            "quiz_id": str(quiz.id),
+            "question_template_id": str(self.template.id),
+        }
+
+        # Teacher B tries to add a question to Course A
+        self.client.force_login(self.teacher_b)
+
+        response = self.client.post(url, form_data)
+
+        # Teacher B does not own Course A, so access is denied
+        self.assertEqual(response.status_code, 404)
+
+        # Verify that no question was added
+        self.assertEqual(
+            QuizQuestion.objects.filter(quiz=quiz).count(),
+            0,
+        )
+
+        # A student tries to add a question to Course A
+        self.client.force_login(self.student)
+
+        response = self.client.post(url, form_data)
+
+        # Students cannot modify Question Bank quizzes
+        self.assertEqual(response.status_code, 404)
+
+        # Verify that the quiz is still unchanged
+        self.assertEqual(
+            QuizQuestion.objects.filter(quiz=quiz).count(),
+            0,
         )
 
 class ManualReviewQuestionTests(TestCase):

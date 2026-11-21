@@ -69,7 +69,7 @@
                         placeholder="Search topics, subjects, or units"
                     >
                 </div>
-                    
+
                     <!-- Subject Dropdown -->
                     <div class="col-md-6">
 
@@ -132,7 +132,7 @@
                         <label for="unit" class="form-label">
                             Unit
                         </label>
-                        
+
                         <input
                             type="text"
                             class="form-control"
@@ -148,7 +148,7 @@
                         <label for="difficulty" class="form-label">
                             Difficulty
                         </label>
-                        
+
                         <select
                             class="form-select"
                             id="difficulty"
@@ -157,7 +157,7 @@
                             <option value="">
                                 All Difficulties
                             </option>
-                            
+
                             {% for value, label in difficulty_choices %}
                                 <option value="{{ value }}"
                                     {% if difficulty == value %}selected{% endif %}>
@@ -198,14 +198,14 @@
                         <label for="sort" class="form-label">
                             Sort By
                         </label>
-                        
+
                         <select
                             class="form-select"
                             id="sort"
                             name="sort"
                         >
                             <option value="topic"
-                                {% if sort == "topic" %}selected{% endif %}>                        
+                                {% if sort == "topic" %}selected{% endif %}>
                                 Topic
                             </option>
 
@@ -229,12 +229,12 @@
                                 Unit
                             </option>
 
-                            <option value="newest"  
+                            <option value="newest"
                                 {% if sort == "newest" %}selected{% endif %}>
                                 Newest
                             </option>
                         </select>
-                    </div> 
+                    </div>
 
                     <!-- Filter Buttons -->
                     <div class="d-flex flex-wrap gap-2 w-100 justify-content-md-end">
@@ -251,12 +251,12 @@
                 </div>
             </form>
 
-    </div>            
+    </div>
 </div>
 
 <!-- Question Templates -->
  <h2 class="h4 mb-3">Available Question Templates</h2>
-    
+
     <div class="row g-3">
 
         {%for template in templates %}
@@ -266,14 +266,14 @@
                 <div class="card h-100 shadow-sm">
 
                     <div class="card-body">
-                        
-                        <div class="d-flex justify-content-between 
+
+                        <div class="d-flex justify-content-between
                                     align-items-start mb-3">
-                            
+
                         <h3 class="h5">
                             {{ template.topic }}
                         </h3>
-                        
+
                         <span class="badge bg-secondary">
                             {{ template.get_difficulty_display }}
                         </span>
@@ -366,60 +366,124 @@
 
                     {% endwith %}
 
-                    <!-- Add Template to Assignment -->
-                    {% if draft_assignments %}
+                    <!-- KAN-290: Assignment and Quiz Actions Side by Side -->
+                    <div class="row g-3 mt-3 border-top pt-3">
 
-                        <form method="post"
-                            action="{% url 'question_bank:list' course.id %}"
-                            class="border-top pt-3 mt-3">
+                        <!-- LEFT COLUMN: Add to Assignment -->
+                        <div class="col-12 col-lg-6">
 
-                            {% csrf_token %}
+                            {% if draft_assignments %}
 
-                            <!-- Identify the selected question template -->
-                            <input
-                                type="hidden"
-                                name="question_template_id"
-                                value="{{ template.id }}"
-                            >
+                                <form method="post"
+                                    action="{% url 'question_bank:list' course.id %}">
 
-                            <label for="assignment-{{ template.id }}"
-                                class="form-label">
-                                Add to Assignment
-                            </label>
+                                    {% csrf_token %}
 
-                            <select
-                                name="assignment_id"
-                                id="assignment-{{ template.id }}"
-                                class="form-select mb-3"
-                                required
-                            >
+                                    <input
+                                        type="hidden"
+                                        name="question_template_id"
+                                        value="{{ template.id }}"
+                                    >
 
-                                <option value="">
-                                    Choose a draft assignment
-                                </option>
+                                    <label for="assignment-{{ template.id }}"
+                                        class="form-label">
+                                        Add to Assignment
+                                    </label>
 
-                                {% for assignment in draft_assignments %}
-                                    <option value="{{ assignment.id }}">
-                                        {{ assignment.title }}
-                                    </option>
-                                {% endfor %}
+                                    <select
+                                        name="assignment_id"
+                                        id="assignment-{{ template.id }}"
+                                        class="form-select mb-3"
+                                        required
+                                    >
+                                        <option value="">
+                                            Choose a draft assignment
+                                        </option>
 
-                            </select>
+                                        {% for assignment in draft_assignments %}
+                                            <option value="{{ assignment.id }}">
+                                                {{ assignment.title }}
+                                            </option>
+                                        {% endfor %}
 
-                            <button type="submit"
-                                    class="btn btn-outline-primary">
-                                Add to Assignment
-                            </button>
+                                    </select>
 
-                        </form>
+                                    <button type="submit"
+                                            class="btn btn-outline-primary w-100">
+                                        Add to Assignment
+                                    </button>
 
-                    {% else %}
+                                </form>
 
-                        <p class="text-muted small mt-3 mb-0">
-                            No draft assignments are available for this course.
-                        </p>
+                            {% else %}
 
-                    {% endif %}    
+                                <p class="text-muted small">
+                                    No draft assignments are available.
+                                </p>
+
+                            {% endif %}
+
+                        </div>
+
+
+                        <!-- RIGHT COLUMN: Add to Quiz -->
+                        <div class="col-12 col-lg-6">
+
+                            {% if draft_quizzes %}
+
+                                <form method="post"
+                                    action="{% url 'question_bank:list' course.id %}"
+                                    id="quiz-form-{{ template.id }}">
+
+                                    {% csrf_token %}
+
+                                    <input
+                                        type="hidden"
+                                        name="question_template_id"
+                                        value="{{ template.id }}"
+                                    >
+
+                                    <label for="quiz-{{ template.id }}"
+                                        class="form-label">
+                                        Add to Quiz
+                                    </label>
+
+                                    <select
+                                        name="quiz_id"
+                                        id="quiz-{{ template.id }}"
+                                        class="form-select mb-3"
+                                        required
+                                    >
+                                        <option value="">
+                                            Choose a draft quiz
+                                        </option>
+
+                                        {% for quiz in draft_quizzes %}
+                                            <option value="{{ quiz.id }}">
+                                                {{ quiz.title }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+
+                                    <button type="submit"
+                                            class="btn btn-outline-primary w-100">
+                                        Add to Quiz
+                                    </button>
+
+                                </form>
+
+                            {% else %}
+
+                                <p class="text-muted small">
+                                    No draft quizzes are available.
+                                </p>
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
 
                     </div>
                 </div>

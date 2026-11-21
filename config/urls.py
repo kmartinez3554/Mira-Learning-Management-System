@@ -20,7 +20,7 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
 from django.conf import settings
-from courses.views import calendar_view
+from courses.views import calendar_view, calendar_day_view
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -35,6 +35,7 @@ urlpatterns = [
     path('mail', RedirectView.as_view(url=settings.MAILPIT_URL), name='mail'),
     path('calendar/', calendar_view, name='calendar'),
     path('textbooks/', include('student_resources.urls')),
+    path("calendar/day/<int:year>/<int:month>/<int:day>/", calendar_day_view, name="calendar_day"),
 ]
 
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
