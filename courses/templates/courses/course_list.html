@@ -101,18 +101,18 @@
         <div class = "text-center py-5">
             {% if search_query or status_filter != 'all' %}
             <h2 class = "h4">No Matching Courses</h2>
-            <p class = "text-muted">
+            <p class="text-body-secondary">
                 No courses match your search.
                 Please try another name or section.
             </p>
             {% else %}
                 <h2 class ="h4">No Courses Available</h2>
                 {% if user.role == 'teacher' %}
-                    <p class = "text-muted">
+                    <p class="text-body-secondary">
                         No courses have been created.
                     </p>
                 {% elif user.role == 'student' %}
-                    <p class = "text-muted">
+                    <p class="text-body-secondary">
                         Currently not enrolled in any courses.
                     </p>
                 {% endif %}
@@ -125,7 +125,20 @@
         <div class="row g-3">
             {% for course in active_courses %}
                 <div class = "col-md-6 col-lg-4">
-                    <div class = "card h-100 shadow-sm">
+                    
+                    <div class="card h-100 shadow-sm overflow-hidden border-{{ course.color }}">
+                        {% if course.banner %}
+                            <a href="{% url 'course_detail' course.id %}">
+                                <img
+                                    src="{{ course.banner.url }}"
+                                    alt="{{ course.name }} banner"
+                                    class="card-img-top"
+                                    style="height: 140px; object-fit: cover;"
+                                >
+                            </a>
+                        {% else %}
+                            <div class="bg-{{ course.color }}" style="height: 12px;"></div>
+                        {% endif %}
                         <div class = "card-body">
                             <div class = "d-flex justify-content-between align-items-start mb-2">
 
@@ -141,7 +154,7 @@
                             </div>
 
                             {% if course.section %}
-                                <p class = "text-muted" mb-0>
+                                <p class="text-body-secondary mb-0">
                                     Section: {{course.section }}
                                 </p>
                             {% endif %}
@@ -150,7 +163,7 @@
                 </div>
             {% empty %}
                 <div class = "col-12">
-                    <p class = "text-muted">
+                    <p class="text-body-secondary">
                         No active courses available.
                     </p>
                 </div>
@@ -163,8 +176,21 @@
 
         <div class="row g-3">
             {% for course in inactive_courses %}
-                <div class = "col-md-6 col-lg-4">
-                    <div class = "card h-100 bg-light border-secondary">
+                <div class = "col-md-6 col-lg-4">   
+                    <div class="card h-100 shadow-sm overflow-hidden border-{{ course.color }}">
+                        {% if course.banner %}
+                            <a href="{% url 'course_detail' course.id %}">
+                                <img
+                                    src="{{ course.banner.url }}"
+                                    alt="{{ course.name }} banner"
+                                    class="card-img-top opacity-75"
+                                    style="height: 140px; object-fit: cover;"
+                                >
+                            </a>
+                        {% else %}
+                            <div class="bg-{{ course.color }} opacity-50" style="height: 12px;"></div>
+                        {% endif %}
+
                         <div class = "card-body">
                             <div class = "d-flex justify-content-between align-items-start mb-2">
 
@@ -180,7 +206,7 @@
                             </div>
 
                             {% if course.section %}
-                                <p class = "text-muted" mb-0>
+                                <p class="text-body-secondary mb-0">
                                     Section: {{course.section }}
                                 </p>
                             {% endif %}
@@ -189,8 +215,8 @@
                 </div>
             {% empty %}
                 <div class = "col-12">
-                    <p class = "text-muted">
-                        No inactive courses avaialable.
+                    <p class="text-body-secondary">
+                        No inactive courses available.
                     </p>
                 </div>
             {% endfor %}

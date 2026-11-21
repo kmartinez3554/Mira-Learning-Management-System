@@ -3,6 +3,15 @@
 
 {% block dashboard_content %}
     {% if user.role == 'teacher' %}
+        <div class="d-flex justify-content-end mb-3">
+            <a
+                href="{% url 'course_edit' course.id %}"
+                class="btn btn-outline-primary"
+            >
+                Edit Course
+            </a>
+        </div>
+
         {% include "courses/statistics/_summary.html" %}
     {% endif %}
 {% endblock %}

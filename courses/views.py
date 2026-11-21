@@ -143,18 +143,9 @@ def calendar_view(request):
             if str(course.id) == selected_course
         ]
 
-    course_colors = [
-        "primary",
-        "success",
-        "warning",
-        "info",
-        "danger",
-        "secondary",
-    ]
-
     course_color_map = {
-        course.id: course_colors[index % len(course_colors)]
-        for index, course in enumerate(enrolled_courses)
+        course.id: course.color
+        for course in enrolled_courses
     }
 
     course_legend = [
@@ -285,18 +276,9 @@ def calendar_day_view(request, year, month, day):
         ).order_by("id")
     )
 
-    course_colors = [
-        "primary",
-        "success",
-        "warning",
-        "info",
-        "danger",
-        "secondary",
-    ]
-
     course_color_map = {
-        course.id: course_colors[index % len(course_colors)]
-        for index, course in enumerate(enrolled_courses)
+        course.id: course.color
+        for course in enrolled_courses
     }
 
     assignments = Assignment.objects.filter(
@@ -557,7 +539,78 @@ def course_grades(request, course_id):
             ).select_related(
                 "assignment", "student"
             ).order_by("student__last_name", "assignment__title"),
+
+
         })
+
+        search_query = request.GET.get(
+            "submission_search", ""
+        ).strip().lower()
+
+        status_filter = request.GET.get(
+            "submission_status", "all"
+        )
+
+        valid_statuses = {
+            "all", "pending", "review", "finalized", "excused",
+            "needs_attention"
+        }
+
+        if status_filter not in valid_statuses:
+            status_filter = "all"
+
+        submissions = list(context["submissions"])
+
+        def fuzzy_match(query, value):
+            value = value.lower()
+
+            if query in value:
+                return True
+
+            words = value.split()
+
+            return any(
+                SequenceMatcher(None, query, word).ratio() >= 0.75
+                for word in words
+            )
+
+        if search_query:
+            submissions = [
+                submission for submission in submissions
+                if fuzzy_match(
+                    search_query,
+                    " ".join([
+                        submission.student.first_name,
+                        submission.student.last_name,
+                        submission.student.email,
+                        submission.assignment.title,
+                    ])
+                )
+                or any(
+                    fuzzy_match(search_query, value)
+                    for value in [
+                        submission.student.first_name,
+                        submission.student.last_name,
+                        submission.student.email,
+                        submission.assignment.title,
+                    ]
+                )
+            ]
+
+        if status_filter == "needs_attention":
+            submissions = [
+                submission for submission in submissions
+                if submission.grading_status in ("pending", "review")
+            ]
+        elif status_filter != "all":
+            submissions = [
+                submission for submission in submissions
+                if submission.grading_status == status_filter
+            ]
+
+        context["submissions"] = submissions
+        context["submission_search"] = search_query
+        context["submission_status"] = status_filter
 
     else:
         context.update(
@@ -667,6 +720,47 @@ def course_create(request):
         'courses/course_form.html',
         {'form': form}
     )
+
+@login_required
+def course_edit(request, course_id):
+    # Only the teacher who owns the course can edit it.
+    if request.user.role != "teacher":
+        return redirect("course_list")
+
+    course = get_object_or_404(
+        Course,
+        pk=course_id,
+        teacher=request.user
+    )
+
+    if request.method == "POST":
+        form = CourseForm(
+            request.POST,
+            request.FILES,
+            instance=course
+        )
+
+        if form.is_valid():
+            form.save()
+            return redirect(
+                "course_detail",
+                course_id=course.id
+            )
+    else:
+        form = CourseForm(instance=course)
+
+    return render(
+        request,
+        "courses/course_form.html",
+        {
+            "form": form,
+            "course": course,
+            "is_editing": True,
+        }
+    )
+
+
+
 
 @login_required
 def classlist(request, course_id):

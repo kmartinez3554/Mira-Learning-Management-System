@@ -6,7 +6,7 @@ from .models import Course
 class CourseForm(forms.ModelForm):
     class Meta:
         model = Course
-        fields = ['name', 'section', 'description', 'start_date', 'end_date', 'semester', 'banner']
+        fields = ['name', 'section', 'description', 'start_date', 'end_date', 'semester', 'banner', 'color']
 
         widgets = {
             'name': forms.TextInput(attrs={
@@ -43,7 +43,11 @@ class CourseForm(forms.ModelForm):
                 'class': 'form-control',
                 'accept': 'image/*'
             }),
+            'color': forms.Select(attrs={
+              'class': 'form-select'
+            }),
         }
+
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -51,6 +55,11 @@ class CourseForm(forms.ModelForm):
         self.fields['section'].required = True
         self.fields['semester'].required = False
         self.fields['semester'].initial = Course.Semester.FALL
+
+        # Keep course color optional for existing course creation.
+        self.fields['color'].required = False
+        self.fields['color'].initial = Course.Color.BLUE
+
 
     def clean(self):
         cleaned_data = super().clean()

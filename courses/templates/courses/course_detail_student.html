@@ -4,6 +4,28 @@
 
     {% if user.role == 'student' %}
 
+           <section class="mt-4">
+               <div class="card shadow-sm border-primary">
+                   <div class="card-body p-4">
+                       <h2 class="h4 mb-3">Overall Course Grade</h2>
+   
+                       {% if overall_grade is not None %}
+                           <p class="display-4 fw-bold mb-2">
+                               {{ overall_grade }}%
+                           </p>
+                           <p class="text-body-secondary mb-0">
+                               {{ earned_points }} out of
+                               {{ possible_points }} points earned
+                           </p>
+                       {% else %}
+                           <p class="text-body-secondary mb-0">
+                               No assignments graded yet.
+                           </p>
+                       {% endif %}
+                   </div>
+               </div>
+           </section>
+
             <section class = "mt-5">
                 <h2 class = "h4 mb-3">Overdue Assignments</h2>
                 <div class = "row g-3">
@@ -36,7 +58,7 @@
                         </div>
                     {% empty %}
                         <div class = "col-12">
-                            <p class = "text-muted">
+                            <p class = "text-body-secondary">
                                 No overdue assignments at this time.
                             </p>
                         </div>
@@ -64,12 +86,12 @@
                                     </div>
 
                                     {% if assignment.due_at %}
-                                        <p class = "text-muted small">
+                                        <p class = "text-body-secondary small">
                                             Due:
                                             {{ assignment.due_at|date:"M d, Y g:i A" }}
                                         </p>
                                     {% else %}
-                                        <p class = "text-muted small">
+                                        <p class = "text-body-secondary small">
                                             No due date
                                         </p>
                                     {% endif %}
@@ -78,7 +100,7 @@
                         </div>
                     {% empty %}
                         <div class = "col-12">
-                            <p class = "text-muted">
+                            <p class = "text-body-secondary">
                                 No pending assignments.
                             </p>
                         </div>
@@ -86,27 +108,5 @@
                 </div>
             </section>
 
-
-            <section class="mt-5">
-                <h2 class="h4 mb-3">Overall Course Grade</h2>
-                <div class="card shadow-sm">
-                    <div class="card-body">
-                        {% if overall_grade is not None %}
-                            <h3 class="display-6 mb-2">
-                                {{ overall_grade }}%
-                            </h3>
-                            <p class="text-muted">
-                                {{ earned_points }} out of
-                                {{ possible_points }} points earned
-                            </p>
-                        {% else %}
-                            <p class="text-muted">
-                                No Assignments Graded yet.
-                            </p>
-                        {% endif %}
-                    </div>
-                </div>
-            </section>
-        </div>
     {% endif %}
 {% endblock %}

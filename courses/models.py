@@ -3,6 +3,14 @@ from django.db import models
 
 
 class Course(models.Model):
+    class Color(models.TextChoices):
+        BLUE = "primary", "Blue"
+        GREEN = "success", "Green"
+        RED = "danger", "Red"
+        YELLOW = "warning", "Yellow"
+        TEAL = "info", "Teal"
+        GRAY = "secondary", "Gray"
+
     name = models.CharField(max_length=120)
     course_code = models.CharField(blank=True, default='')
     section = models.CharField(max_length=50, blank=True)
@@ -14,6 +22,14 @@ class Course(models.Model):
         blank=True,
         null=True,
     )
+
+    color = models.CharField(
+        max_length=20,
+        choices=Color.choices,
+        default=Color.BLUE,
+        help_text="Color used to identify this course in Mira.",
+    )
+
     class Semester(models.TextChoices):
         FALL = 'fall', 'Fall'
         WINTER = 'winter', 'Winter'
