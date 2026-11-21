@@ -1,0 +1,124 @@
+{% extends "courses/course_base.html" %}
+
+{% block title %}{{ quiz.title }} results | {{ course.name }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'quizzes:quiz_detail' course.id quiz.id %}" class="small">&larr; Back to quiz</a>
+
+<div class="mt-2 mb-4">
+  <h1 class="h2 mb-1">{{ quiz.title }} results</h1>
+  <p class="text-body-secondary mb-0">
+    {{ attempt.student.get_full_name|default:attempt.student.email }} · Attempt {{ attempt.attempt_number }}
+    {% if attempt.submitted_at %} · Submitted {{ attempt.submitted_at|date:"M d, Y g:i A" }}{% endif %}
+  </p>
+</div>
+
+<section class="card shadow-sm mb-4" aria-labelledby="result-heading">
+  <div class="card-body">
+
+    <h2 id="result-heading" class="h4">Overall grade</h2>
+
+    {% if result.is_pending %}
+    <div class="alert alert-secondary mb-0">
+      This attempt is still being graded.
+    </div>
+
+    {% elif result.is_error %}
+    <div class="alert alert-danger mb-0">
+      <strong>Grade unavailable.</strong>
+      <p class="mb-0">
+        There was a problem grading this quiz.
+      </p>
+    </div>
+
+    {% elif result.is_finalized %}
+    <p class="display-6 mb-1">{{ result.attempt.score|floatformat:"-2" }} / {{ result.attempt.points_possible|floatformat:"-2" }}</p>
+
+    {% if result.percent is not None %}
+    <p class="text-body-secondary mb-0">
+      Percentage: {{ result.percent }}%
+    </p>
+    {% endif %}
+
+    {% endif %}
+
+  </div>
+</section>
+
+<h2 class="h5 mb-3">Answers</h2>
+
+<div class="list-group mb-4">
+
+  {% for row in result.rows %}
+  <div class="list-group-item">
+
+    <div class="d-flex justify-content-between align-items-start gap-3">
+
+      <div>
+        <div class="fw-bold">
+          {{ row.question.question_template.topic }}
+        </div>
+
+        <div>
+          {{ row.question.template_variation.rendered_question }}
+        </div>
+
+        <div class="small text-body-secondary mt-2">
+          Student answer: {{ row.answer|default:"No answer" }}
+        </div>
+
+        {% if result.is_finalized and row.correct_answer %}
+        <div class="small text-danger">
+          Correct answer: {{ row.correct_answer }}
+        </div>
+        {% endif %}
+
+      </div>
+
+      {% if result.is_error %}
+      <span class="badge text-bg-secondary">
+        Grade unavailable
+      </span>
+
+      {% elif result.is_pending %}
+
+        {% if row.needs_review %}
+        <span class="badge text-bg-warning">
+          Needs teacher review
+        </span>
+        {% elif row.manual_reviewed %}
+        <span class="badge text-bg-info">
+          Teacher reviewed
+        </span>
+        {% else %}
+        <span class="badge text-bg-secondary">
+          Automatically checked
+        </span>
+        {% endif %}
+
+      {% elif row.manual_reviewed %}
+      <span class="badge text-bg-info">
+        Teacher graded:
+        {{ row.points|floatformat:"-2" }}
+        /
+        {{ row.question.points_possible }}
+      </span>
+
+      {% elif row.is_correct %}
+      <span class="badge text-bg-success">
+        Correct · {{ row.points }}/{{ row.question.points_possible }}
+      </span>
+
+      {% else %}
+      <span class="badge text-bg-danger">
+        Incorrect · {{ row.points }}/{{ row.question.points_possible }}
+      </span>
+      {% endif %}
+
+    </div>
+  </div>
+
+  {% endfor %}
+
+</div>
+{% endblock %}

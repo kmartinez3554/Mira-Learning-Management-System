@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 
@@ -13,6 +14,7 @@ from django.views.decorators.http import require_POST
 from courses.documents import format_answer
 from courses.models import Course
 from question_bank.models import QuestionTemplate
+from question_bank.views import fuzzy_matches
 from .models import Quiz, QuizAttempt, QuizQuestion
 from .forms import QuizForm
 from .services import (
@@ -127,6 +129,55 @@ def attempt_result(attempt):
         'is_error': is_error,
     }
 
+STAFF_STATUS_FILTERS = [
+    (Quiz.Status.DRAFT, "Draft"),
+    (Quiz.Status.PUBLISHED, "Published"),
+    (Quiz.Status.CLOSED, "Closed"),
+]
+STUDENT_STATUS_FILTERS = [
+    (Quiz.Status.PUBLISHED, "Published"),
+    (Quiz.Status.CLOSED, "Closed"),
+]
+
+
+def filter_quizzes(request, quizzes, is_enrolled_student):
+    query = request.GET.get("q", "").strip()
+    status = request.GET.get("status", "")
+    due = request.GET.get("due", "")
+    attempts = request.GET.get("attempts", "")
+    now = timezone.now()
+
+    if query:
+        quizzes = [q for q in quizzes if fuzzy_matches(query, q.title)]
+    if status in Quiz.Status.values:
+        quizzes = [q for q in quizzes if q.status == status]
+    if due == "week":
+        quizzes = [q for q in quizzes if q.due_at and now <= q.due_at <= now + timedelta(days=7)]
+    elif due == "upcoming":
+        quizzes = [q for q in quizzes if q.due_at and q.due_at >= now]
+    elif due == "past":
+        quizzes = [q for q in quizzes if q.due_at and q.due_at < now]
+    elif due == "none":
+        quizzes = [q for q in quizzes if not q.due_at]
+
+    if is_enrolled_student:
+        if attempts == "unlimited":
+            quizzes = [q for q in quizzes if q.attempts_remaining is None]
+        elif attempts == "left":
+            quizzes = [q for q in quizzes if q.attempts_remaining]
+        elif attempts == "none":
+            quizzes = [q for q in quizzes if q.attempts_remaining == 0]
+
+    filters = {
+        "q": query,
+        "status": status,
+        "due": due,
+        "attempts": attempts,
+        "active": bool(query or status or due or (is_enrolled_student and attempts)),
+    }
+    return quizzes, filters
+
+
 @login_required
 def view_all_quizzes(request, course_id, form=None):
     course = get_object_or_404(Course, pk=course_id)
@@ -169,6 +220,8 @@ def view_all_quizzes(request, course_id, form=None):
                 else max(quiz.attempts_allowed - len(submitted), 0)
             )
 
+    quizzes, filters = filter_quizzes(request, quizzes, is_enrolled_student)
+
     try:
         created_id = int(request.GET.get("created", ""))
     except ValueError:
@@ -179,6 +232,9 @@ def view_all_quizzes(request, course_id, form=None):
         "quizzes": quizzes,
         "is_course_teacher": is_course_teacher,
         "is_course_grader": is_course_grader,
+        "is_enrolled_student": is_enrolled_student,
+        "filters": filters,
+        "status_choices": STAFF_STATUS_FILTERS if is_course_teacher else STUDENT_STATUS_FILTERS,
         "form": (form or QuizForm()) if is_course_teacher else None,
         "show_form": form is not None,
         "created_id": created_id,
@@ -249,6 +305,29 @@ def quiz_detail(request, course_id, quiz_id):
         "delete_blocked": request.GET.get("deleteblocked") == "1",
     }
     return render(request, "quiz_detail.html", context)
+
+
+@login_required
+def quiz_attempt_result(request, course_id, quiz_id, attempt_id):
+    course = get_object_or_404(Course, pk=course_id)
+
+    if not is_teacher_of(request, course):
+        return redirect("course_list")
+
+    quiz = get_object_or_404(course.quizzes, pk=quiz_id)
+    attempt = get_object_or_404(
+        quiz.attempts.select_related("student"),
+        pk=attempt_id,
+        status=QuizAttempt.Status.SUBMITTED,
+    )
+
+    context = {
+        "course": course,
+        "quiz": quiz,
+        "attempt": attempt,
+        "result": attempt_result(attempt),
+    }
+    return render(request, "quiz_attempt_result.html", context)
 
 
 @login_required

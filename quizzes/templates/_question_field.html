@@ -1,5 +1,12 @@
+{% with parameters=question.template_variation.parameters %}
 <div class="fw-bold">{{ question.question_template.topic }}</div>
-<div class="mb-2">{{ question.template_variation.rendered_question }}</div>
+<div class="mb-2">
+  {% if parameters.math_question and parameters.math_choices %}
+    {{ parameters.math_question }}
+  {% else %}
+    {{ question.template_variation.rendered_question }}
+  {% endif %}
+</div>
 <div class="text-body-secondary small mb-2">
   {{ question.points_possible }} point{{ question.points_possible|pluralize }}
 </div>
@@ -8,16 +15,29 @@
 <fieldset>
   <legend class="form-label fs-6">Choose a letter</legend>
   <div class="d-flex flex-wrap gap-3">
-    {% for letter in choice_letters %}
-    <div class="form-check">
-      <input class="form-check-input" type="radio"
-             name="q_{{ question.id }}"
-             id="q{{ question.id }}-{{ letter }}"
-             value="{{ letter }}"
-             {% if answer == letter %}checked{% endif %}>
-      <label class="form-check-label" for="q{{ question.id }}-{{ letter }}">{{ letter }}</label>
-    </div>
-    {% endfor %}
+    {% if parameters.math_question and parameters.math_choices %}
+      {% for choice in parameters.math_choices %}
+      <div class="form-check">
+        <input class="form-check-input" type="radio"
+               name="q_{{ question.id }}"
+               id="q{{ question.id }}-{{ choice.value }}"
+               value="{{ choice.value }}"
+               {% if answer == choice.value %}checked{% endif %}>
+        <label class="form-check-label" for="q{{ question.id }}-{{ choice.value }}">{{ choice.value }}. {{ choice.label }}</label>
+      </div>
+      {% endfor %}
+    {% else %}
+      {% for letter in choice_letters %}
+      <div class="form-check">
+        <input class="form-check-input" type="radio"
+               name="q_{{ question.id }}"
+               id="q{{ question.id }}-{{ letter }}"
+               value="{{ letter }}"
+               {% if answer == letter %}checked{% endif %}>
+        <label class="form-check-label" for="q{{ question.id }}-{{ letter }}">{{ letter }}</label>
+      </div>
+      {% endfor %}
+    {% endif %}
   </div>
 </fieldset>
 {% elif problem_type == "true_false" %}
@@ -60,3 +80,4 @@
        value="{{ answer }}"
        autocomplete="off">
 {% endif %}
+{% endwith %}
