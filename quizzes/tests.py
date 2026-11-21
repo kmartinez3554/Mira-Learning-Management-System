@@ -731,6 +731,13 @@ class QuizTests(TestCase):
         self.assertContains(response, 'Which is A?')
         self.assertContains(response, 'Correct answer: A')
         self.assertNotContains(response, 'Changed question wording')
+        self.client.force_login(self.teacher)
+        teacher_result = self.client.get(reverse(
+            'quizzes:quiz_attempt_result', args=[self.course.pk, quiz.pk, attempt.pk],
+        ))
+        self.assertContains(teacher_result, 'Which is A?')
+        self.assertContains(teacher_result, 'Multiple Choice')
+        self.assertNotContains(teacher_result, 'Changed question wording')
         attempt.refresh_from_db()
         self.assertEqual(attempt.question_results, saved_results)
         self.assertEqual(attempt.score, 10)
