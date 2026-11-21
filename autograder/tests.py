@@ -106,7 +106,7 @@ class AutoGraderTests(SimpleTestCase):
                 {},
                 "B",
             )
-    
+
     def test_unknown_question_type_raises_error(self):
         with self.assertRaises(ValueError):
             grade_answer(
@@ -132,7 +132,7 @@ class QuizGradingTests(TestCase):
             topic="Addition",
         )
 
-        # 5 + 3 = 8, but 8 appears twice.
+        # 5 + 3 = 8, but 8 appears twice
         with self.assertRaises(ValueError):
             create_multiple_choice_arithmetic_variation(
                 template=template,
@@ -140,7 +140,7 @@ class QuizGradingTests(TestCase):
                 choices=[6, 8, 8, 11],
             )
 
-        # Invalid choices should not create a database record.
+        # Invalid choices should not create a database record
         self.assertEqual(
             TemplateVariation.objects.filter(
                 question_template=template
@@ -258,7 +258,7 @@ class QuizGradingTests(TestCase):
             "true_false", {"ans": "True"}
         )
 
-        # An empty dictionary means no answer was submitted.
+        # An empty dictionary means no answer was submitted
         student_answers = {}
 
         result = grade_quiz(self.quiz, student_answers)
@@ -285,7 +285,7 @@ class QuizGradingTests(TestCase):
         with self.assertRaises(ValueError):
             grade_quiz(self.quiz, {})
 
-    
+
     def test_mixed_quiz_requires_teacher_review(self):
         # Question 1: Arithmetic, worth 10 points
         q1 = self.add_question(
@@ -363,7 +363,7 @@ class QuizGradingTests(TestCase):
         self.assertEqual(result["grading_status"], "pending")
         self.assertTrue(result["needs_teacher_review"])
 
-    
+
     def test_generate_correct_arithmetic_answer(self):
         parameters = {
             "a": 7,
@@ -410,16 +410,16 @@ class QuizGradingTests(TestCase):
                 "15",
             )
         )
-    
+
     def test_generated_question_is_graded_correctly(self):
-        # Step 1: Create an arithmetic question template
+        # Create an arithmetic question template
         template = QuestionTemplate.objects.create(
             problem_type="arithmetic",
             subject="Mathematics",
             topic="Addition",
         )
 
-        # Step 2: Generate and save a question variation
+        # Generate and save a question variation
         parameters = {
             "a": 7,
             "b": 8,
@@ -432,7 +432,7 @@ class QuizGradingTests(TestCase):
             parameters=parameters,
         )
 
-        # Step 3: Add the generated question to the quiz
+        # Add the generated question to the quiz
         question = QuizQuestion.objects.create(
             quiz=self.quiz,
             question_template=template,
@@ -441,15 +441,15 @@ class QuizGradingTests(TestCase):
             position=1,
         )
 
-        # Step 4: Simulate a student's answer
+        # Simulate a student's answer
         student_answers = {
             question.id: "15",
         }
 
-        # Step 5: Grade the quiz
+        # Grade the quiz
         result = grade_quiz(self.quiz, student_answers)
 
-        # Step 6: Verify the generated answer was saved
+        # Verify the generated answer was saved
         variation.refresh_from_db()
 
         self.assertEqual(
@@ -457,12 +457,12 @@ class QuizGradingTests(TestCase):
             {"value": 15},
         )
 
-        # Step 7: Verify the student received full points
+        # Verify the student received full points
         self.assertEqual(result["score"], Decimal("10"))
         self.assertEqual(result["points_possible"], Decimal("10"))
         self.assertEqual(result["grading_status"], "finalized")
         self.assertFalse(result["needs_teacher_review"])
-    
+
     def test_generated_multiple_choice_answer(self):
         template = QuestionTemplate.objects.create(
             problem_type="multiple_choice",
@@ -494,7 +494,7 @@ class QuizGradingTests(TestCase):
             "8",
         )
 
-        # The auto-grader recognizes the generated answer.
+        # The auto-grader recognizes the generated answer
         self.assertTrue(
             grade_answer(
                 "multiple_choice",
@@ -554,26 +554,26 @@ class QuizGradingTests(TestCase):
                 },
                 choices=[6, 7, 9, 11],
             )
-    
+
     def test_saved_fill_in_blank_question_requires_review(self):
-        # Step 1: Create a fill-in-the-blank question
+        # Create a fill-in-the-blank question
         question = self.add_question(
             QuestionTemplate.ProblemType.FILL_IN_BLANK,
             {}
         )
 
-        # Step 2: Check that Django accepts the question type
+        # Check that Django accepts the question type
         question.question_template.full_clean()
 
-        # Step 3: Simulate a student's written answer
+        # Simulate a student's written answer
         student_answers = {
             question.id: "I added 5 to 7 and got 12."
         }
 
-        # Step 4: Run the auto-grader
+        # Run the auto-grader
         result = grade_quiz(self.quiz, student_answers)
 
-        # Step 5: Verify that the quiz is pending review
+        # Verify that the quiz is pending review
         self.assertEqual(
             result["grading_status"],
             "pending"
@@ -583,10 +583,10 @@ class QuizGradingTests(TestCase):
             result["needs_teacher_review"]
         )
 
-        # Step 6: The quiz should not receive a final grade
+        # The quiz should not receive a final grade
         self.assertIsNone(result["score"])
 
-        # Step 7: Verify the individual question is flagged
+        # Verify the individual question is flagged
         question_result = result["question_results"][0]
 
         self.assertTrue(
@@ -681,7 +681,7 @@ class QuizGradingTests(TestCase):
         # One question can be graded automatically.
         arithmetic = self.add_question("arithmetic", {"value": 15})
 
-        # The other question requires a teacher's grade.
+        # The other question requires a teachers grade
         written = self.add_question("fill_in_blank", {})
 
         student_answers = {
@@ -689,14 +689,14 @@ class QuizGradingTests(TestCase):
             written.id: "I added 7 and 8.",
         }
 
-        # The teacher awards 8.50 out of 10 for the written answer.
+        # The teacher awards 8.50 out of 10 for the written answer
         manual_grades = {written.id: "8.50"}
 
         result = grade_with_manual_review(
             self.quiz, student_answers, manual_grades
         )
 
-        # 10 automatic points + 8.50 manual points = 18.50.
+        # 10 automatic points + 8.50 manual points = 18.50
         self.assertEqual(result["auto_graded_points"], Decimal("10"))
         self.assertEqual(result["reviewed_points"], Decimal("8.50"))
         self.assertEqual(result["score"], Decimal("18.50"))
@@ -704,7 +704,7 @@ class QuizGradingTests(TestCase):
         self.assertEqual(result["grading_status"], "finalized")
         self.assertFalse(result["needs_teacher_review"])
 
-        # The written question is now marked as reviewed.
+        # The written question is now marked as reviewed
         written_result = result["question_results"][1]
         self.assertTrue(written_result["manual_reviewed"])
         self.assertFalse(written_result["needs_review"])
@@ -719,7 +719,7 @@ class QuizGradingTests(TestCase):
             second.id: "My second explanation",
         }
 
-        # The teacher has graded only the first written question.
+        # The teacher has graded only the first written question
         result = grade_with_manual_review(
             self.quiz,
             student_answers,
@@ -731,7 +731,7 @@ class QuizGradingTests(TestCase):
         self.assertEqual(result["grading_status"], "pending")
         self.assertTrue(result["needs_teacher_review"])
 
-        # First question reviewed, second question still pending.
+        # First question reviewed, second question still pending
         self.assertTrue(result["question_results"][0]["manual_reviewed"])
         self.assertTrue(result["question_results"][1]["needs_review"])
 
@@ -744,7 +744,7 @@ class QuizGradingTests(TestCase):
             second.id: "Second response",
         }
 
-        # This time every written question has received points.
+        # This time every written question has received points
         result = grade_with_manual_review(
             self.quiz,
             student_answers,
@@ -760,7 +760,7 @@ class QuizGradingTests(TestCase):
     def test_manual_review_cannot_override_auto_grade(self):
         question = self.add_question("multiple_choice", {"ans": "B"})
 
-        # A teacher cannot replace points for an objective question.
+        # A teacher cannot replace points for an objective question
         with self.assertRaises(ValueError):
             grade_with_manual_review(
                 self.quiz,
@@ -771,7 +771,7 @@ class QuizGradingTests(TestCase):
     def test_manual_review_rejects_grade_above_maximum(self):
         question = self.add_question("fill_in_blank", {}, points=10)
 
-        # A 10-point question cannot receive 11 points.
+        # A 10-point question cannot receive 11 points
         with self.assertRaises(ValueError):
             grade_with_manual_review(
                 self.quiz,
@@ -782,7 +782,7 @@ class QuizGradingTests(TestCase):
     def test_manual_review_rejects_negative_grade(self):
         question = self.add_question("fill_in_blank", {}, points=10)
 
-        # A teacher cannot award negative points.
+        # A teacher cannot award negative points
         with self.assertRaises(ValueError):
             grade_with_manual_review(
                 self.quiz,
@@ -793,7 +793,7 @@ class QuizGradingTests(TestCase):
     def test_manual_review_rejects_non_numeric_grade(self):
         question = self.add_question("fill_in_blank", {})
 
-        # Grades must be numbers, not descriptive text.
+        # Grades must be numbers, not descriptive text
         with self.assertRaises(ValueError):
             grade_with_manual_review(
                 self.quiz,
@@ -804,10 +804,75 @@ class QuizGradingTests(TestCase):
     def test_manual_review_rejects_too_many_decimal_places(self):
         question = self.add_question("fill_in_blank", {})
 
-        # 8.125 has three decimal places; only two are allowed.
+        # 8.125 has three decimal places; only two are allowed
         with self.assertRaises(ValueError):
             grade_with_manual_review(
                 self.quiz,
                 {question.id: "Written answer"},
                 {question.id: "8.125"},
             )
+
+
+    def test_kan340_incorrect_objective_answers_are_flagged(self):
+        # Create three questions, each worth 10 points
+        mc = self.add_question("multiple_choice", {"ans": "B"})
+        tf = self.add_question("true_false", {"ans": "True"})
+        arithmetic = self.add_question("arithmetic", {"value": 15})
+
+        # The student answers all three incorrectly
+        answers = {
+            mc.id: "A",
+            tf.id: "False",
+            arithmetic.id: "12",
+        }
+
+        result = grade_quiz(self.quiz, answers)
+
+        # All questions can be graded automatically
+        self.assertEqual(result["grading_status"], "finalized")
+        self.assertEqual(result["score"], Decimal("0"))
+        self.assertEqual(result["points_possible"], Decimal("30"))
+
+        # Every incorrect answer must receive zero points
+        for row in result["question_results"]:
+            with self.subTest(question_id=row["question_id"]):
+                self.assertIs(row["is_correct"], False)
+                self.assertEqual(row["points_awarded"], Decimal("0"))
+                self.assertFalse(row["needs_review"])
+
+    def test_kan340_incorrect_answer_remains_flagged_during_review(self):
+        # One incorrect multiple-choice answer
+        mc = self.add_question("multiple_choice", {"ans": "B"})
+
+        # One written answer that needs teacher review
+        written = self.add_question("fill_in_blank", {})
+
+        answers = {
+            mc.id: "A",
+            written.id: "My explanation",
+        }
+
+        result = grade_with_manual_review(self.quiz, answers)
+
+        # No final quiz score until teacher review is complete
+        self.assertEqual(result["grading_status"], "pending")
+        self.assertIsNone(result["score"])
+        self.assertTrue(result["needs_teacher_review"])
+
+        # Find each question's grading result
+        rows = {
+            row["question_id"]: row
+            for row in result["question_results"]
+        }
+
+        # Incorrect objective answer is not pending review
+        self.assertIs(rows[mc.id]["is_correct"], False)
+        self.assertEqual(
+            rows[mc.id]["points_awarded"], Decimal("0")
+        )
+        self.assertFalse(rows[mc.id]["needs_review"])
+
+        # Written answer is still waiting for the teacher
+        self.assertIsNone(rows[written.id]["is_correct"])
+        self.assertIsNone(rows[written.id]["points_awarded"])
+        self.assertTrue(rows[written.id]["needs_review"])

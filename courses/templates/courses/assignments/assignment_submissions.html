@@ -1,0 +1,85 @@
+{% extends "courses/course_base.html" %}
+
+{% block title %}{{ assignment.title }} | Submissions{% endblock %}
+
+{% block content %}
+<a href="{% url 'assignment_list' course.id %}" class="small">&larr; Back to assignments</a>
+
+<div class="mt-2 mb-4">
+  <h1 class="h2 mb-1">{{ assignment.title }}</h1>
+  <p class="text-body-secondary mb-0">
+    {{ course.name }} · Section {{ course.section }} · {{ assignment.points_possible }} points
+    {% if assignment.due_at %} · Due {{ assignment.due_at|date:"M d, Y g:i A" }}{% endif %}
+    · <span class="badge {% if assignment.status == 'published' %}text-bg-success{% elif assignment.status == 'closed' %}text-bg-secondary{% else %}text-bg-warning{% endif %}">{{ assignment.get_status_display }}</span>
+  </p>
+</div>
+
+<h2 class="h5 mb-3">Submissions</h2>
+<p class="text-body-secondary">
+  {{ submitted_count }} of {{ rows|length }} student{{ rows|length|pluralize }} submitted this assignment.
+</p>
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead>
+      <tr>
+        <th scope="col">Student</th>
+        <th scope="col">Status</th>
+        <th scope="col">Submitted</th>
+        <th scope="col">Score</th>
+        <th scope="col">File</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>
+          <div>{{ row.student.get_full_name|default:row.student.email }}</div>
+          <div class="small text-body-secondary">{{ row.student.email }}</div>
+        </td>
+        <td>
+          {% if row.submission %}
+            <span class="badge text-bg-success">Submitted</span>
+          {% else %}
+            <span class="badge text-bg-secondary">Not submitted</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if row.submission %}
+            {{ row.submission.submitted_at|date:"M d, Y g:i A" }}
+            {% if assignment.due_at and row.submission.submitted_at > assignment.due_at %}
+              <span class="badge text-bg-warning">Late</span>
+            {% endif %}
+          {% else %}
+            <span class="text-body-secondary">—</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if row.submission.grading_status == "excused" %}
+            <span class="badge text-bg-info">Excused</span>
+          {% elif row.submission.score is not None and row.submission %}
+            {{ row.submission.score|floatformat:"-2" }} / {{ assignment.points_possible }}
+          {% elif row.submission %}
+            <span class="text-body-secondary small">Not graded</span>
+          {% else %}
+            <span class="text-body-secondary">—</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if row.submission.file %}
+            <a class="btn btn-outline-primary btn-sm" href="{% url 'assignment_submission_download' course.id assignment.id row.submission.id %}">Download</a>
+          {% elif row.submission %}
+            <span class="text-body-secondary small">No file</span>
+          {% else %}
+            <span class="text-body-secondary">—</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="5" class="text-body-secondary">No students are enrolled in this course.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

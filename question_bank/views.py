@@ -3,6 +3,9 @@ from difflib import SequenceMatcher
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+
+from django.db.models import Case, When, Value, IntegerField
+
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render, redirect
 
@@ -95,18 +98,46 @@ def question_bank(request, course_id):
     search = request.GET.get("search", "").strip()
     topic = request.GET.get("topic", "").strip()
     difficulty = request.GET.get("difficulty", "")
+    problem_type = request.GET.get("problem_type", "").strip()
     subject = request.GET.get("subject", "").strip()
     unit = request.GET.get("unit", "").strip()
     sort = request.GET.get("sort", "topic")
 
 
+    # Get all available subjects for the dropdown
+    subject_options = (
+        templates.exclude(subject="")
+        .order_by("subject")
+        .values_list("subject", flat=True)
+        .distinct()
+    )
+
+    # Start with all available topics
+    topic_templates = templates
+
+    # If a subject is selected show the topics for that subject
+    if subject:
+        topic_templates = topic_templates.filter(
+            subject__icontains=subject
+        )
+
+    # Get the available topics for the dropdown
+    topic_options = (
+        topic_templates.exclude(topic="")
+        .order_by("topic")
+        .values_list("topic", flat=True)
+        .distinct()
+    )
     
-    # Apply the existing filters.
+    # Apply the existing filters
     if topic:
         templates = templates.filter(topic__icontains=topic)
 
     if difficulty:
         templates = templates.filter(difficulty=difficulty)
+
+    if problem_type:
+        templates = templates.filter(problem_type=problem_type)
 
     if subject:
         templates = templates.filter(subject__icontains=subject)
@@ -145,8 +176,32 @@ def question_bank(request, course_id):
     'newest': '-created_at',
     }
 
-    sort_field = sort_options.get(sort, 'topic')
-    templates = templates.order_by(sort_field, "id")
+    if sort == "difficulty":
+        # Define the educational order:
+        # Easy = 1, Medium = 2, Hard = 3
+        templates = templates.annotate(
+            difficulty_rank=Case(
+                When(
+                    difficulty=QuestionTemplate.Difficulty.EASY,
+                    then=Value(1)
+                ),
+                When(
+                    difficulty=QuestionTemplate.Difficulty.MEDIUM,
+                    then=Value(2)
+                ),
+                When(
+                    difficulty=QuestionTemplate.Difficulty.HARD,
+                    then=Value(3)
+                ),
+                default=Value(4),
+                output_field=IntegerField()
+            )
+        ).order_by("difficulty_rank", "id")
+
+    else:
+        # Keep the existing sorting for other options.
+        sort_field = sort_options.get(sort, "topic")
+        templates = templates.order_by(sort_field, "id")
 
     # Find draft assignments belonging to this course.
     draft_assignments = Assignment.objects.filter(
@@ -161,9 +216,13 @@ def question_bank(request, course_id):
         "templates": templates,
         "search": search,
         "topic": topic,
+        "topic_options": topic_options,
         "difficulty": difficulty,
         "difficulty_choices": QuestionTemplate.Difficulty.choices,
+        "problem_type": problem_type,
+        "problem_type_choices": QuestionTemplate.ProblemType.choices,
         "subject": subject,
+        "subject_options": subject_options,
         "unit": unit,
         "sort": sort,
         "draft_assignments": draft_assignments,

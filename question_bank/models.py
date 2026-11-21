@@ -41,6 +41,17 @@ class QuestionTemplate(models.Model):
         blank=True,
     )
 
+    # Save textbook chapter, section, and page information
+    source_reference = models.JSONField(
+        default=dict,
+        blank=True,
+    )
+
+    # Hint help after wrong answers
+    hint = models.TextField(
+        blank=True,
+    )
+
     difficulty = models.CharField(
         max_length=10,
         choices=Difficulty.choices,
