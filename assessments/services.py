@@ -118,7 +118,9 @@ def calculate_class_grade_stats(course, *, include_students=False):
         score__isnull=False,
     ).exclude(
         assignment__status=Assignment.Status.DRAFT,
-    ).order_by().values('student_id').annotate(
+    )
+
+    totals = totals.order_by().values('student_id').annotate(
         earned=Sum('score'), 
         possible=Sum('assignment__points_possible'),
     )

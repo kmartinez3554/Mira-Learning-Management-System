@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import ProtectedError
 from django.http import JsonResponse
 from django.urls import reverse
@@ -359,6 +360,7 @@ def quiz_question_delete(request, course_id, quiz_id, question_id):
 
 
 @login_required
+@transaction.atomic
 def quiz_take(request, course_id, quiz_id):
     course = get_object_or_404(Course, pk=course_id)
 
@@ -370,7 +372,7 @@ def quiz_take(request, course_id, quiz_id):
 
     quiz = get_object_or_404(visible_quizzes(course, False), pk=quiz_id)
     attempt = (
-        quiz.attempts
+        quiz.attempts.select_for_update()
         .filter(student=request.user, status=QuizAttempt.Status.IN_PROGRESS)
         .order_by("-attempt_number")
         .first()
@@ -484,6 +486,7 @@ def quiz_take(request, course_id, quiz_id):
 
 @login_required
 @require_POST
+@transaction.atomic
 def quiz_attempt_save(request, course_id, quiz_id):
     course = get_object_or_404(Course, pk=course_id)
 
@@ -492,7 +495,7 @@ def quiz_attempt_save(request, course_id, quiz_id):
 
     quiz = get_object_or_404(course.quizzes, pk=quiz_id)
     attempt = (
-        quiz.attempts
+        quiz.attempts.select_for_update()
         .filter(student=request.user, status=QuizAttempt.Status.IN_PROGRESS)
         .order_by("-attempt_number")
         .first()
@@ -518,6 +521,7 @@ def quiz_attempt_save(request, course_id, quiz_id):
 
 
 @login_required
+@transaction.atomic
 def quiz_question(request, course_id, quiz_id, question_id):
     course = get_object_or_404(Course, pk=course_id)
 
@@ -526,7 +530,7 @@ def quiz_question(request, course_id, quiz_id, question_id):
 
     quiz = get_object_or_404(visible_quizzes(course, False), pk=quiz_id)
     attempt = (
-        quiz.attempts
+        quiz.attempts.select_for_update()
         .filter(student=request.user, status=QuizAttempt.Status.IN_PROGRESS)
         .order_by("-attempt_number")
         .first()

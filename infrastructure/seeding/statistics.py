@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from assessments.models import Assignment, Submission
 from autograder.grader import grade_quiz
-from quizzes.models import Quiz, QuizAttempt, QuizQuestion
+from quizzes.models import Quiz, QuizAttempt, QuizQuestion, QuizQuestionTiming
 from quizzes.services import snapshot_question_results
 
 """Populate Kelly O'Brien's demo courses without replacing student work."""
@@ -111,6 +111,7 @@ def _seed_course_statistics(course, students, question_templates):
         )
 
     quiz_attempts = seed_quiz_statistics(course, students, question_templates)
+    _seed_question_timings(course, students)
 
     return {
         "assignments": 1,
@@ -215,3 +216,29 @@ def seed_quiz_statistics(course, students, templates):
                 processed += 1
 
     return processed
+
+
+def _seed_question_timings(course, students):
+    """Add synthetic timings to submitted Statistics demo work, including existing attempts."""
+    attempts = QuizAttempt.objects.filter(
+        quiz__course=course,
+        quiz__title__in=[
+            'Statistics Demo Quiz', 'Statistics Quiz Results Demo', 'Statistics Closed Quiz Demo',
+        ],
+        student__in=students,
+        status=QuizAttempt.Status.SUBMITTED,
+    ).select_related('quiz').prefetch_related('quiz__questions')
+
+    for attempt in attempts:
+        for question in attempt.quiz.questions.all():
+            # Leave a few samples missing to demonstrate that missing time is excluded.
+            if (attempt.student_id + question.position) % 5 == 0:
+                continue
+
+            QuizQuestionTiming.objects.get_or_create(
+                attempt=attempt, question=question,
+                defaults={
+                    'seconds': 30 * question.position + 10 * (attempt.student_id % 3),
+                    'visit_count': 1,
+                },
+            )

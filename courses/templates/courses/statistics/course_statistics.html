@@ -16,6 +16,8 @@
             <p>Overall course grades include assignment points and each quiz's best finalized attempt.</p>
             {% include "courses/statistics/_grade_distribution.html" with distribution=course_grade_distribution only %}
         </section>
+
+        {% include "courses/statistics/_below_target.html" %}
     </section>
 
     <section class="mt-5" aria-labelledby="assignment-statistics-title">
@@ -29,5 +31,6 @@
 
 {% block scripts %}
     {{ block.super }}
-    <script src="{% static 'courses/js/student_toggles.js' %}"></script>
+    <script src="{% static 'courses/js/student_toggles.js' %}?v=2"></script>
+    <script src="{% static 'courses/js/statistics_filters.js' %}"></script>
 {% endblock %}

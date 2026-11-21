@@ -1,9 +1,10 @@
 import json
 import logging
 from decimal import Decimal
+from statistics import median
 
 from django.db import transaction
-from django.db.models import Avg, Count, Max, Prefetch, Q, Sum
+from django.db.models import Prefetch, Q
 from django.utils import timezone
 
 from assessments.services import calculate_grade_distribution
@@ -211,7 +212,7 @@ def _question_analysis(attempts):
     return question_rows
 
 
-def calculate_course_quiz_statistics(course, *, as_of=None):
+def calculate_course_quiz_statistics(course, *, as_of=None, quiz_id=None):
     """Finalize expired work, then summarize currently enrolled students' first submissions."""
     if as_of is None:
         as_of = timezone.now()
@@ -234,6 +235,9 @@ def calculate_course_quiz_statistics(course, *, as_of=None):
             student_id__in=student_ids,
         ).order_by('attempt_number', 'pk')),
     )
+
+    if quiz_id is not None:
+        quizzes = quizzes.filter(pk=quiz_id)
 
     statistics = []
 
@@ -276,6 +280,9 @@ def calculate_course_quiz_statistics(course, *, as_of=None):
                 for attempt in submitted_attempts
             ),
             'questions': question_rows,
+            'question_time_stats': calculate_question_time_stats(
+                course, quiz, attempt_ids=[attempt.pk for attempt in first_attempts],
+            ),
             'question_results_count': sum(
                 bool(attempt.question_results)
                 and attempt.grading_status != QuizAttempt.GradingStatus.ERROR
@@ -296,7 +303,11 @@ def finalize_attempt(attempt):
     if attempt.status == QuizAttempt.Status.SUBMITTED:
         return
 
-    close_open_segment(attempt)
+    # Expired attempts must not accrue time after the quiz deadline.
+    stopped_at = timezone.now()
+    if attempt.quiz.due_at is not None:
+        stopped_at = min(stopped_at, attempt.quiz.due_at)
+    close_open_segment(attempt, as_of=stopped_at)
 
     # Get the student's saved answers.
     student_answers = attempt.answers or {}
@@ -460,65 +471,84 @@ def touch_segment(attempt, question, *, as_of=None):
     if as_of is None:
         as_of = timezone.now()
 
-    timing, _ = QuizQuestionTiming.objects.get_or_create(
+    timing = QuizQuestionTiming.objects.filter(
         attempt=attempt,
         question=question,
-    )
+    ).first()
+    if timing is None:
+        return None
+
+    # A delayed heartbeat from an old page must not restart its timer.
+    last_active = attempt.question_timings.order_by('-updated_at', '-pk').first()
+    if last_active.pk != timing.pk:
+        return timing
+
     timing.seconds += segment_seconds(timing.opened_at, as_of)
     timing.opened_at = as_of
     timing.save(update_fields=["seconds", "opened_at", "updated_at"])
     return timing
 
 
-def calculate_question_time_stats(course, quiz=None):
-    """Seconds per question across the submitted attempts (for the statistics page)."""
+def calculate_question_time_stats(course, quiz=None, *, attempt_ids=None):
+    """Summarize positive recorded time from enrolled students' first submissions."""
+    students = Enrollment.objects.filter(course=course).values('student_id')
+
+    if attempt_ids is None:
+        attempts = QuizAttempt.objects.filter(
+            quiz__course=course, student_id__in=students,
+            status=QuizAttempt.Status.SUBMITTED,
+        ).exclude(quiz__status=Quiz.Status.DRAFT).order_by('attempt_number', 'pk')
+        if quiz is not None:
+            attempts = attempts.filter(quiz=quiz)
+
+        attempt_ids = []
+        seen = set()
+        for attempt in attempts:
+            student_quiz = (attempt.student_id, attempt.quiz_id)
+            if student_quiz not in seen:
+                seen.add(student_quiz)
+                attempt_ids.append(attempt.pk)
+
     timings = QuizQuestionTiming.objects.filter(
+        attempt_id__in=attempt_ids,
         attempt__quiz__course=course,
+        attempt__student_id__in=students,
         attempt__status=QuizAttempt.Status.SUBMITTED,
         seconds__gt=0,
-    )
+    ).exclude(attempt__quiz__status=Quiz.Status.DRAFT)
     if quiz is not None:
         timings = timings.filter(attempt__quiz=quiz)
 
-    seconds_by_question = {}
-    for question_id, seconds in timings.values_list("question_id", "seconds"):
-        seconds_by_question.setdefault(question_id, []).append(seconds)
-
-    grouped = (
-        timings.values(
-            "question_id",
-            "question__position",
-            "question__question_template__topic",
-            "question__quiz_id",
-            "question__quiz__title",
-        )
-        .annotate(
-            attempts=Count("id"),
-            avg_seconds=Avg("seconds"),
-            total_seconds=Sum("seconds"),
-            max_seconds=Max("seconds"),
-        )
-        .order_by("question__quiz__title", "question__position", "question_id")
+    # Read the sample once so counts, averages and medians use the same records.
+    timings = timings.select_related(
+        'question__question_template', 'question__template_variation', 'question__quiz',
+    ).order_by(
+        'question__quiz__title', 'question__position', 'question_id',
     )
+    grouped = {}
+    for timing in timings:
+        question = timing.question
+        if question.pk not in grouped:
+            grouped[question.pk] = {
+                'quiz_id': question.quiz_id,
+                'quiz_title': question.quiz.title,
+                'question_id': question.pk,
+                'question_number': question.position,
+                'question_text': question.template_variation.rendered_question,
+                'topic': question.question_template.topic,
+                'times': [],
+            }
+        grouped[question.pk]['times'].append(timing.seconds)
 
     stats = []
-    for row in grouped:
-        values = sorted(seconds_by_question.get(row["question_id"], []))
-        middle = len(values) // 2
-        if len(values) % 2:
-            median = values[middle]
-        else:
-            median = (values[middle - 1] + values[middle]) / 2
-        stats.append({
-            "quiz_id": row["question__quiz_id"],
-            "quiz_title": row["question__quiz__title"],
-            "question_id": row["question_id"],
-            "question_number": row["question__position"],
-            "topic": row["question__question_template__topic"],
-            "attempts": row["attempts"],
-            "avg_seconds": round(row["avg_seconds"], 1),
-            "median_seconds": round(median, 1),
-            "max_seconds": row["max_seconds"],
-            "total_seconds": row["total_seconds"],
+    for row in grouped.values():
+        values = row.pop('times')
+        row.update({
+            'attempts': len(values),
+            'avg_seconds': round(sum(values) / len(values), 1),
+            'median_seconds': round(median(values), 1),
+            'max_seconds': max(values),
+            'total_seconds': sum(values),
         })
+        stats.append(row)
     return stats

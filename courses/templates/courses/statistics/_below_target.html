@@ -1,0 +1,35 @@
+<section class="mt-5">
+    <h2 class="h4 mb-3">Students Below {{ target_grade|floatformat:0 }}%</h2>
+
+    <div class="card">
+        <div class="card-body">
+            {% if graded_student_count %}
+                <p>
+                    <strong>{{ below_target_students|length }}</strong> student{{ below_target_students|length|pluralize }} below the {{ target_grade|floatformat:0 }}% assignment grade target.
+                </p>
+                <p>
+                    Based on <strong>{{ graded_student_count }}</strong> of <strong>{{ enrolled_student_count }}</strong> students with graded assignments.
+                </p>
+
+                {% if below_target_students %}
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        data-student-toggle
+                        aria-controls="below-target-students"
+                        aria-expanded="false">Show students</button>
+
+                    <ul id="below-target-students" class="mt-3" hidden>
+                        {% for entry in below_target_students %}
+                            <li>{{ entry.student }} — <strong>{{ entry.grade|floatformat:2 }}%</strong></li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p>No students are below the target grade.</p>
+                {% endif %}
+            {% else %}
+                <p>No graded submissions available yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</section>

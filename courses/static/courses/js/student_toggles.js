@@ -1,9 +1,20 @@
-document.querySelectorAll('[data-student-toggle]').forEach((toggleStudents) => {
-    const studentList = document.getElementById(toggleStudents.getAttribute('aria-controls'));
+const statisticsToggles = document.querySelectorAll('[data-student-toggle], [data-section-toggle]');
 
-    toggleStudents.addEventListener('click', () => {
-        studentList.hidden = !studentList.hidden;
-        toggleStudents.textContent = studentList.hidden ? 'Show students' : 'Hide students';
-        toggleStudents.setAttribute('aria-expanded', String(!studentList.hidden));
+statisticsToggles.forEach((toggle) => {
+    const targetId = toggle.getAttribute('aria-controls');
+    const section = document.getElementById(targetId);
+
+    toggle.addEventListener('click', () => {
+        section.hidden = !section.hidden;
+
+        // Keep the top and bottom buttons synchronized when they control the same section.
+        statisticsToggles.forEach((button) => {
+            if (button.getAttribute('aria-controls') === targetId) {
+                button.textContent = section.hidden
+                    ? button.dataset.showLabel || 'Show students'
+                    : button.dataset.hideLabel || 'Hide students';
+                button.setAttribute('aria-expanded', String(!section.hidden));
+            }
+        });
     });
 });

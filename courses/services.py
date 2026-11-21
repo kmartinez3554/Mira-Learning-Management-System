@@ -28,7 +28,7 @@ def count_incomplete_assignments(course):
 def assignments_awaiting_grading(course):
     students = Enrollment.objects.filter(course=course).values('student_id')
 
-    return Submission.objects.filter(
+    submissions = Submission.objects.filter(
         assignment__course=course,
         student_id__in=students,
         grading_status__in=[
@@ -39,6 +39,8 @@ def assignments_awaiting_grading(course):
         assignment__status=Assignment.Status.DRAFT,
     ).select_related('assignment', 'student').order_by('submitted_at', 'pk')
 
+    return submissions
+
 # Return each enrolled student missing published work
 def students_with_incomplete_assignments(course):
     assignments = Assignment.objects.filter(
@@ -47,3 +49,24 @@ def students_with_incomplete_assignments(course):
     return get_user_model().objects.filter(enrollments__course=course).annotate(
         submitted_count=Count('submissions', filter=Q(submissions__assignment__in=assignments)),
     ).filter(submitted_count__lt=assignments.count()).order_by('last_name', 'first_name', 'email')
+
+
+def incomplete_assignment_details(course):
+    """Return one row for each enrolled student's missing published assignment."""
+    students = [
+        enrollment.student for enrollment in course.enrollments.select_related('student').order_by(
+            'student__last_name', 'student__first_name', 'student__email',
+        )
+    ]
+    assignments = list(course.assignments.filter(status=Assignment.Status.PUBLISHED))
+    submitted = set(Submission.objects.filter(
+        assignment__in=assignments, student_id__in=[student.pk for student in students],
+    ).values_list('student_id', 'assignment_id'))
+
+    # Compare the roster with existing submissions without querying for each pair.
+    missing = []
+    for student in students:
+        for assignment in assignments:
+            if (student.pk, assignment.pk) not in submitted:
+                missing.append({'student': student, 'assignment': assignment})
+    return missing

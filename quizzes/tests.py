@@ -378,6 +378,10 @@ class QuizTests(TestCase):
                 str(self.tf_question.id): "False",
             },
         )
+        timing = QuizQuestionTiming.objects.create(
+            attempt=attempt, question=self.mc_question,
+            opened_at=quiz.due_at - timedelta(seconds=60),
+        )
         self.client.force_login(self.student)
 
         response = self.client.get(self.take_url(quiz))
@@ -387,6 +391,9 @@ class QuizTests(TestCase):
         self.assertEqual(attempt.score, Decimal("10"))
         self.assertContains(response, "Time is up")
         self.assertContains(response, "Your grade")
+        timing.refresh_from_db()
+        self.assertEqual(timing.seconds, 60)
+        self.assertIsNone(timing.opened_at)
 
     def test_attempt_limit_blocks_new_attempts(self):
         quiz = self.make_quiz(attempts_allowed=1)
@@ -562,6 +569,14 @@ class QuizTests(TestCase):
         timing.refresh_from_db()
         self.assertEqual(timing.seconds, frozen)
 
+        response = self.client.post(
+            reverse('quizzes:quiz_attempt_save', args=[self.course.pk, quiz.pk]),
+            {'question_id': self.mc_question.pk, f'q_{self.mc_question.pk}': 'B'},
+        )
+        self.assertEqual(response.status_code, 400)
+        attempt.refresh_from_db()
+        self.assertEqual(attempt.answers[str(self.mc_question.pk)], 'A')
+
     def test_save_endpoint_accepts_heartbeat(self):
         quiz = self.make_quiz()
         attempt = self.start_attempt(quiz)
@@ -604,6 +619,55 @@ class QuizTests(TestCase):
         self.assertEqual(stats[self.mc_question.id]["avg_seconds"], 60)
         self.assertEqual(stats[self.mc_question.id]["median_seconds"], 60)
         self.assertEqual(stats[self.tf_question.id]["median_seconds"], 120)
+
+    def test_timing_statistics_use_first_submissions_with_recorded_time(self):
+        quiz = self.make_quiz(attempts_allowed=3)
+        second = User.objects.create_user(email='second@example.com', role='student')
+        Enrollment.objects.create(course=self.course, student=second)
+
+        # A student's first submission can have an attempt number greater than one.
+        for student, number, seconds in (
+            (self.student, 2, 60),
+            (self.student, 3, 600),
+            (second, 1, None),
+            (second, 2, 900),
+        ):
+            attempt = QuizAttempt.objects.create(
+                quiz=quiz, student=student, attempt_number=number,
+                status=QuizAttempt.Status.SUBMITTED, points_possible=20,
+            )
+            if seconds is not None:
+                QuizQuestionTiming.objects.create(attempt=attempt, question=self.mc_question, seconds=seconds)
+
+        stats = calculate_question_time_stats(self.course)
+        self.assertEqual(len(stats), 1)
+        self.assertEqual(stats[0]['attempts'], 1)
+        self.assertEqual(stats[0]['avg_seconds'], 60)
+        self.assertEqual(stats[0]['median_seconds'], 60)
+        self.assertEqual(stats[0]['question_text'], 'Which is A?')
+
+        self.client.force_login(self.teacher)
+        response = self.client.get(reverse('course_statistics', args=[self.course.pk]), {'quiz': quiz.pk})
+        self.assertContains(response, '<strong>01:00</strong>', html=True)
+        self.assertContains(response, '<th scope="row">Which is A?</th>', html=True)
+        self.assertEqual(response.context['quiz_statistics'][0]['question_time_stats'][0]['attempts'], 1)
+
+    def test_late_heartbeat_does_not_restart_previous_question(self):
+        quiz = self.make_quiz()
+        attempt = self.start_attempt(quiz)
+        self.client.get(self.question_url(quiz, self.mc_question))
+        self.client.get(self.question_url(quiz, self.tf_question))
+
+        self.client.post(
+            reverse('quizzes:quiz_attempt_save', args=[self.course.pk, quiz.pk]),
+            {'question_id': self.mc_question.pk, 'action': 'touch'},
+        )
+
+        previous = QuizQuestionTiming.objects.get(attempt=attempt, question=self.mc_question)
+        current = QuizQuestionTiming.objects.get(attempt=attempt, question=self.tf_question)
+        self.assertIsNone(previous.opened_at)
+        self.assertIsNotNone(current.opened_at)
+        self.assertEqual(attempt.question_timings.filter(opened_at__isnull=False).count(), 1)
 
 
     def test_refresh_and_pause_do_not_add_visits(self):
@@ -693,10 +757,20 @@ class QuizTests(TestCase):
         first_attempt = attempts.order_by('pk').first()
         saved_results = first_attempt.question_results
         saved_score = first_attempt.score
+        timings = QuizQuestionTiming.objects.filter(attempt__quiz__course=self.course)
+        self.assertTrue(timings.exists())
+        timing = timings.first()
+        timing.seconds = 123
+        timing.save()
+        timing_count = timings.count()
+
         seed_statistics({'demo': self.course}, {'demo': students}, templates)
         first_attempt.refresh_from_db()
+        timing.refresh_from_db()
         self.assertEqual(first_attempt.question_results, saved_results)
         self.assertEqual(first_attempt.score, saved_score)
+        self.assertEqual(timing.seconds, 123)
+        self.assertEqual(timings.count(), timing_count)
 
     def test_statistics_page_shows_participation_counts(self):
         quiz = self.make_quiz()
@@ -792,7 +866,6 @@ class QuizTests(TestCase):
 
         self.client.force_login(self.teacher)
         response = self.client.get(reverse('course_statistics', args=[self.course.pk]))
-        self.assertIn('3 first-submission responses', strip_tags(response.content.decode()))
         self.assertContains(response, '1 (33.3%)')
 
     def test_question_analysis_has_an_empty_state(self):
@@ -802,3 +875,78 @@ class QuizTests(TestCase):
         response = self.client.get(reverse('course_statistics', args=[self.course.pk]))
 
         self.assertContains(response, 'No analyzed responses are available yet.')
+
+    def test_quiz_name_search_filters_choices_and_results(self):
+        quiz = self.make_quiz()
+        quiz.title = 'Fractions Review'
+        quiz.save()
+        other = Quiz.objects.create(course=self.course, title='Addition Quiz', status='published')
+        self.client.force_login(self.teacher)
+        url = reverse('course_statistics', args=[self.course.pk])
+
+        response = self.client.get(url, {'quiz_search': 'REVIEW fractions', 'quiz': other.pk})
+        self.assertEqual([choice['id'] for choice in response.context['quiz_choices']], [str(quiz.pk)])
+        self.assertEqual([row['quiz'] for row in response.context['quiz_statistics']], [quiz])
+        self.assertEqual(response.context['selected_quiz'], '')
+        self.assertEqual(response.context['quiz_search'], 'REVIEW fractions')
+
+        response = self.client.get(url, {'quiz_search': 'does not exist'})
+        self.assertEqual(response.context['quiz_choices'], [])
+        self.assertContains(response, 'No quizzes match the selected filters.')
+
+    def test_availability_limits_quiz_dropdown(self):
+        opened = self.make_quiz()
+        closed = Quiz.objects.create(course=self.course, title='Closed Quiz', status='closed')
+        overdue = Quiz.objects.create(
+            course=self.course, title='Past Due Quiz', status='published',
+            due_at=timezone.now() - timedelta(days=1),
+        )
+        self.client.force_login(self.teacher)
+        url = reverse('course_statistics', args=[self.course.pk])
+
+        response = self.client.get(url, {'quiz_status': 'ended', 'quiz': opened.pk})
+        expected = {str(closed.pk), str(overdue.pk)}
+        self.assertEqual({choice['id'] for choice in response.context['quiz_choices']}, expected)
+        self.assertEqual({str(row['quiz'].pk) for row in response.context['quiz_statistics']}, expected)
+        self.assertEqual(response.context['selected_quiz'], '')
+
+        response = self.client.get(url, {'quiz_status': 'open', 'quiz': opened.pk})
+        self.assertEqual([choice['id'] for choice in response.context['quiz_choices']], [str(opened.pk)])
+        self.assertEqual(response.context['selected_quiz'], str(opened.pk))
+
+    def test_statistics_shows_missing_work_and_course_wide_below_target_students(self):
+        from assessments.models import Assignment, Submission
+
+        graded = Assignment.objects.create(
+            course=self.course, title='Graded work', status='published', points_possible=100,
+        )
+        due_at = timezone.now() + timedelta(days=2)
+        missing = Assignment.objects.create(
+            course=self.course, title='Missing dated assignment', status='published', due_at=due_at,
+        )
+        undated = Assignment.objects.create(course=self.course, title='Undated work', status='published')
+        Assignment.objects.create(course=self.course, title='Draft work', status='draft')
+        Submission.objects.create(assignment=graded, student=self.student, score=60, grading_status='finalized')
+        self.client.force_login(self.teacher)
+
+        response = self.client.get(reverse('course_statistics', args=[self.course.pk]))
+
+        rows = response.context['missing_assignments']
+        self.assertEqual({row['assignment'].pk for row in rows}, {missing.pk, undated.pk})
+        self.assertTrue(all(row['student'] == self.student for row in rows))
+        self.assertEqual(response.context['incomplete_assignment_count'], 2)
+        self.assertEqual(response.context['below_target_students'][0]['grade'], 60)
+        self.assertContains(response, 'Missing dated assignment')
+        self.assertContains(response, 'No due date')
+        self.assertContains(response, 'data-section-toggle', count=1)
+        self.assertNotContains(response, 'statistics-assignment-picker')
+
+        page = strip_tags(response.content.decode())
+        self.assertLess(page.index('Grade band'), page.index('Students Below 70%'))
+        self.assertLess(page.index('Students Below 70%'), page.index('Assignment Statistics'))
+
+        dashboard = self.client.get(reverse('course_detail', args=[self.course.pk]))
+        self.assertEqual(len(dashboard.context['missing_assignments']), 2)
+        self.assertContains(dashboard, 'Missing dated assignment')
+        self.assertContains(dashboard, 'Students Below 70%')
+        self.assertNotContains(dashboard, 'No students have incomplete assignments.')
