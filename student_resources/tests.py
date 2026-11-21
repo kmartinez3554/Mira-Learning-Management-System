@@ -170,9 +170,76 @@ class StudentTextbookTests(TransactionTestCase):
             response = self.client.get(url)
             self.assertEqual(response.status_code, 404)
 
-    def test_algebra_one_has_no_assigned_textbook(self):
+    def test_enrolled_student_can_access_algebra_one_textbook(self):
         self.client.force_login(self.student)
 
+        # Check the Algebra I textbook page
+        page_url = reverse(
+            "student_resources:textbook_page",
+            args=[self.algebra_one.id],
+        )
+
+        page_response = self.client.get(page_url)
+        self.assertContains(
+            page_response,
+            "Algebra I Textbook",
+        )
+
+        # Check the Algebra I PDF viewer
+        pdf_url = reverse(
+            "student_resources:college_algebra_pdf",
+            args=[self.algebra_one.id],
+        )
+
+        pdf_response = self.client.get(pdf_url)
+        self.assertEqual(pdf_response.status_code, 200)
+        self.assertEqual(
+            pdf_response["Content-Type"],
+            "application/pdf",
+        )
+        self.assertIn(
+            "algebra-1_-_WEB.pdf",
+            pdf_response["Content-Disposition"],
+        )
+        pdf_response.close()
+
+        # Check the Algebra I download
+        download_url = reverse(
+            "student_resources:download_textbook",
+            args=[self.algebra_one.id],
+        )
+
+        download_response = self.client.get(download_url)
+        self.assertEqual(download_response.status_code, 200)
+        self.assertIn(
+            "attachment",
+            download_response["Content-Disposition"],
+        )
+        self.assertIn(
+            "algebra-1_-_WEB.pdf",
+            download_response["Content-Disposition"],
+        )
+        download_response.close()
+
+    def test_archived_algebra_one_textbook_is_not_accessible(self):
+        # Create an archived Algebra I course
+        archived_course = Course.objects.create(
+            name="Algebra I",
+            section="Archived",
+            is_active=False,
+            teacher=self.teacher,
+        )
+
+        # Enroll the student in the archived course
+        Enrollment.objects.create(
+            student=self.student,
+            course=archived_course,
+        )
+
+        # Log in as the enrolled student
+        self.client.force_login(self.student)
+
+        # Check the textbook page, PDF viewer, and download
         urls = [
             "student_resources:textbook_page",
             "student_resources:college_algebra_pdf",
@@ -180,6 +247,12 @@ class StudentTextbookTests(TransactionTestCase):
         ]
 
         for url_name in urls:
-            url = reverse(url_name, args=[self.algebra_one.id])
+            url = reverse(
+                url_name,
+                args=[archived_course.id],
+            )
+
             response = self.client.get(url)
+
+            # Archived courses must deny textbook access
             self.assertEqual(response.status_code, 404)

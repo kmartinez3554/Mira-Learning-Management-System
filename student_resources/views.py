@@ -10,6 +10,7 @@ from courses.models import Course
 TEXTBOOK_FILES = {
     "College Algebra": "CollegeAlgebra-OP.pdf",
     "Pre-Algebra": "prealgebra-2e_-_WEB.pdf",
+    "Algebra I": "algebra-1_-_WEB.pdf",
 }
 
 def get_student_textbook_course(request, course_id):
@@ -21,6 +22,7 @@ def get_student_textbook_course(request, course_id):
     course = get_object_or_404(
         Course,
         id=course_id,
+        is_active=True,
         enrollments__student=request.user,
     )
 

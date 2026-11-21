@@ -38,8 +38,8 @@
         {% if request.resolver_match.url_name == 'viewAllQuizzes' %} aria-current="page" {% endif %}
         href="{% url 'quizzes:viewAllQuizzes' course.id %}">Quizzes</a>
     </li>
-
-    {% if user.role == "student" and course.name == "College Algebra" or user.role == "student" and course.name == "Pre-Algebra" %}
+    {% if user.role == "student" and course.is_active %}
+    {% if course.name == "College Algebra" or course.name == "Pre-Algebra" or course.name == "Algebra I" %}
     <li class="nav-item">
       <a
         class="nav-link {% if request.resolver_match.url_name == 'textbook_page' %}active{% endif %}"
@@ -49,7 +49,7 @@
       </a>
     </li>
     {% endif %}
-
+    {% endif %}
 
     <li class="nav-item">
         {% if user.role == "grader" %}
