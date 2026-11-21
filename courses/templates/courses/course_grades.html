@@ -120,7 +120,58 @@
       <div class="card-header">
         <h2 class="h5 mb-0">Grade Submissions</h2>
       </div>
+      
       <div class="card-body">
+
+        <form method="get" class="row g-2 align-items-end mb-4">
+          <div class="col-md-6">
+            <label for="submission-search" class="form-label">
+              Search Submissions
+            </label>
+            <input
+              type="search"
+              id="submission-search"
+              name="submission_search"
+              class="form-control"
+              placeholder="Student name or assignment..."
+              value="{{ submission_search }}"
+            >
+          </div>
+
+          <div class="col-md-4">
+            <label for="submission-status" class="form-label">
+              Grading Status
+            </label>
+            <select
+              id="submission-status"
+              name="submission_status"
+              class="form-select"
+            >
+              <option value="all" {% if submission_status == "all" %}selected{% endif %}>All Statuses</option>
+              <option value="needs_attention" {% if submission_status == "needs_attention" %}selected{% endif %}>Pending Review</option>
+              <option value="pending" {% if submission_status == "pending" %}selected{% endif %}>Pending</option>
+              <option value="review" {% if submission_status == "review" %}selected{% endif %}>Needs Review</option>
+              <option value="finalized" {% if submission_status == "finalized" %}selected{% endif %}>Finalized</option>
+              <option value="excused" {% if submission_status == "excused" %}selected{% endif %}>Excused</option>
+            </select>
+          </div>
+
+          <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">
+              Search
+            </button>
+          </div>
+
+          <div class="col-12">
+            <a
+              href="{% url 'course_grades' course.id %}"
+              class="btn btn-outline-secondary btn-sm"
+            >
+              Clear Filters
+            </a>
+          </div>
+        </form>
+
         {% for submission in submissions %}
           <div class="border rounded p-3 mb-3">
             <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">

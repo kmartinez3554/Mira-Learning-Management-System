@@ -1,37 +1,43 @@
+
 {% extends "base.html" %}
 
-{% block title %}Create Course | Mira {% endblock %}
+{% block title %}
+    {% if is_editing %}Edit Course{% else %}Create Course{% endif %} | Mira
+{% endblock %}
 
 {% block content %}
-<div class = "container">
-    <h1 class = "mb-4">Create a New Course</h1>
+<div class="container">
+    <h1 class="mb-4">
+        {% if is_editing %}
+            Edit Course
+        {% else %}
+            Create a New Course
+        {% endif %}
+    </h1>
 
-    <div class = "card shadow-sm">
-        <div class = "card-body">
+    <div class="card shadow-sm">
+        <div class="card-body">
             <form method="post" enctype="multipart/form-data">
                 {% csrf_token %}
 
                 {{ form.non_field_errors }}
 
-                <div class = "mb-3">
-                    <label for = "{{ form.name.id_for_label }}"
-                        class = "form-label">
+                <div class="mb-3">
+                    <label for="{{ form.name.id_for_label }}" class="form-label">
                         Course Name
                     </label>
-
                     {{ form.name }}
                     {{ form.name.errors }}
                 </div>
 
-                <div class = "mb-3">
-                    <label for = "{{ form.section.id_for_label }}"
-                        class = "form-label">
+                <div class="mb-3">
+                    <label for="{{ form.section.id_for_label }}" class="form-label">
                         Section
                     </label>
-
                     {{ form.section }}
                     {{ form.section.errors }}
                 </div>
+
                 <div class="mb-3">
                     <label for="{{ form.description.id_for_label }}" class="form-label">
                         Course Description
@@ -63,24 +69,46 @@
                     {{ form.semester }}
                     {{ form.semester.errors }}
                 </div>
+
                 <div class="mb-3">
-    <label for="{{ form.banner.id_for_label }}" class="form-label">
-        Course Banner (Optional)
-    </label>
+                    <label for="{{ form.color.id_for_label }}" class="form-label">
+                        Course Color
+                    </label>
+                    {{ form.color }}
+                    {{ form.color.errors }}
+                    <div class="form-text">
+                        Choose a color to identify this course in Mira.
+                    </div>
+                </div>
 
-    {{ form.banner }}
-    {{ form.banner.errors }}
+                <div class="mb-3">
+                    <label for="{{ form.banner.id_for_label }}" class="form-label">
+                        Course Banner (Optional)
+                    </label>
+                    {{ form.banner }}
+                    {{ form.banner.errors }}
 
-    <div class="form-text">
-        Upload an image to display at the top of your course homepage.
-    </div>
-</div>
-                <div class = "d-flex gap-2">
-                    <button type = "submit" class = "btn btn-primary">
-                        Create Course
+                    <div class="form-text">
+                        Upload an image to display at the top of your course homepage.
+                        {% if is_editing %}
+                            You can also replace your existing banner.
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        {% if is_editing %}
+                            Save Changes
+                        {% else %}
+                            Create Course
+                        {% endif %}
                     </button>
 
-                    <a href = "{% url 'course_list' %}" class = "btn btn-outline-secondary">
+                    <a
+                        href="{% if is_editing %}{% url 'course_detail' course.id %}{% else %}{% url 'course_list' %}{% endif %}"
+                        class="btn btn-outline-secondary"
+                    >
                         Cancel
                     </a>
                 </div>

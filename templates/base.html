@@ -1,8 +1,24 @@
 {% load static %}
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
   <head>
     <meta charset="utf-8">
+    <script>
+      (function () {
+        let theme = "light";
+
+        try {
+          theme = localStorage.getItem("mira-theme") === "dark"
+            ? "dark"
+            : "light";
+        } catch (error) {
+          // Use light mode if storage is unavailable.
+        }
+
+        document.documentElement.setAttribute("data-bs-theme", theme);
+      })();
+    </script>
+
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Mira{% endblock %}</title>
     <link
@@ -35,8 +51,17 @@
             {% if user.is_authenticated %}
               <li class="nav-item">
                 <a class="nav-link" href="{% url 'course_list' %}">Courses</a>
-              </li>
-
+              </li> 
+            <li class="nav-item">
+                  <button
+                   type="button"
+                   id="themeToggle"
+                   class="btn btn-outline-secondary btn-sm mx-lg-2 my-1"
+                   aria-label="Switch to dark mode"
+                 >
+                   Dark Mode
+                 </button>
+                 </li>  
               <li class="nav-item dropdown">
 
                   <button
@@ -104,6 +129,45 @@
       integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
       crossorigin="anonymous"
     ></script>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const button = document.getElementById("themeToggle");
+
+        if (!button) return;
+
+        function updateButton() {
+          const isDark =
+            document.documentElement.getAttribute("data-bs-theme") === "dark";
+
+          button.textContent = isDark ? "Light Mode" : "Dark Mode";
+          button.setAttribute(
+            "aria-label",
+            isDark ? "Switch to light mode" : "Switch to dark mode"
+          );
+        }
+
+        button.addEventListener("click", function () {
+          const current =
+            document.documentElement.getAttribute("data-bs-theme");
+
+          const next = current === "dark" ? "light" : "dark";
+
+          document.documentElement.setAttribute("data-bs-theme", next);
+
+          try {
+            localStorage.setItem("mira-theme", next);
+          } catch (error) {
+            // Theme still switches without storage.
+          }
+
+          updateButton();
+        });
+
+        updateButton();
+      });
+    </script>
+
     {% block scripts %}{% endblock %}
   </body>
 </html>
