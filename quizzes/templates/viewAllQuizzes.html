@@ -42,6 +42,49 @@
     {% endif %}
     {% endif %}
 
+    <form method="get" class="row g-2 align-items-end mb-4" role="search" aria-label="Search quizzes">
+        <div class="{% if is_enrolled_student %}col-md-3{% else %}col-md-5{% endif %}">
+            <label class="form-label small" for="quiz-search">Search</label>
+            <input type="search" name="q" id="quiz-search" class="form-control" value="{{ filters.q }}" placeholder="Search by name">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small" for="quiz-status">Status</label>
+            <select name="status" id="quiz-status" class="form-select">
+                <option value="">All statuses</option>
+                {% for value, label in status_choices %}
+                <option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small" for="quiz-due">Due date</label>
+            <select name="due" id="quiz-due" class="form-select">
+                <option value="">Any time</option>
+                <option value="week"{% if filters.due == "week" %} selected{% endif %}>Due this week</option>
+                <option value="upcoming"{% if filters.due == "upcoming" %} selected{% endif %}>Upcoming</option>
+                <option value="past"{% if filters.due == "past" %} selected{% endif %}>Past due</option>
+                <option value="none"{% if filters.due == "none" %} selected{% endif %}>No due date</option>
+            </select>
+        </div>
+        {% if is_enrolled_student %}
+        <div class="col-md-3">
+            <label class="form-label small" for="quiz-attempts">Number of attempts</label>
+            <select name="attempts" id="quiz-attempts" class="form-select">
+                <option value="">Any number of attempts</option>
+                <option value="left"{% if filters.attempts == "left" %} selected{% endif %}>Attempts left</option>
+                <option value="unlimited"{% if filters.attempts == "unlimited" %} selected{% endif %}>Unlimited attempts</option>
+                <option value="none"{% if filters.attempts == "none" %} selected{% endif %}>No attempts left</option>
+            </select>
+        </div>
+        {% endif %}
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            {% if filters.active %}
+            <a class="btn btn-outline-secondary" href="{% url 'quizzes:viewAllQuizzes' course.id %}">Clear</a>
+            {% endif %}
+        </div>
+    </form>
+
     <div class="row g-3">
         {% for quiz in quizzes %}
             <div class="col-md-6">
@@ -133,7 +176,11 @@
         {% empty %}
             <div class="col-12">
                 <p class="text-muted">
-                    No quizzes available.
+                    {% if filters.active %}
+                        No quizzes match your search criteria.
+                    {% else %}
+                        No quizzes available.
+                    {% endif %}
                 </p>
             </div>
         {% endfor %}
