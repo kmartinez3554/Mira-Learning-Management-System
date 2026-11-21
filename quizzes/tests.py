@@ -778,6 +778,12 @@ class QuizTests(TestCase):
         saved_score = first_attempt.score
         timings = QuizQuestionTiming.objects.filter(attempt__quiz__course=self.course)
         self.assertTrue(timings.exists())
+        for question in QuizQuestion.objects.filter(quiz__course=self.course):
+            seconds = list(timings.filter(
+                question=question, attempt__attempt_number=1,
+            ).values_list('seconds', flat=True))
+            self.assertEqual(len(seconds), len(set(seconds)))
+
         timing = timings.first()
         timing.seconds = 123
         timing.save()
@@ -967,7 +973,7 @@ class QuizTests(TestCase):
         self.assertContains(response, f'<a href="{assignment_url}">Missing dated assignment</a>', html=True)
         self.assertEqual(self.client.get(assignment_url).status_code, 200)
         self.assertContains(response, 'No due date')
-        self.assertContains(response, 'data-section-toggle', count=1)
+        self.assertContains(response, 'data-section-toggle', count=2)
         self.assertNotContains(response, 'statistics-assignment-picker')
 
         page = strip_tags(response.content.decode())

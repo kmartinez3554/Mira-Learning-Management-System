@@ -264,6 +264,8 @@ def _demo_answers(questions):
 
 def _seed_question_timings(course, students):
     """Add synthetic timings to submitted Statistics demo work, including existing attempts."""
+    student_positions = {student.pk: index for index, student in enumerate(students)}
+
     attempts = QuizAttempt.objects.filter(
         quiz__course=course,
         quiz__title__in=DEMO_QUIZ_TITLES.values(),
@@ -280,7 +282,8 @@ def _seed_question_timings(course, students):
             QuizQuestionTiming.objects.get_or_create(
                 attempt=attempt, question=question,
                 defaults={
-                    'seconds': 30 * question.position + 10 * (attempt.student_id % 3),
+                    # Give each student a distinct time instead of repeating three values.
+                    'seconds': 30 * question.position + 7 * student_positions[attempt.student_id],
                     'visit_count': 1,
                 },
             )
