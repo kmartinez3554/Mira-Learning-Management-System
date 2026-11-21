@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'courses',
     'assessments',
     'question_bank',
+    'student_resources',
     'quizzes',
     'notifications',
     'discussions.apps.DiscussionsConfig',
@@ -150,5 +151,5 @@ EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = "mailpit"
 EMAIL_PORT = 1025
 DEFAULT_FROM_EMAIL = "Mira <no-reply@mira.local>"
-MAILPIT_URL = "http://localhost:8025"  
+MAILPIT_URL = "http://localhost:8025"
 SITE_URL = "http://localhost:8000"

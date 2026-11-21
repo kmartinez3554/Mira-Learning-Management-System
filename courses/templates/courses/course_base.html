@@ -13,13 +13,13 @@
     >
 
     <li class="nav-item">
-      <a 
-      class="nav-link {% if request.resolver_match.url_name == 'course_detail' %} active {%endif%}" 
-      {% if request.resolver_match.url_name == 'course_detail' %} aria-current="page" {%endif%} 
+      <a
+      class="nav-link {% if request.resolver_match.url_name == 'course_detail' %} active {%endif%}"
+      {% if request.resolver_match.url_name == 'course_detail' %} aria-current="page" {%endif%}
       href="{% url 'course_detail' course.id %}"
       >Dashboard</a>
     </li>
-    
+
     <li class="nav-item">
       <a class="nav-link {% if request.resolver_match.url_name == 'classlist' or request.resolver_match.url_name == 'manage_roster' %} active {%endif%}"
       {% if request.resolver_match.url_name == 'classlist' or request.resolver_match.url_name == 'manage_roster' %} aria-current="page" {%endif%}
@@ -38,6 +38,19 @@
         {% if request.resolver_match.url_name == 'viewAllQuizzes' %} aria-current="page" {% endif %}
         href="{% url 'quizzes:viewAllQuizzes' course.id %}">Quizzes</a>
     </li>
+
+    {% if user.role == "student" and course.name == "College Algebra" or user.role == "student" and course.name == "Pre-Algebra" %}
+    <li class="nav-item">
+      <a
+        class="nav-link {% if request.resolver_match.url_name == 'textbook_page' %}active{% endif %}"
+        {% if request.resolver_match.url_name == 'textbook_page' %}aria-current="page"{% endif %}
+        href="{% url 'student_resources:textbook_page' course.id %}">
+        Textbook
+      </a>
+    </li>
+    {% endif %}
+
+
     <li class="nav-item">
         {% if user.role == "grader" %}
             <a class="nav-link
@@ -82,7 +95,7 @@
     {% endif %}
   </ul>
   </div>
-  
+
 
 </nav>
 
