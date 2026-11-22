@@ -55,9 +55,8 @@ def quiz_questions(quiz):
     )
 
 
-def first_unanswered_question(attempt, quiz):
+def first_unanswered_question(attempt, questions):
     answers = attempt.answers or {}
-    questions = list(quiz_questions(quiz))
     for question in questions:
         if not str(answers.get(str(question.pk), "")).strip():
             return question
@@ -96,14 +95,24 @@ def attempt_result(attempt):
     is_error = attempt.grading_status == QuizAttempt.GradingStatus.ERROR
     is_pending = attempt.grading_status == QuizAttempt.GradingStatus.PENDING
     is_finalized = attempt.grading_status == QuizAttempt.GradingStatus.FINALIZED
+    is_final_attempt = (
+        attempt.quiz.attempts_allowed is not None
+        and attempt.attempt_number >= attempt.quiz.attempts_allowed
+    )
     rows = []
 
     for saved in attempt.question_results or []:
         correct_answer = ''
 
         # Preserve the existing release rule: only reveal an objective answer key
-        # after final grading, using the answer key recorded with that submission.
-        if is_finalized and saved['is_correct'] is False and not saved.get('manual_reviewed'):
+        # on the final attempt, after final grading, using the answer key recorded
+        # with that submission.
+        if (
+            is_finalized
+            and is_final_attempt
+            and saved['is_correct'] is False
+            and not saved.get('manual_reviewed')
+        ):
             correct_answer = format_answer(saved['question']['correct_answer'] or {})
 
         rows.append({
@@ -128,6 +137,24 @@ def attempt_result(attempt):
         'is_finalized': is_finalized,
         'is_error': is_error,
     }
+
+def correctAns_answers(quiz, student):
+    """Saved answers for questions the student already got correct."""
+    correctAns = {}
+
+    attempts = (
+        quiz.attempts
+        .filter(student=student, status=QuizAttempt.Status.SUBMITTED)
+        .order_by("attempt_number")
+    )
+
+    for attempt in attempts:
+        for row in attempt_result(attempt)["rows"]:
+            if row["is_correct"] is True:
+                correctAns[row["question"]["id"]] = row["answer"]
+
+    return correctAns
+
 
 STAFF_STATUS_FILTERS = [
     (Quiz.Status.DRAFT, "Draft"),
@@ -321,11 +348,18 @@ def quiz_attempt_result(request, course_id, quiz_id, attempt_id):
         status=QuizAttempt.Status.SUBMITTED,
     )
 
+    result = attempt_result(attempt)
+    for row in result["rows"]:
+        if row["is_correct"] is False and not row["manual_reviewed"]:
+            row["correct_answer"] = format_answer(
+                row["question"]["correct_answer"] or {}
+            )
+
     context = {
         "course": course,
         "quiz": quiz,
         "attempt": attempt,
-        "result": attempt_result(attempt),
+        "result": result,
     }
     return render(request, "quiz_attempt_result.html", context)
 
@@ -462,6 +496,13 @@ def quiz_take(request, course_id, quiz_id):
         messages.info(request, "Time is up. Your saved answers were submitted automatically.")
         attempt = None
 
+    correctAns = correctAns_answers(quiz, request.user)
+    remaining_questions = [
+        question
+        for question in quiz_questions(quiz)
+        if question.pk not in correctAns
+    ]
+
     if request.method == "POST":
         action = request.POST.get("action")
 
@@ -477,6 +518,11 @@ def quiz_take(request, course_id, quiz_id):
                 messages.error(request, "You have used all of your attempts.")
             elif not quiz.questions.exists():
                 messages.error(request, "This quiz does not have any questions yet.")
+            elif not remaining_questions:
+                messages.error(
+                    request,
+                    "You have already answered every question correctly.",
+                )
             else:
                 last_number = (
                     quiz.attempts.filter(student=request.user)
@@ -493,6 +539,10 @@ def quiz_take(request, course_id, quiz_id):
                         quiz.questions.values_list("points_possible", flat=True)
                     ),
                     expires_at=quiz.due_at,
+                    answers={
+                        str(question_id): answer
+                        for question_id, answer in correctAns.items()
+                    },
                 )
             return redirect("quizzes:quiz_take", course_id=course.id, quiz_id=quiz.id)
 
@@ -504,7 +554,7 @@ def quiz_take(request, course_id, quiz_id):
             )
 
     if attempt and request.method == "GET":
-        question = first_unanswered_question(attempt, quiz)
+        question = first_unanswered_question(attempt, remaining_questions)
         if question:
             return redirect(
                 "quizzes:quiz_question",
@@ -527,7 +577,7 @@ def quiz_take(request, course_id, quiz_id):
                 "answer": answers.get(str(question.pk), ""),
                 "problem_type": question.question_template.problem_type,
             }
-            for question in quiz_questions(quiz)
+            for question in remaining_questions
         ]
     else:
         question_rows = []
@@ -540,7 +590,7 @@ def quiz_take(request, course_id, quiz_id):
         attempt is None
         and quiz.status == Quiz.Status.PUBLISHED
         and not quiz.is_past_due
-        and quiz.questions.exists()
+        and remaining_questions
         and (quiz.attempts_allowed is None or len(attempts) < quiz.attempts_allowed)
     )
 
@@ -550,10 +600,15 @@ def quiz_take(request, course_id, quiz_id):
         "attempt": attempt,
         "question_rows": question_rows,
         "choice_letters": ["A", "B", "C", "D", "E", "F"],
-        "question_count": quiz.questions.count(),
+        "question_count": (
+            len(remaining_questions) if attempt else quiz.questions.count()
+        ),
         "attempts_remaining": attempts_remaining,
         "attempts_allowed": quiz.attempts_allowed,
         "can_start": can_start,
+        "all_questions_correct": (
+            quiz.questions.exists() and not remaining_questions
+        ),
         "next_attempt_number": attempts[-1].attempt_number + 1 if attempts else 1,
         # Keep the last review hidden while a retake is in progress.
         "result": attempt_result(latest) if latest and not attempt else None,
@@ -623,8 +678,19 @@ def quiz_question(request, course_id, quiz_id, question_id):
         messages.info(request, "Time is up. Your saved answers were submitted automatically.")
         return redirect("quizzes:quiz_take", course_id=course.id, quiz_id=quiz.id)
 
-    question = get_object_or_404(QuizQuestion, pk=question_id, quiz=quiz)
-    question_list = list(quiz_questions(quiz))
+    correctAns = correctAns_answers(quiz, request.user)
+    question_list = [
+        item
+        for item in quiz_questions(quiz)
+        if item.pk not in correctAns
+    ]
+    question = next(
+        (item for item in question_list if item.pk == question_id),
+        None,
+    )
+    if question is None:
+        return redirect("quizzes:quiz_take", course_id=course.id, quiz_id=quiz.id)
+
     index = question_list.index(question)
 
     if request.method == "POST":

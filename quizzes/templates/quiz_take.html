@@ -154,6 +154,7 @@
 
     <!-- QUIZ IS WAITING FOR TEACHER REVIEW -->
     {% if result.is_pending %}
+    <p class="display-6 mb-1">N/A</p>
     <div class="alert alert-warning">
       <strong>Waiting for review from your teacher.</strong>
       <p class="mb-0">
@@ -228,22 +229,11 @@
         Grade unavailable
       </span>
 
-      <!-- QUIZ STILL WAITING FOR TEACHER -->
-      {% elif result.is_pending %}
-
-        {% if row.needs_review %}
-        <span class="badge text-bg-warning">
-          Needs teacher review
-        </span>
-        {% elif row.manual_reviewed %}
-        <span class="badge text-bg-info">
-          Teacher reviewed
-        </span>
-        {% else %}
-        <span class="badge text-bg-secondary">
-          Automatically checked
-        </span>
-        {% endif %}
+      <!-- WAITING FOR TEACHER REVIEW -->
+      {% elif row.needs_review %}
+      <span class="badge text-bg-warning">
+        Needs teacher review
+      </span>
 
       <!-- TEACHER AWARDED POINTS -->
       {% elif row.manual_reviewed %}
@@ -275,6 +265,12 @@
 </div>
 {% endif %}
 
+
+{% if not attempt and all_questions_correct %}
+<div class="alert alert-secondary">
+  All questions are answered correctly. There is nothing left to retake.
+</div>
+{% endif %}
 
 {% if can_start %}
 <section class="card shadow-sm mb-4" aria-labelledby="start-heading">
