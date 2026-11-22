@@ -29,9 +29,22 @@ class QuizForm(forms.ModelForm):
         ),
     )
 
+    unlimited_attempts = forms.BooleanField(
+        required=False,
+        label="Unlimited attempts",
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
+
     class Meta:
         model = Quiz
-        fields = ["title", "description", "weight", "attempts_allowed", "status"]
+        fields = [
+            "title",
+            "description",
+            "weight",
+            "attempts_allowed",
+            "status",
+            "unlimited_attempts",
+        ]
         labels = {
             "weight": "Points / Weight",
             "attempts_allowed": "Attempts allowed",
@@ -45,10 +58,24 @@ class QuizForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.order_fields(
+            [
+                "title",
+                "description",
+                "due_date",
+                "due_time",
+                "weight",
+                "attempts_allowed",
+                "status",
+                "unlimited_attempts",
+            ]
+        )
         if self.instance.pk and self.instance.due_at:
             due_at = timezone.localtime(self.instance.due_at)
             self.fields["due_date"].initial = due_at.date()
             self.fields["due_time"].initial = due_at.time().replace(tzinfo=None)
+        if self.instance.pk and self.instance.attempts_allowed is None:
+            self.fields["unlimited_attempts"].initial = True
 
     def clean(self):
         cleaned_data = super().clean()
@@ -60,6 +87,10 @@ class QuizForm(forms.ModelForm):
             )
         else:
             cleaned_data["due_at"] = None
+        if cleaned_data.get("unlimited_attempts"):
+            cleaned_data["attempts_allowed"] = None
+        elif cleaned_data.get("attempts_allowed") is None:
+            cleaned_data["attempts_allowed"] = 1
         return cleaned_data
 
     def save(self, commit=True):
