@@ -2,10 +2,10 @@ from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 
-from autograder.manual_review import grade_with_manual_review
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import ProtectedError
 from django.http import JsonResponse
 from django.urls import reverse
@@ -92,97 +92,41 @@ def save_attempt_answers(attempt, data):
 
 
 def attempt_result(attempt):
-    """Build the quiuz review after an attempt is submitted."""
-    answers = attempt.answers or {}
+    """Build the student's review from the results saved at submission."""
+    is_error = attempt.grading_status == QuizAttempt.GradingStatus.ERROR
+    is_pending = attempt.grading_status == QuizAttempt.GradingStatus.PENDING
+    is_finalized = attempt.grading_status == QuizAttempt.GradingStatus.FINALIZED
     rows = []
 
-    # Store each questions grading result by ID
-    grading_rows = {}
+    for saved in attempt.question_results or []:
+        correct_answer = ''
 
-    is_error = (
-        attempt.grading_status == QuizAttempt.GradingStatus.ERROR
-    )
-
-    # Use shared grading system for question details
-    if not is_error:
-        try:
-            grading = grade_with_manual_review(
-                attempt.quiz,
-                answers,
-                attempt.manual_grades or {},
-            )
-
-            grading_rows = {
-                row["question_id"]: row
-                for row in grading["question_results"]
-            }
-
-        except ValueError:
-            is_error = True
-
-    # The saved database status determines what the student seees
-    is_pending = (
-        attempt.grading_status == QuizAttempt.GradingStatus.PENDING
-        and not is_error
-    )
-
-    is_finalized = (
-        attempt.grading_status == QuizAttempt.GradingStatus.FINALIZED
-        and not is_error
-    )
-
-    for question in quiz_questions(attempt.quiz):
-        answer = str(answers.get(str(question.pk), "")).strip()
-
-        question_grade = grading_rows.get(question.pk, {})
-        needs_review = question_grade.get("needs_review", False)
-        manual_reviewed = question_grade.get(
-            "manual_reviewed", False
-        )
-        
-        is_correct = question_grade.get("is_correct")
-        points = question_grade.get("points_awarded")
-
-        # Only reveal an objective answer key after final grading.
-        correct_answer = ""
-
-        if (
-            is_finalized
-            and not manual_reviewed
-            and is_correct is False
-        ):
-            correct_answer = format_answer(
-                question.template_variation.correct_answer or {}
-            )
+        # Preserve the existing release rule: only reveal an objective answer key
+        # after final grading, using the answer key recorded with that submission.
+        if is_finalized and saved['is_correct'] is False and not saved.get('manual_reviewed'):
+            correct_answer = format_answer(saved['question']['correct_answer'] or {})
 
         rows.append({
-            "question": question,
-            "answer": answer,
-            "correct_answer": correct_answer,
-            "is_correct": is_correct,
-            "points": points,
-            "needs_review": needs_review,
-            "manual_reviewed": manual_reviewed,
+            'question': saved['question'],
+            'answer': saved['answer'],
+            'correct_answer': correct_answer,
+            'is_correct': saved['is_correct'],
+            'points': saved['points_awarded'],
+            'needs_review': saved['needs_review'],
+            'manual_reviewed': saved.get('manual_reviewed', False),
         })
 
     percent = None
-    if (
-        is_finalized
-        and attempt.score is not None
-        and attempt.points_possible
-    ):
-        percent = round(
-            float(attempt.score) / float(attempt.points_possible) * 100,
-            2,
-        )
+    if is_finalized and attempt.score is not None and attempt.points_possible:
+        percent = round(float(attempt.score) / float(attempt.points_possible) * 100, 2)
 
     return {
-        "attempt": attempt,
-        "rows": rows,
-        "percent": percent,
-        "is_pending": is_pending,
-        "is_finalized": is_finalized,
-        "is_error": is_error,
+        'attempt': attempt,
+        'rows': rows,
+        'percent': percent,
+        'is_pending': is_pending,
+        'is_finalized': is_finalized,
+        'is_error': is_error,
     }
 
 STAFF_STATUS_FILTERS = [
@@ -495,6 +439,7 @@ def quiz_question_delete(request, course_id, quiz_id, question_id):
 
 
 @login_required
+@transaction.atomic
 def quiz_take(request, course_id, quiz_id):
     course = get_object_or_404(Course, pk=course_id)
 
@@ -506,7 +451,7 @@ def quiz_take(request, course_id, quiz_id):
 
     quiz = get_object_or_404(visible_quizzes(course, False), pk=quiz_id)
     attempt = (
-        quiz.attempts
+        quiz.attempts.select_for_update()
         .filter(student=request.user, status=QuizAttempt.Status.IN_PROGRESS)
         .order_by("-attempt_number")
         .first()
@@ -620,6 +565,7 @@ def quiz_take(request, course_id, quiz_id):
 
 @login_required
 @require_POST
+@transaction.atomic
 def quiz_attempt_save(request, course_id, quiz_id):
     course = get_object_or_404(Course, pk=course_id)
 
@@ -628,7 +574,7 @@ def quiz_attempt_save(request, course_id, quiz_id):
 
     quiz = get_object_or_404(course.quizzes, pk=quiz_id)
     attempt = (
-        quiz.attempts
+        quiz.attempts.select_for_update()
         .filter(student=request.user, status=QuizAttempt.Status.IN_PROGRESS)
         .order_by("-attempt_number")
         .first()
@@ -654,6 +600,7 @@ def quiz_attempt_save(request, course_id, quiz_id):
 
 
 @login_required
+@transaction.atomic
 def quiz_question(request, course_id, quiz_id, question_id):
     course = get_object_or_404(Course, pk=course_id)
 
@@ -662,7 +609,7 @@ def quiz_question(request, course_id, quiz_id, question_id):
 
     quiz = get_object_or_404(visible_quizzes(course, False), pk=quiz_id)
     attempt = (
-        quiz.attempts
+        quiz.attempts.select_for_update()
         .filter(student=request.user, status=QuizAttempt.Status.IN_PROGRESS)
         .order_by("-attempt_number")
         .first()

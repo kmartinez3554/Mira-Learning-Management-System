@@ -123,6 +123,9 @@ class QuizAttempt(models.Model):
     )
     answers = models.JSONField(default=dict, blank=True)
 
+    # Question results are recorded when the attempt is submitted.
+    question_results = models.JSONField(null=True, blank=True, default=None)
+
     # Stores points awarded by the teacher for fill-in-the-blank questions
     manual_grades = models.JSONField(
         default=dict,

@@ -16,11 +16,12 @@
     <div class="card shadow-sm mb-4">
       <div class="card-body">
         <h2 class="h5">Class Average</h2>
+        <p class="text-body-secondary">Based on finalized assignment grades.</p>
         {% if class_average is not None %}
           <p class="display-6 mb-0">{{ class_average }}%</p>
         {% else %}
           <p class="text-body-secondary mb-0">
-            No graded work yet.
+            No finalized assignment grades yet.
           </p>
         {% endif %}
       </div>

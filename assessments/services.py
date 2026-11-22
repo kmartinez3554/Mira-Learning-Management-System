@@ -52,6 +52,7 @@ def calculate_course_grade(course, student):
     submissions = Submission.objects.filter(
         assignment__course=course,
         student=student,
+        grading_status=Submission.GradingStatus.FINALIZED,
         score__isnull=False,
     ).select_related("assignment")
 
@@ -75,6 +76,7 @@ def calculate_course_grade(course, student):
         attempts = QuizAttempt.objects.filter(
             quiz=quiz,
             student=student,
+            status=QuizAttempt.Status.SUBMITTED,
             grading_status=QuizAttempt.GradingStatus.FINALIZED,
             score__isnull=False,
             points_possible__gt=0,
@@ -112,10 +114,13 @@ def calculate_class_grade_stats(course, *, include_students=False):
         assignment__course=course,
         assignment__points_possible__gt=0,
         student_id__in=students,
+        grading_status=Submission.GradingStatus.FINALIZED,
         score__isnull=False,
     ).exclude(
         assignment__status=Assignment.Status.DRAFT,
-    ).order_by().values('student_id').annotate(
+    )
+
+    totals = totals.order_by().values('student_id').annotate(
         earned=Sum('score'), 
         possible=Sum('assignment__points_possible'),
     )
@@ -166,8 +171,5 @@ def calculate_course_grade_distribution(course):
 
 
 def calculate_class_average(course):
-    distribution = calculate_course_grade_distribution(course)
-    return {
-        'class_average': distribution['mean'],
-        'graded_student_count': distribution['student_count'],
-    }
+    """Average students' finalized assignment grades, excluding quiz grades."""
+    return calculate_class_grade_stats(course)

@@ -29,6 +29,7 @@ from .charts import render_grade_distribution
 from .services import (
     count_enrolled_students, count_incomplete_assignments,
     students_with_incomplete_assignments,
+    incomplete_assignment_details,
     assignments_awaiting_grading,
 )
 from .models import Course, Enrollment, CourseGrader
@@ -363,6 +364,7 @@ def course_detail(request, course_id):
     class_graded_student_count = 0
     incomplete_assignment_count = 0
     incomplete_students = []
+    missing_assignments = []
     below_target_students = []
 
     if request.user.role == 'teacher':
@@ -397,6 +399,7 @@ def course_detail(request, course_id):
 
         incomplete_assignment_count = count_incomplete_assignments(course)
         incomplete_students = students_with_incomplete_assignments(course)
+        missing_assignments = incomplete_assignment_details(course)
         average_data = calculate_class_grade_stats(course, include_students=True)
         class_average_data = calculate_class_average(course)
         class_average = class_average_data['class_average']
@@ -448,6 +451,7 @@ def course_detail(request, course_id):
             'enrolled_student_count': count_enrolled_students(course),
             'incomplete_assignment_count': incomplete_assignment_count,
             'incomplete_students': incomplete_students,
+            'missing_assignments': missing_assignments,
             'target_grade': TARGET_GRADE,
             'below_target_students': below_target_students,
             'pending_assignments': pending_assignments,
@@ -641,7 +645,8 @@ def course_grades(request, course_id):
 
             finalized = [
                 attempt for attempt in attempts
-                if attempt.grading_status
+                if attempt.status == QuizAttempt.Status.SUBMITTED
+                and attempt.grading_status
                 == QuizAttempt.GradingStatus.FINALIZED
                 and attempt.score is not None
                 and attempt.points_possible > 0
@@ -667,8 +672,47 @@ def course_grades(request, course_id):
 def course_statistics(request, course_id):
     course = get_object_or_404(Course, pk=course_id, teacher=request.user)
 
-    quiz_statistics = calculate_course_quiz_statistics(course)
+    as_of = timezone.now()
+    quizzes = course.quizzes.exclude(status=Quiz.Status.DRAFT).order_by('title', 'pk')
+    quiz_filter_options = [
+        {
+            'id': str(quiz.pk),
+            'title': quiz.title,
+            'is_open': quiz.status == Quiz.Status.PUBLISHED and (
+                quiz.due_at is None or quiz.due_at > as_of
+            ),
+        }
+        for quiz in quizzes
+    ]
+    selected_quiz = request.GET.get('quiz', '')
+    quiz_status = request.GET.get('quiz_status', 'all')
+    quiz_search = request.GET.get('quiz_search', '').strip()
+
+    if quiz_status not in ('all', 'open', 'ended'):
+        quiz_status = 'all'
+
+    # Use the same word-by-word title matching for the dropdown and quiz results.
+    quiz_choices = []
+    for quiz in quiz_filter_options:
+        if quiz_status == 'open' and not quiz['is_open']:
+            continue
+        if quiz_status == 'ended' and quiz['is_open']:
+            continue
+        if all(term in quiz['title'].lower() for term in quiz_search.lower().split()):
+            quiz_choices.append(quiz)
+
+    # Accept only this course's visible choices
+    if not any(quiz['id'] == selected_quiz for quiz in quiz_choices):
+        selected_quiz = ''
+
+    quiz_id = int(selected_quiz) if selected_quiz else None
+
+    quiz_statistics = calculate_course_quiz_statistics(course, as_of=as_of, quiz_id=quiz_id)
+    matching_quiz_ids = {quiz['id'] for quiz in quiz_choices}
+    quiz_statistics = [stats for stats in quiz_statistics if str(stats['quiz'].pk) in matching_quiz_ids]
+
     stats = calculate_class_grade_stats(course, include_students=True)
+    missing_assignments = incomplete_assignment_details(course)
     distribution = calculate_course_grade_distribution(course)
 
     # Draw from the distributions already calculated above.
@@ -676,17 +720,26 @@ def course_statistics(request, course_id):
 
     for quiz in quiz_statistics:
         quiz['results']['chart_data_uri'] = render_grade_distribution(quiz['results'])
+        for question in quiz['question_time_stats']:
+            # Convert seconds to minutes:seconds before passing them to the template.
+            for field in ('avg_seconds', 'median_seconds'):
+                minutes, seconds = divmod(round(question[field]), 60)
+                question[f'{field}_display'] = f'{minutes:02d}:{seconds:02d}'
 
     return render(request, 'courses/statistics/course_statistics.html', {
         **stats,
-        'class_average': distribution['mean'],
-        'class_graded_student_count': distribution['student_count'],
+        'class_graded_student_count': stats['graded_student_count'],
         'course_grade_distribution': distribution,
         'course': course,
         'target_grade': TARGET_GRADE,
         'enrolled_student_count': count_enrolled_students(course),
-        'incomplete_assignment_count': count_incomplete_assignments(course),
-        'incomplete_students': students_with_incomplete_assignments(course),
+        'quiz_choices': quiz_choices,
+        'quiz_filter_options': quiz_filter_options,
+        'quiz_search': quiz_search,
+        'selected_quiz': selected_quiz,
+        'quiz_status': quiz_status,
+        'incomplete_assignment_count': len(missing_assignments),
+        'missing_assignments': missing_assignments,
         'awaiting_grading': assignments_awaiting_grading(course),
         'quiz_statistics': quiz_statistics,
         'quizzes_awaiting_completion': sum(

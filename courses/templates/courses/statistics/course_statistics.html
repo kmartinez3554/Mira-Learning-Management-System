@@ -7,7 +7,7 @@
     <h1>Statistics for {{ course.name }}</h1>
     <section class="mt-5" aria-labelledby="class-overview-title">
         <h2 id="class-overview-title">Class Overview</h2>
-        <p>This class has {{ enrolled_student_count }} student{{ enrolled_student_count|pluralize }}.</p>
+        <p>This class has <strong>{{ enrolled_student_count }}</strong> student{{ enrolled_student_count|pluralize }}.</p>
 
         {% include "courses/statistics/_class_average.html" %}
 
@@ -16,11 +16,12 @@
             <p>Overall course grades include assignment points and each quiz's best finalized attempt.</p>
             {% include "courses/statistics/_grade_distribution.html" with distribution=course_grade_distribution only %}
         </section>
+
+        {% include "courses/statistics/_below_target.html" %}
     </section>
 
     <section class="mt-5" aria-labelledby="assignment-statistics-title">
         <h2 id="assignment-statistics-title">Assignment Statistics</h2>
-        <p>{{ awaiting_grading.count }} assignment submission{{ awaiting_grading.count|pluralize }} awaiting grading.</p>
 
         {% include "courses/statistics/_assignments.html" %}
     </section>
@@ -30,5 +31,6 @@
 
 {% block scripts %}
     {{ block.super }}
-    <script src="{% static 'courses/js/student_toggles.js' %}"></script>
+    <script src="{% static 'courses/js/student_toggles.js' %}?v=2"></script>
+    <script src="{% static 'courses/js/statistics_filters.js' %}"></script>
 {% endblock %}

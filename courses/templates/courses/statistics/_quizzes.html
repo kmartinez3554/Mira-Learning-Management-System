@@ -1,8 +1,48 @@
 <section class="mt-5" aria-labelledby="quiz-statistics-title">
     <h2 id="quiz-statistics-title">Quiz Statistics</h2>
-    <p>{{ quizzes_awaiting_completion }} student quiz submission{{ quizzes_awaiting_completion|pluralize }} still needed in open quizzes.</p>
-    <p>Participation counts each student once per quiz</p>
 
+    <form id="statistics-quiz-filters" method="get" action="{% url 'course_statistics' course.id %}#quiz-statistics-title" class="row g-2 align-items-end mb-4">
+
+        <div class="col-md-8">
+            <label class="form-label" for="statistics-quiz-search">Quiz</label>
+            <div id="statistics-quiz-picker" class="position-relative">
+                <input type="hidden" name="quiz" id="statistics-quiz" value="{{ selected_quiz }}">
+                <input type="search" name="quiz_search" id="statistics-quiz-search" class="form-control"
+                       value="{{ quiz_search }}" placeholder="All quizzes" autocomplete="off"
+                       role="combobox" aria-autocomplete="list" aria-expanded="false"
+                       aria-controls="statistics-quiz-list">
+
+                <div id="statistics-quiz-list" class="dropdown-menu w-100 overflow-y-auto"
+                     role="listbox" aria-label="Matching quizzes" style="max-height: 18rem;" hidden>
+                    <button type="button" class="dropdown-item" role="option" aria-selected="{% if not selected_quiz %}true{% else %}false{% endif %}">All quizzes</button>
+                    {% for quiz in quiz_choices %}
+                        <button type="button" class="dropdown-item text-wrap" role="option"
+                                aria-selected="{% if selected_quiz == quiz.id %}true{% else %}false{% endif %}">{{ quiz.title }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label" for="statistics-quiz-status">Availability</label>
+            <select name="quiz_status" id="statistics-quiz-status" class="form-select">
+                <option value="all"{% if quiz_status == "all" %} selected{% endif %}>All</option>
+                <option value="open"{% if quiz_status == "open" %} selected{% endif %}>Open</option>
+                <option value="ended"{% if quiz_status == "ended" %} selected{% endif %}>Ended</option>
+            </select>
+        </div>
+
+        <div class="col-md-auto">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            {% if selected_quiz or quiz_search or quiz_status != "all" %}
+                <a class="btn btn-outline-secondary" href="{% url 'course_statistics' course.id %}#quiz-statistics-title">Clear</a>
+            {% endif %}
+        </div>
+    </form>
+
+    {{ quiz_filter_options|json_script:"statistics-quiz-options" }}
+
+    <p><strong>{{ quizzes_awaiting_completion }}</strong> student quiz submission{{ quizzes_awaiting_completion|pluralize }} still needed in open quizzes.</p>
     {% for stats in quiz_statistics %}
         <article class="card mb-3">
             <div class="card-body">
@@ -12,9 +52,13 @@
                 <p>{% if stats.is_open %}Open{% else %}Ended{% endif %}{% if stats.quiz.due_at %} — Due {{ stats.quiz.due_at|date:"M d, Y g:i A" }}{% endif %}</p>
 
                 <h4 class="h5">Participation and Completion</h4>
-                <p>Submitted {{ stats.submitted_count }} · In progress {{ stats.in_progress_count }} · Not started {{ stats.not_started_count }}</p>
+                <p>Submitted: <strong>{{ stats.submitted_count }}</strong> · In progress: <strong>{{ stats.in_progress_count }}</strong> · Not started: <strong>{{ stats.not_started_count }}</strong></p>
+                <p>Submissions awaiting grading: <strong>{{ stats.pending_grading_count }}</strong> (includes submitted retakes).</p>
+                {% if stats.grading_error_count %}
+                    <p>Submissions with grading errors: <strong>{{ stats.grading_error_count }}</strong> (includes submitted retakes).</p>
+                {% endif %}
                 {% if stats.completion_percent is not None %}
-                    <p>{{ stats.completion_percent|floatformat:1 }}% of enrolled students have submitted.</p>
+                    <p><strong>{{ stats.submitted_count }}</strong> of <strong>{{ enrolled_student_count }}</strong> enrolled students have submitted (<strong>{{ stats.completion_percent|floatformat:1 }}%</strong>).</p>
                 {% else %}
                     <p>No students are enrolled.</p>
                 {% endif %}
@@ -31,18 +75,12 @@
 
                 <details class="mt-3">
                     <summary>Quiz Results Stats</summary>
-                    <p>
-                        {{ stats.pending_grading_count }} first attempt{{ stats.pending_grading_count|pluralize }} awaiting grading.
-                        {% if stats.grading_error_count %}
-                            {{ stats.grading_error_count }} with grading errors.
-                        {% endif %}
-                    </p>
-                    {% include "courses/statistics/_grade_distribution.html" with distribution=stats.results only %}
+                    <h4 class="h5">Student Scores</h4>
+                    {% include "courses/statistics/_grade_distribution.html" with distribution=stats.results sample_noun="first submission" only %}
 
                     <h4 class="h5">Most-Missed Questions</h4>
-                    {% if stats.analysis_error_count %}
-                        <p>{{ stats.analysis_error_count }} attempt{{ stats.analysis_error_count|pluralize }} could not be analyzed with the current questions.</p>
-                    {% endif %}
+                    <p>Based on saved results from first submitted attempts.</p>
+                    <p>Saved question breakdowns available for <strong>{{ stats.question_results_count }}</strong> of <strong>{{ stats.submitted_count }}</strong> first submissions.</p>
 
                     <div class="table-responsive">
                         <table class="table">
@@ -58,31 +96,74 @@
                             <tbody>
                                 {% for row in stats.questions %}
                                     <tr>
-                                        <th scope="row">{{ row.question.template_variation.rendered_question }}</th>
-                                        <td>{{ row.correct }}</td>
-                                        <td>{{ row.incorrect }}</td>
-                                        <td>{{ row.blank }}</td>
+                                        <th scope="row">
+                                            {{ row.question.text }}
+                                            {% if row.multiple_versions %}
+                                                (recorded version {{ row.version }})
+                                            {% endif %}
+                                            {% if not row.has_correctness %}
+                                                <div class="small text-body-secondary">Automatic correctness results are not available for every response.</div>
+                                            {% endif %}
+                                        </th>
+                                        <td>
+                                            {% if row.has_correctness %}
+                                                <strong>{{ row.correct }} ({{ row.correct_percent|floatformat:1 }}%)</strong>
+                                            {% else %}
+                                                —
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if row.has_correctness %}
+                                                <strong>{{ row.incorrect }} ({{ row.incorrect_percent|floatformat:1 }}%)</strong>
+                                            {% else %}
+                                                —
+                                            {% endif %}
+                                        </td>
+                                        <td><strong>{{ row.blank }} ({{ row.blank_percent|floatformat:1 }}%)</strong></td>
                                         <td>
                                             {% if row.average_points is not None %}
-                                                {{ row.average_points|floatformat:2 }} / {{ row.question.points_possible }}
+                                                <strong>{{ row.average_points|floatformat:2 }} / {{ row.question.points_possible }}</strong>
                                             {% else %}
                                                 —
                                             {% endif %}
                                         </td>
                                     </tr>
                                 {% empty %}
-                                    <tr><td colspan="5">No questions are available.</td></tr>
+                                    <tr><td colspan="5">No analyzed responses are available yet.</td></tr>
                                 {% endfor %}
                             </tbody>
                         </table>
                     </div>
 
                     <h4 class="h5">Time per Question</h4>
-                    <p>STATS IMPLEMENTATION NOT COMPLETE</p>
+                    <p>Recorded time from first submitted attempts, shown as minutes:seconds.</p>
+
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Question</th>
+                                    <th scope="col">Average time</th>
+                                    <th scope="col">Median time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in stats.question_time_stats %}
+                                    <tr>
+                                        <th scope="row">{{ row.question_text }}</th>
+                                        <td><strong>{{ row.avg_seconds_display }}</strong></td>
+                                        <td><strong>{{ row.median_seconds_display }}</strong></td>
+                                    </tr>
+                                {% empty %}
+                                    <tr><td colspan="3">No recorded time is available for first submitted attempts.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                 </details>
             </div>
         </article>
     {% empty %}
-        <p>No published or closed quizzes are available.</p>
+        <p>No quizzes match the selected filters.</p>
     {% endfor %}
 </section>

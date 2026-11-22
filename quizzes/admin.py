@@ -20,6 +20,7 @@ class QuizAttemptAdmin(admin.ModelAdmin):
     list_filter = ("status", "grading_status", "quiz__course")
     search_fields = ("student__email", "quiz__title")
     list_select_related = ("student", "quiz")
+    readonly_fields = ("question_results",)
 
 
 class StudentTimingFilter(admin.SimpleListFilter):

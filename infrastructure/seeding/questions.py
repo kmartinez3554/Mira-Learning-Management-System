@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.core.management import call_command
 
 from question_bank.models import QuestionTemplate, TemplateVariation
 from infrastructure.models import SeededQuestionTemplate
@@ -65,6 +66,7 @@ QUESTION_SEEDS = (
 
 @transaction.atomic
 def seed_questions():
+    call_command('seed_college_algebra')
     templates = []
 
     for seed in QUESTION_SEEDS:

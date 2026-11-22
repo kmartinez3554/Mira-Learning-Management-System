@@ -1,39 +1,56 @@
 <section class="mt-5">
     <h2 class="h4 mb-3">
         Assignments Awaiting Grading
+        <span
+            class="badge text-bg-primary rounded-pill"
+            aria-label="Assignments awaiting grading"><strong>{{ awaiting_grading.count }}</strong> awaiting</span>
     </h2>
-    <div class="row g-3">
-        {% for submission in awaiting_grading %}
-            <div class="col-md-6">
-                <div class="card h-100 shadow-sm">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                            <h3 class="h5">
-                                {{ submission.assignment.title }}
-                            </h3>
 
-                            <span class="badge bg-warning text-dark">
-                                To Be Graded
-                            </span>
+    <button type="button" class="btn btn-outline-secondary mb-3" data-section-toggle
+            data-show-label="Show assignments" data-hide-label="Collapse assignments"
+            aria-controls="awaiting-grading-submissions" aria-expanded="false">Show assignments</button>
+
+    <div id="awaiting-grading-submissions" hidden>
+        <div class="row g-3">
+            {% for submission in awaiting_grading %}
+                <div class="col-md-6">
+                    <a href="{% url 'assignment_submissions' course.id submission.assignment.id %}"
+                       class="card h-100 shadow-sm text-decoration-none text-body">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h3 class="h5">
+                                    {{ submission.assignment.title }}
+                                </h3>
+
+                                <span class="badge bg-warning text-dark">
+                                    To Be Graded
+                                </span>
+                            </div>
+
+                            <p class="text-muted mb-1">
+                                Student: {{ submission.student.email }}
+                            </p>
+
+                            <p class="text-muted small mb-0">
+                                Submitted: {{ submission.submitted_at|date:"M d, Y g:i A" }}
+                            </p>
                         </div>
-
-                        <p class="text-muted mb-1">
-                            Student: {{ submission.student.email }}
-                        </p>
-
-                        <p class="text-muted small mb-0">
-                            Submitted: {{ submission.submitted_at|date:"M d, Y g:i A" }}
-                        </p>
-                    </div>
+                    </a>
                 </div>
-            </div>
-        {% empty %}
-            <div class="col-12">
-                <p class="text-muted">
-                    No assignments to be graded.
-                </p>
-            </div>
-        {% endfor %}
+            {% empty %}
+                <div class="col-12">
+                    <p class="text-muted">
+                        No assignments to be graded.
+                    </p>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if awaiting_grading.count >= 8 %}
+            <button type="button" class="btn btn-outline-secondary mt-3" data-section-toggle
+                    data-show-label="Show assignments" data-hide-label="Collapse assignments"
+                    aria-controls="awaiting-grading-submissions" aria-expanded="false">Show assignments</button>
+        {% endif %}
     </div>
 </section>
 
@@ -42,62 +59,51 @@
         Incomplete Assignments from Students
         <span
             class="badge text-bg-primary rounded-pill"
-            aria-label="Incomplete assignments">{{ incomplete_assignment_count }} incomplete</span>
+            aria-label="Incomplete assignments"><strong>{{ incomplete_assignment_count }}</strong> incomplete</span>
     </h2>
 
     <p>Each missing submission for a published assignment counts as one incomplete assignment.</p>
 
-    {% if incomplete_students %}
-        <button
-            type="button"
-            class="btn btn-outline-secondary"
-            id="toggle-incomplete-students"
-            data-student-toggle
-            aria-controls="incomplete-students"
-            aria-expanded="false">Show students</button>
+    <button type="button" class="btn btn-outline-secondary mb-3" data-section-toggle
+            data-show-label="Show incomplete assignments" data-hide-label="Collapse incomplete assignments"
+            aria-controls="incomplete-assignment-details" aria-expanded="false">Show incomplete assignments</button>
 
-        <ul id="incomplete-students" class="mt-3" hidden>
-            {% for student in incomplete_students %}
-                <li>{{ student }}</li>
-            {% endfor %}
-        </ul>
-    {% else %}
-        <p>No students have incomplete assignments.</p>
-    {% endif %}
-</section>
-
-<section class="mt-5">
-    <h2 class="h4 mb-3">Students Below {{ target_grade|floatformat:0 }}%</h2>
-
-    <div class="card">
-        <div class="card-body">
-            {% if graded_student_count %}
-                <p>
-                    {{ below_target_students|length }} student{{ below_target_students|length|pluralize }} below the {{ target_grade|floatformat:0 }}% assignment grade target.
-                </p>
-                <p>
-                    Based on {{ graded_student_count }} of {{ enrolled_student_count }} students with graded assignments.
-                </p>
-
-                {% if below_target_students %}
-                    <button
-                        type="button"
-                        class="btn btn-outline-secondary"
-                        data-student-toggle
-                        aria-controls="below-target-students"
-                        aria-expanded="false">Show students</button>
-
-                    <ul id="below-target-students" class="mt-3" hidden>
-                        {% for entry in below_target_students %}
-                            <li>{{ entry.student }} — {{ entry.grade|floatformat:2 }}%</li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <p>No students are below the target grade.</p>
-                {% endif %}
-            {% else %}
-                <p>No graded submissions available yet.</p>
-            {% endif %}
+    <div id="incomplete-assignment-details" hidden>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Student name</th>
+                        <th scope="col">Missing assignment</th>
+                        <th scope="col">Due</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in missing_assignments %}
+                        <tr>
+                            <th scope="row">{{ row.student.get_full_name|default:row.student.email }}</th>
+                            <td>
+                                <a href="{% url 'assignment_submissions' course.id row.assignment.id %}">{{ row.assignment.title }}</a>
+                            </td>
+                            <td>
+                                {% if row.assignment.due_at %}
+                                    {{ row.assignment.due_at|date:"M d, Y g:i A" }}
+                                {% else %}
+                                    No due date
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="3">No students have incomplete assignments.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
+
+        {% if incomplete_assignment_count >= 8 %}
+            <button type="button" class="btn btn-outline-secondary mt-3" data-section-toggle
+                    data-show-label="Show incomplete assignments" data-hide-label="Collapse incomplete assignments"
+                    aria-controls="incomplete-assignment-details" aria-expanded="false">Show incomplete assignments</button>
+        {% endif %}
     </div>
 </section>
