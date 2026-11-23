@@ -408,7 +408,6 @@ Requirements:
 
 - HELP-1: Provide textbook links alongside assignments for students to access.                                                        : Students can access a textbook in assignments page.
 - HELP-2: Allow students to download textbooks.                                                                                       : Students can download the textbook.
-- HELP-3: Provide question hints after three failed attempts from this resource.                                                      : A student can see a hint on a quiz if fail after 3 attempts for a question.
 
 - FAILURE CASE - Students can't access textbook or receive hints.
 
