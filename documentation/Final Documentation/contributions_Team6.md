@@ -24,13 +24,13 @@
 | LOG-5 |---|---|---|L|---|---|---|
 | LOG-6 |---|---|---|L|---|---|---|
 | Accounts |
-| ACC-1 |---|---|---|---|---|---|---|
-| ACC-2 |---|---|---|---|---|---|---|
-| ACC-3 |---|---|---|---|---|---|---|
+| ACC-1 |S|---|R|---|---|---|---|
+| ACC-2 |S|---|R|---|---|---|---|
+| ACC-3 |S|---|R|---|---|---|---|
 | ACC-4 |---|---|---|---|---|---|---|
 | ACC-5 |---|---|---|---|---|---|---|
 | ACC-6 |---|---|---|---|---|---|---|
-| ACC-7 |---|---|---|---|---|---|---|
+| ACC-7 |R|---|---|---|---|---|---|
 | ACC-8 |---|---|---|---|---|---|---|
 | Account Creation |
 | ACREATE-1 |---|L|---|R|---|---|---|
@@ -39,9 +39,9 @@
 | ACREATE-4 |---|L|---|R|---|---|---|
 | ACREATE-5 |---|L|---|R|---|---|---|
 | Shared/Public Components |
-| PUB-1 |---|---|---|R|---|---|---|
-| PUB-2 |---|---|---|R|---|---|---|
-| PUB-3 |---|---|---|R|---|---|---|
+| PUB-1 |L|---|---|R|---|---|---|
+| PUB-2 |S|---|---|R|---|---|---|
+| PUB-3 |L|---|---|R|---|---|---|
 | Home Page |
 | HOME-1 |---|---|---|---|---|---|---|
 | HOME-2 |---|---|---|---|---|---|---|
@@ -53,67 +53,67 @@
 | HOME-8 |---|---|---|---|---|---|---|
 | Course Creation |
 | CC-1 |---|---|---|---|---|---|---|
-| CC-2 |---|L|---|---|---|---|---|
-| CC-3 |---|L|---|---|---|---|---|
+| CC-2 |S|L|---|---|---|---|---|
+| CC-3 |S|L|---|---|---|---|---|
 | CC-4 |---|---|---|---|---|---|---|
 | CC-5 |---|---|---|---|---|---|---|
-| CC-6 |---|L|---|---|---|---|---|
-| CC-7 |---|L|---|R|---|---|---|
-| CC-8 |---|L|---|R|---|---|---|
+| CC-6 |R|L|---|---|---|---|---|
+| CC-7 |R|L|---|R|---|---|---|
+| CC-8 |R|L|---|R|---|---|---|
 | Course Dashboard |
-| DASH-1 |---|---|---|---|---|---|---|
-| DASH-2 |---|---|---|---|---|---|---|
-| DASH-3 |---|---|---|---|---|---|---|
-| DASH-4 |---|---|---|---|---|---|---|
-| DASH-5 |---|---|---|---|---|---|---|
-| DASH-6 |---|---|---|---|---|---|---|
-| DASH-7 |---|---|---|---|---|---|---|
-| DASH-8 |---|---|---|---|---|---|---|
+| DASH-1 |L|---|---|---|---|---|---|
+| DASH-2 |S|---|---|---|---|---|---|
+| DASH-3 |S|---|---|---|---|---|---|
+| DASH-4 |L|---|---|---|---|---|---|
+| DASH-5 |L|---|---|---|---|---|---|
+| DASH-6 |L|---|---|---|---|---|---|
+| DASH-7 |L|---|---|---|---|---|---|
+| DASH-8 |L|---|---|---|---|---|---|
 | Teacher Dashboard |
-| TDASH-1 |---|---|---|---|---|---|---|
-| TDASH-2 |---|---|---|---|---|---|---|
-| TDASH-3 |---|---|---|---|---|---|---|
+| TDASH-1 |S|---|---|---|---|---|---|
+| TDASH-2 |S|---|---|---|---|---|---|
+| TDASH-3 |S|---|---|---|---|---|---|
 | Student Dashboard |
 | SDASH-1 |---|---|---|---|---|---|---|
 | SDASH-2 |---|---|---|---|---|---|---|
-| SDASH-3 |---|---|---|---|---|---|---|
+| SDASH-3 |S|---|---|---|---|---|---|
 | SDASH-4 |---|---|---|---|---|---|---|
 | Classlist |
-| CLASS-1 |---|---|---|R|---|---|---|
-| CLASS-2 |---|---|---|R|---|---|---|
-| CLASS-3 |---|---|---|R|---|---|---|
+| CLASS-1 |L|---|---|R|---|---|---|
+| CLASS-2 |L|---|---|R|---|---|---|
+| CLASS-3 |L|---|---|R|---|---|---|
 | Teacher Classlist |
-| TCLASS-1 |---|---|---|R|---|---|---|
-| TCLASS-2 |---|---|---|R|---|---|---|
-| TCLASS-3 |---|---|---|R|---|---|---|
-| TCLASS-4 |---|---|---|R|---|---|---|
+| TCLASS-1 |L|---|---|R|---|---|---|
+| TCLASS-2 |L|---|---|R|---|---|---|
+| TCLASS-3 |L|---|---|R|---|---|---|
+| TCLASS-4 |L|---|---|R|---|---|---|
 | Student Classlist |
-| SCLASS-1 |---|---|---|R|---|---|---|
-| SCLASS-2 |---|---|---|R|---|---|---|
+| SCLASS-1 |L|---|---|R|---|---|---|
+| SCLASS-2 |L|---|---|R|---|---|---|
 | Students Quiz Page |
-| SQUIZ-1 |---|---|---|R|---|---|---|
-| SQUIZ-2 |---|---|---|R|---|---|---|
-| SQUIZ-3 |---|---|---|R|---|---|---|
-| SQUIZ-4 |---|---|---|R|---|---|---|
-| SQUIZ-5 |---|---|---|R|---|---|---|
-| SQUIZ-6 |---|---|---|R|---|---|---|
-| SQUIZ-7 |---|---|---|R|---|---|---|
+| SQUIZ-1 |---|---|L|R|---|---|---|
+| SQUIZ-2 |---|---|L|R|---|---|---|
+| SQUIZ-3 |---|---|L|R|---|---|---|
+| SQUIZ-4 |---|---|L|R|---|---|---|
+| SQUIZ-5 |---|---|L|R|---|---|---|
+| SQUIZ-6 |---|---|L|R|---|---|---|
+| SQUIZ-7 |---|---|L|R|---|---|---|
 | Question Bank |
-| QB-1 |---|---|---|R|---|---|---|
-| QB-2 |---|---|---|R|---|---|---|
-| QB-3 |---|---|---|R|---|---|---|
-| QB-4 |---|---|---|R|---|---|---|
-| QB-5 |---|---|---|R|---|---|---|
+| QB-1 |R|---|---|R|---|---|---|
+| QB-2 |S|---|---|R|---|---|---|
+| QB-3 |---|---|S|R|---|---|---|
+| QB-4 |---|---|S|R|---|---|---|
+| QB-5 |R|---|---|R|---|---|---|
 | QB-6 |---|---|---|R|---|---|---|
 | Teacher Assignments/Submission |
-| TASUB-1 |---|---|---|R|---|---|---|
-| TASUB-2 |---|---|---|R|---|---|---|
-| TASUB-3 |---|---|---|R|---|---|---|
-| TASUB-4 |---|---|---|R|---|---|---|
-| TASUB-5 |---|---|---|R|---|---|---|
+| TASUB-1 |R|---|---|R|---|---|---|
+| TASUB-2 |R|---|---|R|---|---|---|
+| TASUB-3 |R|---|---|R|---|---|---|
+| TASUB-4 |R|---|---|R|---|---|---|
+| TASUB-5 |R|---|---|R|---|---|---|
 | TASUB-6 |---|---|---|R|---|---|---|
 | TASUB-7 |---|---|---|R|---|---|---|
-| TASUB-8 |---|---|---|R|---|---|---|
+| TASUB-8 |R|---|---|R|---|---|---|
 | Student Assignments/Submission |
 | SASUB-1 |---|---|---|---|---|---|---|
 | SASUB-2 |---|---|---|---|---|---|---|
@@ -121,62 +121,62 @@
 | SASUB-4 |---|---|---|---|---|---|---|
 | SASUB-5 |---|---|---|---|---|---|---|
 | Statistics |
-| STATS-1 |---|---|---|R|---|---|---|
-| STATS-2 |---|---|---|R|---|---|---|
-| STATS-3 |---|---|---|R|---|---|---|
-| STATS-4 |---|---|---|R|---|---|---|
-| STATS-5 |---|---|---|R|---|---|---|
-| STATS-6 |---|---|---|R|---|---|---|
-| STATS-7 |---|---|---|R|---|---|---|
-| STATS-8 |---|---|---|R|---|---|---|
-| STATS-9 |---|---|---|R|---|---|---|
+| STATS-1 |L|---|---|R|---|---|---|
+| STATS-2 |L|---|---|R|---|---|---|
+| STATS-3 |L|---|---|R|---|---|---|
+| STATS-4 |L|---|---|R|---|---|---|
+| STATS-5 |L|---|---|R|---|---|---|
+| STATS-6 |S|---|S|R|---|---|---|
+| STATS-7 |L|---|---|R|---|---|---|
+| STATS-8 |L|---|---|R|---|---|---|
+| STATS-9 |L|---|---|R|---|---|---|
 | Grader Role |
-| GUSER-1 |---|---|---|R|---|---|---|
-| GUSER-2 |---|---|---|R|---|---|---|
-| GUSER-3 |---|---|---|R|---|---|---|
-| GUSER-4 |---|---|---|R|---|---|---|
-| GUSER-5 |---|---|---|R|---|---|---|
-| GUSER-6 |---|---|---|R|---|---|---|
+| GUSER-1 |R|---|---|R|---|---|---|
+| GUSER-2 |R|---|---|R|---|---|---|
+| GUSER-3 |R|---|---|R|---|---|---|
+| GUSER-4 |R|---|---|R|---|---|---|
+| GUSER-5 |R|---|---|R|---|---|---|
+| GUSER-6 |R|---|---|R|---|---|---|
 | GUSER-7 |---|---|---|R|---|---|---|
 | GUSER-8 |---|---|---|R|---|---|---|
 | GUSER-9 |---|---|---|R|---|---|---|
 | Forgot Password |
-| FORGOT-1 |---|---|---|R|---|---|---|
-| FORGOT-2 |---|---|---|R|---|---|---|
-| FORGOT-3 |---|---|---|R|---|---|---|
-| FORGOT-4 |---|---|---|R|---|---|---|
-| FORGOT-5 |---|---|---|R|---|---|---|
-| FORGOT-6 |---|---|---|R|---|---|---|
+| FORGOT-1 |R|---|---|R|---|---|---|
+| FORGOT-2 |R|---|---|R|---|---|---|
+| FORGOT-3 |R|---|---|R|---|---|---|
+| FORGOT-4 |R|---|---|R|---|---|---|
+| FORGOT-5 |R|---|---|R|---|---|---|
+| FORGOT-6 |R|---|---|R|---|---|---|
 | Password Reset |
-| RESET-1 |---|---|---|R|---|---|---|
-| RESET-2 |---|---|---|R|---|---|---|
-| RESET-3 |---|---|---|R|---|---|---|
-| RESET-4 |---|---|---|R|---|---|---|
+| RESET-1 |R|---|---|R|---|---|---|
+| RESET-2 |R|---|---|R|---|---|---|
+| RESET-3 |R|---|---|R|---|---|---|
+| RESET-4 |R|---|---|R|---|---|---|
 | Mailpit |
-| MAIL-1 |---|---|---|---|---|---|---|
-| MAIL-2 |---|---|---|---|---|---|---|
+| MAIL-1 |R|---|---|---|---|---|---|
+| MAIL-2 |R|---|---|---|---|---|---|
 | Teacher Quiz Page |
-| TQUIZ-1 |---|---|---|---|---|---|---|
-| TQUIZ-2 |---|---|---|---|---|---|---|
-| TQUIZ-3 |---|---|---|---|---|---|---|
-| TQUIZ-4 |---|---|---|---|---|---|---|
-| TQUIZ-5 |---|---|---|---|---|---|---|
-| TQUIZ-6 |---|---|---|---|---|---|---|
-| TQUIZ-7 |---|---|---|---|---|---|---|
-| TQUIZ-8 |---|---|---|---|---|---|---|
-| TQUIZ-9 |---|---|---|R|---|---|---|
-| TQUIZ-10 |---|---|---|R|---|---|---|
+| TQUIZ-1 |R|---|L|---|---|---|---|
+| TQUIZ-2 |R|---|L|---|---|---|---|
+| TQUIZ-3 |R|---|L|---|---|---|---|
+| TQUIZ-4 |R|---|L|---|---|---|---|
+| TQUIZ-5 |R|---|L|---|---|---|---|
+| TQUIZ-6 |R|---|L|---|---|---|---|
+| TQUIZ-7 |R|---|L|---|---|---|---|
+| TQUIZ-8 |S|---|L|---|---|---|---|
+| TQUIZ-9 |---|---|L|R|---|---|---|
+| TQUIZ-10 |S|---|L|R|---|---|---|
 | TQUIZ-11 |---|---|---|R|---|---|---|
-| TSQUIZ-1 |---|---|---|---|---|---|---|
-| TSQUIZ-2 |---|---|---|---|---|---|---|
-| TSQUIZ-3 |---|---|---|---|---|---|---|
-| TSQUIZ-4 |---|---|---|---|---|---|---|
-| TSQUIZ-5 |---|---|---|R|---|---|---|
+| TSQUIZ-1 |S|---|L|---|---|---|---|
+| TSQUIZ-2 |S|---|L|---|---|---|---|
+| TSQUIZ-3 |S|---|L|---|---|---|---|
+| TSQUIZ-4 |R|---|L|---|---|---|---|
+| TSQUIZ-5 |---|---|L|R|---|---|---|
 | Overall Grades |
 | GRADE-1 |---|L|---|R|---|---|---|
 | GRADE-2 |---|L|---|R|---|---|---|
 | Student Grades |
-| SGRADE-1 |---|---|---|R|---|---|---|
+| SGRADE-1 |S|---|---|R|---|---|---|
 | SGRADE-2 |---|---|---|R|---|---|---|
 | SGRADE-3 |---|---|---|R|---|---|---|
 | SGRADE-4 |---|---|---|R|---|---|---|
@@ -185,9 +185,9 @@
 | TGRADE-2 |---|---|---|R|---|---|---|
 | TGRADE-3 |---|---|---|R|---|---|---|
 | Auto-Grader |
-| QAUTO-1 |---|L|---|R|---|---|---|
-| QAUTO-2 |---|L|---|R|---|---|---|
-| QAUTO-3 |---|L|---|R|---|---|---|
+| QAUTO-1 |R|L|---|R|---|---|---|
+| QAUTO-2 |S|L|---|R|---|---|---|
+| QAUTO-3 |S|L|---|R|---|---|---|
 | Notifications |
 | NOTIF-1 |---|L|---|R|---|---|---|
 | NOTIF-2 |---|L|---|R|---|---|---|
@@ -221,15 +221,15 @@
 | UI-3 |---|L|---|R|---|---|---|
 | UI-4 |---|L|---|R|---|---|---|
 | UI-5 |---|L|---|R|---|---|---|
-| UI-6 |---|L|---|R|---|---|---|
+| UI-6 |S|L|---|R|---|---|---|
 | Student Resources |
 | HELP-1 |---|---|---|R|---|---|---|
 | HELP-2 |---|---|---|R|---|---|---|
-| Deployment |---|---|---|L|---|---|---|
-| CI |---|---|---|S|---|---|---|
-| Testing |---|---|---|S|---|---|---|
+| Deployment |S|---|---|L|---|---|---|
+| CI |L|---|---|S|---|---|---|
+| Testing |S|---|---|S|---|---|---|
 | Client Communication |---|---|---|L|---|---|---|
-| Documentation |---|---|---|L|---|---|---|
+| Documentation |S|---|---|L|---|---|---|
 
 
 ### 1b. Individual Teammate Contributions
@@ -294,19 +294,98 @@ The hardest thing by far was figuring out, mapping, and assignment requirements.
 
 Written by - JM
 
-## Brian Cazares - 
+## Brian Cazares - Full-stack Developer, Infrastructure Developer, PR Reviewer
 
 # What I owned:
 
+- Shared / Public Components
+    - PUB-1
+    - PUB-3
+
+- Course Dashboard
+    - DASH-1
+    - DASH-4
+    - DASH-5
+    - DASH-6
+    - DASH-7
+    - DASH-8
+
+- Classlist
+    - CLASS-1
+    - CLASS-2
+    - CLASS-3
+
+- Teacher Classlist / Roster Management
+    - TCLASS-1
+    - TCLASS-2
+    - TCLASS-3
+    - TCLASS-4
+
+- Student Classlist
+    - SCLASS-1
+    - SCLASS-2
+
+- Statistics
+    - STATS-1
+    - STATS-2 (partially completed: mean, median, grade bands, and charts; the four original percentiles were not completed)
+    - STATS-3
+    - STATS-4
+    - STATS-5
+    - STATS-7
+    - STATS-8
+    - STATS-9
+
+- Application Foundation and Demo Seeding
+    - Initial Django app setup and user, course, enrollment, and assignment models
+    - Docker / PostgreSQL setup, startup, and health checks
+    - Database migrations and Django Admin registration
+    - Repeatable demo seeding, Faker-generated students, and seed tracking
+    - Statistics demo data
+
+- CI
+    - GitHub Actions test workflow for pushes and PRs targeting main
+
+Documentation -
+
+- README.md for development
+
 # PRs authored:
+
+- Total PRs Authored by me - 6 
+
+- PR #32 - Added repeatable demo users, courses, enrollments, and admin setup - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/32
+- PR #48 - Implemented teacher roster management with student search, enrollment changes, and coursework preservation - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/48
+- PR #61 - Added the Statistics page and reusable dashboard averages, counts, and grading summaries - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/61
+- PR #74 - Added quiz statistics, Matplotlib grade distributions, and demo quiz attempts - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/74
+- PR #89 - Added quiz filters, question timing summaries, teacher follow-up widgets, and saved question results - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/89
 
 # PRs reviewed:
 
+- Total PRs Reviewed by me - 14 
+
+- PR #44 - Requested Forgot Password and Mailpit navigation links; Roman added both links and navigation tests - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/44#pullrequestreview-5631777249
+- PR #45 - I caught duplicate quiz/question seeding and redundant publication fields. These were addressed in PR #52 - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/45#issuecomment-6402246513
+- PR #19 - Reviewed the question bank and added missing difficulty choices and dashboard navigation - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/19#pullrequestreview-5527298978
+
 # Work that is not in the commit log:
 
+- Diagnosed missing question-bank migrations and a broken login redirect while reviewing Laura's branch - Week of October 12-18
+- Reproduced duplicate quiz/question seeding and documented the bug with screenshots on PR #45 - Week of October 19-25
+- Reviewed Roman's assignment-file workflow and identified answer-key access, publication, and file-replacement issues - Week of October 19-25
+- Reviewed quiz-editing and grader-role edge cases and raised missing grader assignment/download paths on PR #56 - Week of November 2-8
+- Fixed a stale Mailpit container/network and verified the application and inbox without deleting the development database - Week of November 2-8
+- Unblocked Laura's PRs #62 and #63 by resolving test conflicts, preserving both sets of tests, and verifying 75 focused tests and passing CI - Week of November 2-8
+- Ran clean Docker/PostgreSQL integration checks on merged main; all 287 tests passed on November 8 - Week of November 2-8
+- Prepared teacher/student demo scenarios, verified 404 tests after integration on November 21, and checked that reseeding preserved edited grades, answers, timings, and due dates - Week of November 16-22
+
+- Worked with the PM to provide technical guidance and insight for coding requirements - Every week
 # In my own words:
 
-Written by - (put initials here)
+The hardest part of the puzzle programming wise in Mira, for me, was statistics. It tied together creating reusable templates, understanding other developer's code, and gathering the proper data from our different services to display meaningful stats. It was tricky finding out how to get the data I needed to render statistics like most missed questions, grade bands. It was very important to think out the design of these components to be reusable across the dedicated /statistics page as well as on the course dashboard. 
+
+Otherwise, from an overall perspective, logistical planning was very tough, but important. Working with everyone was amazing, and I'm very thankful to Julkan to have coordinated with me to figure out both the technical and managerial side of things together. Coming up with a spec, binding requirements together, and assigning work was a task that required effort that was not in the commit logs.
+
+Written by - BC
 
 ## Fatima Raza - Full-Stack Developer, Frontend Developer, Backend Developer
 
@@ -399,19 +478,85 @@ Communicated with teammates through Discord - Every week.
 One of the hardest parts of this project for me was working on multiple features and making sure they all worked together without affecting the rest of Mira. I especially struggled with some of the backend changes and Docker issues because I was still getting comfortable working with Django and understanding how everything connects. There were times when something would work perfectly on my computer but cause errors for someone else, which made me realize how important testing and communication are when working on a team. I also learned a lot about using GitHub, debugging errors, and making sure my changes didn't break existing features. 
 Written by - FSR 
 
-## Hammy Siddiqui - 
+## Hammy Siddiqui - Quiz Feature Owner, Backend and Frontend Developer, PR Reviewer
 
 # What I owned:
 
+- Students Quiz Page - http://localhost:8000/courses/{course_id}/quizzes/
+    - SQUIZ-1
+    - SQUIZ-2
+    - SQUIZ-3
+    - SQUIZ-4
+    - SQUIZ-5
+    - SQUIZ-6
+    - SQUIZ-7
+
+- Teacher Quiz Page - http://localhost:8000/courses/{course_id}/quizzes/
+    - TQUIZ-1
+    - TQUIZ-2
+    - TQUIZ-3
+    - TQUIZ-4
+    - TQUIZ-5
+    - TQUIZ-6
+    - TQUIZ-7
+    - TQUIZ-8
+    - TQUIZ-9
+    - TQUIZ-10
+
+- Per-question quiz taking and timing - http://localhost:8000/courses/{course_id}/quizzes/{quiz_#}/take/q/{question_#}
+    - TSQUIZ-1
+    - TSQUIZ-2
+    - TSQUIZ-3
+    - TSQUIZ-4
+    - TSQUIZ-5
+
+Documentation -
+
+- S-17-Quizzes.md
+- S-18-Quiz Submissions.md
+- S-19-Edit Quizzes.md
+- S-20-View Quiz before taking.md
+- S-21-Quiz Taking.md
+- S-22-Submit Quiz.md
+
 # PRs authored:
+
+- Total PRs Authored by me - 11
+
+- PR #24 - Started quiz creation - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/24
+- PR #25 - Quiz models and course quiz page (KAN-268 to KAN-273) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/25
+- PR #33 - View all quizzes page and quiz navigation - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/33
+- PR #45 - Teacher quiz creation view, seeded quizzes and tests (KAN-267) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/45
+- PR #52 - Student quiz taking view, attempt answers and tests (KAN-272) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/52
+- PR #59 - Quiz question deletion, unpublishing and quiz editing (KAN-356 to KAN-358) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/59
+- PR #73 - Quiz question timings, per-question quiz pages, publish and unpublish - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/73
+- PR #84 - Fuzzy search bar for quizzes (KAN-426) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/84
+- PR #85 - Teacher view of student quiz results (KAN-425) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/85
+- PR #87 - Link Add Existing question to the quiz and add MathJax (KAN-446) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/87
+- PR #90 - Unlimited attempts, retakes only show missed questions, QOL fixes (KAN-406) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/90
 
 # PRs reviewed:
 
+- Total PRs Reviewed by me - 3
+
+- PR #21 - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/21
+- PR #22 - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/22
+- PR #23 - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/23
+
 # Work that is not in the commit log:
+
+- Jira board for my quiz tasks kept up to date every week - KAN-267, KAN-272, KAN-356 to KAN-358, KAN-406, KAN-425, KAN-426, KAN-446, KAN-405, KAN-413 to KAN-416, KAN-406
+- Overall meetings with the team - Every week
+- Check-in meetings with the project manager/team - Every week
+- Manual testing of student and teacher side quiz creation and taking before demos
+- QOL changes/fixes found in the midst of coding - Every week
+- Demo 1-4 quiz walkthrough prep and seeded quiz data
 
 # In my own words:
 
-Written by - (put initials here)
+The hardest thing I worked on was my PR #73. It involved changing the quizzes questions being on a single page, to quizzes having a separate page for each question. That was tedious on it's own, but the actual annoying part was implementing the reason for that change. We wanted to add question time tracking, so the easiest way to do that in my mind was to separate each question to its own page and track from there. In the previous mini project, you gave us an idea of using segments to track time, so I did that. I had to ask myself a lot of questions and go back and forth to figure out a layout that would work well without bugs. I also had to think of a lot of "what if" scenarios. Like, for accurate data I decided to have a cap for a segments length to not skew time averages in case a student left a tab open while not there. Or what would happen if they refreshed the page, went back or forward questions, or if the page was minimized or closed. I had to connect all this to the database and ensure that there weren't any bugs or limitations which was frustruating because after that I had to use incognito mode + my main browser to simulate a student account and a teacher account at the same time to see if the DB was correctly seeing the time increase and stop REAL TIME whenever I made a change to see if it worked. I honestly don't know what I would do differently. Maybe planning out even more thoroughly beforehand for the segment tracking since there were so many nuances than I thought there would be. 
+
+Written by - HS
 
 ## Kevin Martinez - 
 
