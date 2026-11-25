@@ -33,11 +33,11 @@
 | ACC-7 |---|---|---|---|---|---|---|
 | ACC-8 |---|---|---|---|---|---|---|
 | Account Creation |
-| ACREATE-1 |---|---|---|R|---|---|---|
-| ACREATE-2 |---|---|---|R|---|---|---|
-| ACREATE-3 |---|---|---|R|---|---|---|
-| ACREATE-4 |---|---|---|R|---|---|---|
-| ACREATE-5 |---|---|---|R|---|---|---|
+| ACREATE-1 |---|L|---|R|---|---|---|
+| ACREATE-2 |---|L|---|R|---|---|---|
+| ACREATE-3 |---|L|---|R|---|---|---|
+| ACREATE-4 |---|L|---|R|---|---|---|
+| ACREATE-5 |---|L|---|R|---|---|---|
 | Shared/Public Components |
 | PUB-1 |---|---|---|R|---|---|---|
 | PUB-2 |---|---|---|R|---|---|---|
@@ -53,13 +53,13 @@
 | HOME-8 |---|---|---|---|---|---|---|
 | Course Creation |
 | CC-1 |---|---|---|---|---|---|---|
-| CC-2 |---|---|---|---|---|---|---|
-| CC-3 |---|---|---|---|---|---|---|
+| CC-2 |---|L|---|---|---|---|---|
+| CC-3 |---|L|---|---|---|---|---|
 | CC-4 |---|---|---|---|---|---|---|
 | CC-5 |---|---|---|---|---|---|---|
-| CC-6 |---|---|---|---|---|---|---|
-| CC-7 |---|---|---|R|---|---|---|
-| CC-8 |---|---|---|R|---|---|---|
+| CC-6 |---|L|---|---|---|---|---|
+| CC-7 |---|L|---|R|---|---|---|
+| CC-8 |---|L|---|R|---|---|---|
 | Course Dashboard |
 | DASH-1 |---|---|---|---|---|---|---|
 | DASH-2 |---|---|---|---|---|---|---|
@@ -173,8 +173,8 @@
 | TSQUIZ-4 |---|---|---|---|---|---|---|
 | TSQUIZ-5 |---|---|---|R|---|---|---|
 | Overall Grades |
-| GRADE-1 |---|---|---|R|---|---|---|
-| GRADE-2 |---|---|---|R|---|---|---|
+| GRADE-1 |---|L|---|R|---|---|---|
+| GRADE-2 |---|L|---|R|---|---|---|
 | Student Grades |
 | SGRADE-1 |---|---|---|R|---|---|---|
 | SGRADE-2 |---|---|---|R|---|---|---|
@@ -185,26 +185,26 @@
 | TGRADE-2 |---|---|---|R|---|---|---|
 | TGRADE-3 |---|---|---|R|---|---|---|
 | Auto-Grader |
-| QAUTO-1 |---|---|---|R|---|---|---|
-| QAUTO-2 |---|---|---|R|---|---|---|
-| QAUTO-3 |---|---|---|R|---|---|---|
+| QAUTO-1 |---|L|---|R|---|---|---|
+| QAUTO-2 |---|L|---|R|---|---|---|
+| QAUTO-3 |---|L|---|R|---|---|---|
 | Notifications |
-| NOTIF-1 |---|---|---|R|---|---|---|
-| NOTIF-2 |---|---|---|R|---|---|---|
-| NOTIF-3 |---|---|---|R|---|---|---|
-| NOTIF-4 |---|---|---|R|---|---|---|
-| NOTIF-5 |---|---|---|R|---|---|---|
-| NOTIF-6 |---|---|---|R|---|---|---|
-| NOTIF-7 |---|---|---|R|---|---|---|
-| NOTIF-8 |---|---|---|R|---|---|---|
-| NOTIF-9 |---|---|---|R|---|---|---|
+| NOTIF-1 |---|L|---|R|---|---|---|
+| NOTIF-2 |---|L|---|R|---|---|---|
+| NOTIF-3 |---|L|---|R|---|---|---|
+| NOTIF-4 |---|L|---|R|---|---|---|
+| NOTIF-5 |---|L|---|R|---|---|---|
+| NOTIF-6 |---|L|---|R|---|---|---|
+| NOTIF-7 |---|L|---|R|---|---|---|
+| NOTIF-8 |---|L|---|R|---|---|---|
+| NOTIF-9 |---|L|---|R|---|---|---|
 | Discussions |
-| DISCUSS-1 |---|---|---|R|---|---|---|
-| DISCUSS-2 |---|---|---|R|---|---|---|
-| DISCUSS-3 |---|---|---|R|---|---|---|
-| DISCUSS-4 |---|---|---|R|---|---|---|
-| DISCUSS-5 |---|---|---|R|---|---|---|
-| DISCUSS-6 |---|---|---|R|---|---|---|
+| DISCUSS-1 |---|L|---|R|---|---|---|
+| DISCUSS-2 |---|L|---|R|---|---|---|
+| DISCUSS-3 |---|L|---|R|---|---|---|
+| DISCUSS-4 |---|L|---|R|---|---|---|
+| DISCUSS-5 |---|L|---|R|---|---|---|
+| DISCUSS-6 |---|L|---|R|---|---|---|
 | Calender |
 | DATE-1 |---|---|---|R|---|---|---|
 | DATE-2 |---|---|---|R|---|---|---|
@@ -216,12 +216,12 @@
 | DATE-8 |---|---|---|R|---|---|---|
 | DATE-9 |---|---|---|R|---|---|---|
 | UI & Refinement |
-| UI-1 |---|---|---|R|---|---|---|
-| UI-2 |---|---|---|R|---|---|---|
-| UI-3 |---|---|---|R|---|---|---|
-| UI-4 |---|---|---|R|---|---|---|
-| UI-5 |---|---|---|R|---|---|---|
-| UI-6 |---|---|---|R|---|---|---|
+| UI-1 |---|L|---|R|---|---|---|
+| UI-2 |---|L|---|R|---|---|---|
+| UI-3 |---|L|---|R|---|---|---|
+| UI-4 |---|L|---|R|---|---|---|
+| UI-5 |---|L|---|R|---|---|---|
+| UI-6 |---|L|---|R|---|---|---|
 | Student Resources |
 | HELP-1 |---|---|---|R|---|---|---|
 | HELP-2 |---|---|---|R|---|---|---|
@@ -308,19 +308,96 @@ Written by - JM
 
 Written by - (put initials here)
 
-## Fatima Raza - 
+## Fatima Raza - Full-Stack Developer, Frontend Developer, Backend Developer
 
 # What I owned:
+- Account Creation - http://localhost:8000/register/
+    - ACREATE-1
+    - ACREATE-2
+    - ACREATE-3
+    - ACREATE-4
+    - ACREATE-5
 
+- Course Creation (KAN-258) - http://localhost:8000/courses/create/
+    - CC-2
+    - CC-3
+    - CC-6
+    - CC-7
+
+- Overall Grades - http://localhost:8000/courses/1/grades/
+    - GRADE-1
+    - GRADE-2
+
+- Discussions - http://localhost:8000/discussions/1/
+    - DISCUSS-1
+    - DISCUSS-2
+    - DISCUSS-3
+    - DISCUSS-4
+    - DISCUSS-5
+    - DISCUSS-6
+
+- UI & Refinement
+    - UI-1 - Light/Dark Mode
+    - UI-2 - Course Colors
+    - UI-3 - Course Banners
+    - UI-4 - Grade Submission Search
+    - UI-5 - Student Overall Grade
+    - UI-6 - Bootstrap Styling
+- Notifications
+    - NOTIF-1
+    - NOTIF-2
+    - NOTIF-3
+    - NOTIF-4
+    - NOTIF-5
+    - NOTIF-6
+    - NOTIF-7
+    - NOTIF-8
+    - NOTIF-9
+
+    
 # PRs authored:
+- Total PRs Authored by me - 8
+
+- PR #86 - Implemented UI & Refinement features, including dark mode, course colors, banners, and grade submission search - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/86
+
+- PR #72 - Implemented Discussions, including teacher posts, student replies, permissions, and read/unread tracking - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/72
+
+- PR #51 - Implemented teacher and student grades, including overall course grade calculations - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/51
+
+- PR #50 - Implemented account registration, validation, and password requirements - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/50
+
+- PR #49 - Added course banner upload and display functionality - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/49
 
 # PRs reviewed:
+- Total PRs Reviewed by me - 2
+
+- PR #53 - KAN-350: Auto Grader - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/53
+
+- PR #29 - KAN-308 - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/29
 
 # Work that is not in the commit log:
 
-# In my own words:
+Attended team meetings - Every week.
 
-Written by - (put initials here)
+Completed weekly sprint retrospectives - Every week.
+
+Updated Jira tickets and tracked progress - Throughout the quarter.
+
+Tested Mira using different user accounts - November.
+
+Ran automated tests and fixed bugs - November.
+
+Troubleshot Docker and database issues - November.
+
+Tested Discussions and UI features - Weeks 7–10.
+
+Helped teammates resolve errors - Week 8.
+
+Communicated with teammates through Discord - Every week.
+
+# In my own words:
+One of the hardest parts of this project for me was working on multiple features and making sure they all worked together without affecting the rest of Mira. I especially struggled with some of the backend changes and Docker issues because I was still getting comfortable working with Django and understanding how everything connects. There were times when something would work perfectly on my computer but cause errors for someone else, which made me realize how important testing and communication are when working on a team. I also learned a lot about using GitHub, debugging errors, and making sure my changes didn't break existing features. 
+Written by - FSR 
 
 ## Hammy Siddiqui - 
 
