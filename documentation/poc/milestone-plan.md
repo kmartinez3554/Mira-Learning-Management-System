@@ -284,6 +284,7 @@ Depends on: Demo 1 functionality, role-based permissions, course enrollment, ass
 - QB-3: In quiz and assignment creation, a teacher can insert template questions from the question bank.                              : Teachers can add question templates to quizzes and assignments. 
 - QB-4: Auto-grader indicates what answers are wrong.                                                                                 : Auto-grader identifies and flags incorrect answers.           
 - QB-5: Use Bootstrap for styling.                                                                                                    : Page looks nice and visually appealing for user.     
+- QB-6: Add fuzzy search to question bank page.                                                                                       : Page has search bar that filtered.
 
 - FAILURE CASE - Teachers can't access or add questions from question bank into a assignment or quiz.
 
