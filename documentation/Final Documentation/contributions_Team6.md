@@ -24,20 +24,20 @@
 | LOG-5 |---|---|---|L|---|---|---|
 | LOG-6 |---|---|---|L|---|---|---|
 | Accounts |
-| ACC-1 |S|---|---|---|---|---|---|
-| ACC-2 |S|---|---|---|---|---|---|
-| ACC-3 |S|---|---|---|---|---|---|
+| ACC-1 |S|---|R|---|---|---|---|
+| ACC-2 |S|---|R|---|---|---|---|
+| ACC-3 |S|---|R|---|---|---|---|
 | ACC-4 |---|---|---|---|---|---|---|
 | ACC-5 |---|---|---|---|---|---|---|
 | ACC-6 |---|---|---|---|---|---|---|
 | ACC-7 |R|---|---|---|---|---|---|
 | ACC-8 |---|---|---|---|---|---|---|
 | Account Creation |
-| ACREATE-1 |---|---|---|R|---|---|---|
-| ACREATE-2 |---|---|---|R|---|---|---|
-| ACREATE-3 |---|---|---|R|---|---|---|
-| ACREATE-4 |---|---|---|R|---|---|---|
-| ACREATE-5 |---|---|---|R|---|---|---|
+| ACREATE-1 |---|L|---|R|---|---|---|
+| ACREATE-2 |---|L|---|R|---|---|---|
+| ACREATE-3 |---|L|---|R|---|---|---|
+| ACREATE-4 |---|L|---|R|---|---|---|
+| ACREATE-5 |---|L|---|R|---|---|---|
 | Shared/Public Components |
 | PUB-1 |L|---|---|R|---|---|---|
 | PUB-2 |S|---|---|R|---|---|---|
@@ -53,13 +53,13 @@
 | HOME-8 |---|---|---|---|---|---|---|
 | Course Creation |
 | CC-1 |---|---|---|---|---|---|---|
-| CC-2 |S|---|---|---|---|---|---|
-| CC-3 |S|---|---|---|---|---|---|
+| CC-2 |S|L|---|---|---|---|---|
+| CC-3 |S|L|---|---|---|---|---|
 | CC-4 |---|---|---|---|---|---|---|
 | CC-5 |---|---|---|---|---|---|---|
-| CC-6 |R|---|---|---|---|---|---|
-| CC-7 |R|---|---|R|---|---|---|
-| CC-8 |R|---|---|R|---|---|---|
+| CC-6 |R|L|---|---|---|---|---|
+| CC-7 |R|L|---|R|---|---|---|
+| CC-8 |R|L|---|R|---|---|---|
 | Course Dashboard |
 | DASH-1 |L|---|---|---|---|---|---|
 | DASH-2 |S|---|---|---|---|---|---|
@@ -91,18 +91,18 @@
 | SCLASS-1 |L|---|---|R|---|---|---|
 | SCLASS-2 |L|---|---|R|---|---|---|
 | Students Quiz Page |
-| SQUIZ-1 |---|---|---|R|---|---|---|
-| SQUIZ-2 |---|---|---|R|---|---|---|
-| SQUIZ-3 |---|---|---|R|---|---|---|
-| SQUIZ-4 |---|---|---|R|---|---|---|
-| SQUIZ-5 |---|---|---|R|---|---|---|
-| SQUIZ-6 |---|---|---|R|---|---|---|
-| SQUIZ-7 |---|---|---|R|---|---|---|
+| SQUIZ-1 |---|---|L|R|---|---|---|
+| SQUIZ-2 |---|---|L|R|---|---|---|
+| SQUIZ-3 |---|---|L|R|---|---|---|
+| SQUIZ-4 |---|---|L|R|---|---|---|
+| SQUIZ-5 |---|---|L|R|---|---|---|
+| SQUIZ-6 |---|---|L|R|---|---|---|
+| SQUIZ-7 |---|---|L|R|---|---|---|
 | Question Bank |
 | QB-1 |R|---|---|R|---|---|---|
 | QB-2 |S|---|---|R|---|---|---|
-| QB-3 |---|---|---|R|---|---|---|
-| QB-4 |---|---|---|R|---|---|---|
+| QB-3 |---|---|S|R|---|---|---|
+| QB-4 |---|---|S|R|---|---|---|
 | QB-5 |R|---|---|R|---|---|---|
 | QB-6 |---|---|---|R|---|---|---|
 | Teacher Assignments/Submission |
@@ -126,7 +126,7 @@
 | STATS-3 |L|---|---|R|---|---|---|
 | STATS-4 |L|---|---|R|---|---|---|
 | STATS-5 |L|---|---|R|---|---|---|
-| STATS-6 |S|---|---|R|---|---|---|
+| STATS-6 |S|---|S|R|---|---|---|
 | STATS-7 |L|---|---|R|---|---|---|
 | STATS-8 |L|---|---|R|---|---|---|
 | STATS-9 |L|---|---|R|---|---|---|
@@ -156,25 +156,25 @@
 | MAIL-1 |R|---|---|---|---|---|---|
 | MAIL-2 |R|---|---|---|---|---|---|
 | Teacher Quiz Page |
-| TQUIZ-1 |R|---|---|---|---|---|---|
-| TQUIZ-2 |R|---|---|---|---|---|---|
-| TQUIZ-3 |R|---|---|---|---|---|---|
-| TQUIZ-4 |R|---|---|---|---|---|---|
-| TQUIZ-5 |R|---|---|---|---|---|---|
-| TQUIZ-6 |R|---|---|---|---|---|---|
-| TQUIZ-7 |R|---|---|---|---|---|---|
-| TQUIZ-8 |S|---|---|---|---|---|---|
-| TQUIZ-9 |---|---|---|R|---|---|---|
-| TQUIZ-10 |S|---|---|R|---|---|---|
+| TQUIZ-1 |R|---|L|---|---|---|---|
+| TQUIZ-2 |R|---|L|---|---|---|---|
+| TQUIZ-3 |R|---|L|---|---|---|---|
+| TQUIZ-4 |R|---|L|---|---|---|---|
+| TQUIZ-5 |R|---|L|---|---|---|---|
+| TQUIZ-6 |R|---|L|---|---|---|---|
+| TQUIZ-7 |R|---|L|---|---|---|---|
+| TQUIZ-8 |S|---|L|---|---|---|---|
+| TQUIZ-9 |---|---|L|R|---|---|---|
+| TQUIZ-10 |S|---|L|R|---|---|---|
 | TQUIZ-11 |---|---|---|R|---|---|---|
-| TSQUIZ-1 |S|---|---|---|---|---|---|
-| TSQUIZ-2 |S|---|---|---|---|---|---|
-| TSQUIZ-3 |S|---|---|---|---|---|---|
-| TSQUIZ-4 |R|---|---|---|---|---|---|
-| TSQUIZ-5 |---|---|---|R|---|---|---|
+| TSQUIZ-1 |S|---|L|---|---|---|---|
+| TSQUIZ-2 |S|---|L|---|---|---|---|
+| TSQUIZ-3 |S|---|L|---|---|---|---|
+| TSQUIZ-4 |R|---|L|---|---|---|---|
+| TSQUIZ-5 |---|---|L|R|---|---|---|
 | Overall Grades |
-| GRADE-1 |---|---|---|R|---|---|---|
-| GRADE-2 |---|---|---|R|---|---|---|
+| GRADE-1 |---|L|---|R|---|---|---|
+| GRADE-2 |---|L|---|R|---|---|---|
 | Student Grades |
 | SGRADE-1 |S|---|---|R|---|---|---|
 | SGRADE-2 |---|---|---|R|---|---|---|
@@ -185,26 +185,26 @@
 | TGRADE-2 |---|---|---|R|---|---|---|
 | TGRADE-3 |---|---|---|R|---|---|---|
 | Auto-Grader |
-| QAUTO-1 |R|---|---|R|---|---|---|
-| QAUTO-2 |S|---|---|R|---|---|---|
-| QAUTO-3 |S|---|---|R|---|---|---|
+| QAUTO-1 |R|L|---|R|---|---|---|
+| QAUTO-2 |S|L|---|R|---|---|---|
+| QAUTO-3 |S|L|---|R|---|---|---|
 | Notifications |
-| NOTIF-1 |---|---|---|R|---|---|---|
-| NOTIF-2 |---|---|---|R|---|---|---|
-| NOTIF-3 |---|---|---|R|---|---|---|
-| NOTIF-4 |---|---|---|R|---|---|---|
-| NOTIF-5 |---|---|---|R|---|---|---|
-| NOTIF-6 |---|---|---|R|---|---|---|
-| NOTIF-7 |---|---|---|R|---|---|---|
-| NOTIF-8 |---|---|---|R|---|---|---|
-| NOTIF-9 |---|---|---|R|---|---|---|
+| NOTIF-1 |---|L|---|R|---|---|---|
+| NOTIF-2 |---|L|---|R|---|---|---|
+| NOTIF-3 |---|L|---|R|---|---|---|
+| NOTIF-4 |---|L|---|R|---|---|---|
+| NOTIF-5 |---|L|---|R|---|---|---|
+| NOTIF-6 |---|L|---|R|---|---|---|
+| NOTIF-7 |---|L|---|R|---|---|---|
+| NOTIF-8 |---|L|---|R|---|---|---|
+| NOTIF-9 |---|L|---|R|---|---|---|
 | Discussions |
-| DISCUSS-1 |---|---|---|R|---|---|---|
-| DISCUSS-2 |---|---|---|R|---|---|---|
-| DISCUSS-3 |---|---|---|R|---|---|---|
-| DISCUSS-4 |---|---|---|R|---|---|---|
-| DISCUSS-5 |---|---|---|R|---|---|---|
-| DISCUSS-6 |---|---|---|R|---|---|---|
+| DISCUSS-1 |---|L|---|R|---|---|---|
+| DISCUSS-2 |---|L|---|R|---|---|---|
+| DISCUSS-3 |---|L|---|R|---|---|---|
+| DISCUSS-4 |---|L|---|R|---|---|---|
+| DISCUSS-5 |---|L|---|R|---|---|---|
+| DISCUSS-6 |---|L|---|R|---|---|---|
 | Calender |
 | DATE-1 |---|---|---|R|---|---|---|
 | DATE-2 |---|---|---|R|---|---|---|
@@ -216,12 +216,12 @@
 | DATE-8 |---|---|---|R|---|---|---|
 | DATE-9 |---|---|---|R|---|---|---|
 | UI & Refinement |
-| UI-1 |---|---|---|R|---|---|---|
-| UI-2 |---|---|---|R|---|---|---|
-| UI-3 |---|---|---|R|---|---|---|
-| UI-4 |---|---|---|R|---|---|---|
-| UI-5 |---|---|---|R|---|---|---|
-| UI-6 |S|---|---|R|---|---|---|
+| UI-1 |---|L|---|R|---|---|---|
+| UI-2 |---|L|---|R|---|---|---|
+| UI-3 |---|L|---|R|---|---|---|
+| UI-4 |---|L|---|R|---|---|---|
+| UI-5 |---|L|---|R|---|---|---|
+| UI-6 |S|L|---|R|---|---|---|
 | Student Resources |
 | HELP-1 |---|---|---|R|---|---|---|
 | HELP-2 |---|---|---|R|---|---|---|
@@ -387,33 +387,176 @@ Otherwise, from an overall perspective, logistical planning was very tough, but 
 
 Written by - BC
 
-## Fatima Raza - 
+## Fatima Raza - Full-Stack Developer, Frontend Developer, Backend Developer
 
 # What I owned:
+- Account Creation - http://localhost:8000/register/
+    - ACREATE-1
+    - ACREATE-2
+    - ACREATE-3
+    - ACREATE-4
+    - ACREATE-5
 
+- Course Creation (KAN-258) - http://localhost:8000/courses/create/
+    - CC-2
+    - CC-3
+    - CC-6
+    - CC-7
+
+- Overall Grades - http://localhost:8000/courses/1/grades/
+    - GRADE-1
+    - GRADE-2
+
+- Discussions - http://localhost:8000/discussions/1/
+    - DISCUSS-1
+    - DISCUSS-2
+    - DISCUSS-3
+    - DISCUSS-4
+    - DISCUSS-5
+    - DISCUSS-6
+
+- UI & Refinement
+    - UI-1 - Light/Dark Mode
+    - UI-2 - Course Colors
+    - UI-3 - Course Banners
+    - UI-4 - Grade Submission Search
+    - UI-5 - Student Overall Grade
+    - UI-6 - Bootstrap Styling
+- Notifications
+    - NOTIF-1
+    - NOTIF-2
+    - NOTIF-3
+    - NOTIF-4
+    - NOTIF-5
+    - NOTIF-6
+    - NOTIF-7
+    - NOTIF-8
+    - NOTIF-9
+
+    
 # PRs authored:
+- Total PRs Authored by me - 8
+
+- PR #86 - Implemented UI & Refinement features, including dark mode, course colors, banners, and grade submission search - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/86
+
+- PR #72 - Implemented Discussions, including teacher posts, student replies, permissions, and read/unread tracking - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/72
+
+- PR #51 - Implemented teacher and student grades, including overall course grade calculations - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/51
+
+- PR #50 - Implemented account registration, validation, and password requirements - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/50
+
+- PR #49 - Added course banner upload and display functionality - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/49
 
 # PRs reviewed:
+- Total PRs Reviewed by me - 2
+
+- PR #53 - KAN-350: Auto Grader - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/53
+
+- PR #29 - KAN-308 - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/29
 
 # Work that is not in the commit log:
 
+Attended team meetings - Every week.
+
+Completed weekly sprint retrospectives - Every week.
+
+Updated Jira tickets and tracked progress - Throughout the quarter.
+
+Tested Mira using different user accounts - November.
+
+Ran automated tests and fixed bugs - November.
+
+Troubleshot Docker and database issues - November.
+
+Tested Discussions and UI features - Weeks 7–10.
+
+Helped teammates resolve errors - Week 8.
+
+Communicated with teammates through Discord - Every week.
+
 # In my own words:
+One of the hardest parts of this project for me was working on multiple features and making sure they all worked together without affecting the rest of Mira. I especially struggled with some of the backend changes and Docker issues because I was still getting comfortable working with Django and understanding how everything connects. There were times when something would work perfectly on my computer but cause errors for someone else, which made me realize how important testing and communication are when working on a team. I also learned a lot about using GitHub, debugging errors, and making sure my changes didn't break existing features. 
+Written by - FSR 
 
-Written by - (put initials here)
-
-## Hammy Siddiqui - 
+## Hammy Siddiqui - Quiz Feature Owner, Backend and Frontend Developer, PR Reviewer
 
 # What I owned:
 
+- Students Quiz Page - http://localhost:8000/courses/{course_id}/quizzes/
+    - SQUIZ-1
+    - SQUIZ-2
+    - SQUIZ-3
+    - SQUIZ-4
+    - SQUIZ-5
+    - SQUIZ-6
+    - SQUIZ-7
+
+- Teacher Quiz Page - http://localhost:8000/courses/{course_id}/quizzes/
+    - TQUIZ-1
+    - TQUIZ-2
+    - TQUIZ-3
+    - TQUIZ-4
+    - TQUIZ-5
+    - TQUIZ-6
+    - TQUIZ-7
+    - TQUIZ-8
+    - TQUIZ-9
+    - TQUIZ-10
+
+- Per-question quiz taking and timing - http://localhost:8000/courses/{course_id}/quizzes/{quiz_#}/take/q/{question_#}
+    - TSQUIZ-1
+    - TSQUIZ-2
+    - TSQUIZ-3
+    - TSQUIZ-4
+    - TSQUIZ-5
+
+Documentation -
+
+- S-17-Quizzes.md
+- S-18-Quiz Submissions.md
+- S-19-Edit Quizzes.md
+- S-20-View Quiz before taking.md
+- S-21-Quiz Taking.md
+- S-22-Submit Quiz.md
+
 # PRs authored:
+
+- Total PRs Authored by me - 11
+
+- PR #24 - Started quiz creation - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/24
+- PR #25 - Quiz models and course quiz page (KAN-268 to KAN-273) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/25
+- PR #33 - View all quizzes page and quiz navigation - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/33
+- PR #45 - Teacher quiz creation view, seeded quizzes and tests (KAN-267) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/45
+- PR #52 - Student quiz taking view, attempt answers and tests (KAN-272) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/52
+- PR #59 - Quiz question deletion, unpublishing and quiz editing (KAN-356 to KAN-358) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/59
+- PR #73 - Quiz question timings, per-question quiz pages, publish and unpublish - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/73
+- PR #84 - Fuzzy search bar for quizzes (KAN-426) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/84
+- PR #85 - Teacher view of student quiz results (KAN-425) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/85
+- PR #87 - Link Add Existing question to the quiz and add MathJax (KAN-446) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/87
+- PR #90 - Unlimited attempts, retakes only show missed questions, QOL fixes (KAN-406) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/90
 
 # PRs reviewed:
 
+- Total PRs Reviewed by me - 3
+
+- PR #21 - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/21
+- PR #22 - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/22
+- PR #23 - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/23
+
 # Work that is not in the commit log:
+
+- Jira board for my quiz tasks kept up to date every week - KAN-267, KAN-272, KAN-356 to KAN-358, KAN-406, KAN-425, KAN-426, KAN-446, KAN-405, KAN-413 to KAN-416, KAN-406
+- Overall meetings with the team - Every week
+- Check-in meetings with the project manager/team - Every week
+- Manual testing of student and teacher side quiz creation and taking before demos
+- QOL changes/fixes found in the midst of coding - Every week
+- Demo 1-4 quiz walkthrough prep and seeded quiz data
 
 # In my own words:
 
-Written by - (put initials here)
+The hardest thing I worked on was my PR #73. It involved changing the quizzes questions being on a single page, to quizzes having a separate page for each question. That was tedious on it's own, but the actual annoying part was implementing the reason for that change. We wanted to add question time tracking, so the easiest way to do that in my mind was to separate each question to its own page and track from there. In the previous mini project, you gave us an idea of using segments to track time, so I did that. I had to ask myself a lot of questions and go back and forth to figure out a layout that would work well without bugs. I also had to think of a lot of "what if" scenarios. Like, for accurate data I decided to have a cap for a segments length to not skew time averages in case a student left a tab open while not there. Or what would happen if they refreshed the page, went back or forward questions, or if the page was minimized or closed. I had to connect all this to the database and ensure that there weren't any bugs or limitations which was frustruating because after that I had to use incognito mode + my main browser to simulate a student account and a teacher account at the same time to see if the DB was correctly seeing the time increase and stop REAL TIME whenever I made a change to see if it worked. I honestly don't know what I would do differently. Maybe planning out even more thoroughly beforehand for the segment tracking since there were so many nuances than I thought there would be. 
+
+Written by - HS
 
 ## Kevin Martinez - 
 
