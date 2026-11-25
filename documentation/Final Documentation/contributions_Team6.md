@@ -24,9 +24,9 @@
 | LOG-5 |---|---|---|L|---|---|---|
 | LOG-6 |---|---|---|L|---|---|---|
 | Accounts |
-| ACC-1 |---|---|---|---|---|---|---|
-| ACC-2 |---|---|---|---|---|---|---|
-| ACC-3 |---|---|---|---|---|---|---|
+| ACC-1 |---|---|R|---|---|---|---|
+| ACC-2 |---|---|R|---|---|---|---|
+| ACC-3 |---|---|R|---|---|---|---|
 | ACC-4 |---|---|---|---|---|---|---|
 | ACC-5 |---|---|---|---|---|---|---|
 | ACC-6 |---|---|---|---|---|---|---|
@@ -91,18 +91,18 @@
 | SCLASS-1 |---|---|---|R|---|---|---|
 | SCLASS-2 |---|---|---|R|---|---|---|
 | Students Quiz Page |
-| SQUIZ-1 |---|---|---|R|---|---|---|
-| SQUIZ-2 |---|---|---|R|---|---|---|
-| SQUIZ-3 |---|---|---|R|---|---|---|
-| SQUIZ-4 |---|---|---|R|---|---|---|
-| SQUIZ-5 |---|---|---|R|---|---|---|
-| SQUIZ-6 |---|---|---|R|---|---|---|
-| SQUIZ-7 |---|---|---|R|---|---|---|
+| SQUIZ-1 |---|---|L|R|---|---|---|
+| SQUIZ-2 |---|---|L|R|---|---|---|
+| SQUIZ-3 |---|---|L|R|---|---|---|
+| SQUIZ-4 |---|---|L|R|---|---|---|
+| SQUIZ-5 |---|---|L|R|---|---|---|
+| SQUIZ-6 |---|---|L|R|---|---|---|
+| SQUIZ-7 |---|---|L|R|---|---|---|
 | Question Bank |
 | QB-1 |---|---|---|R|---|---|---|
 | QB-2 |---|---|---|R|---|---|---|
-| QB-3 |---|---|---|R|---|---|---|
-| QB-4 |---|---|---|R|---|---|---|
+| QB-3 |---|---|S|R|---|---|---|
+| QB-4 |---|---|S|R|---|---|---|
 | QB-5 |---|---|---|R|---|---|---|
 | QB-6 |---|---|---|R|---|---|---|
 | Teacher Assignments/Submission |
@@ -126,7 +126,7 @@
 | STATS-3 |---|---|---|R|---|---|---|
 | STATS-4 |---|---|---|R|---|---|---|
 | STATS-5 |---|---|---|R|---|---|---|
-| STATS-6 |---|---|---|R|---|---|---|
+| STATS-6 |---|---|S|R|---|---|---|
 | STATS-7 |---|---|---|R|---|---|---|
 | STATS-8 |---|---|---|R|---|---|---|
 | STATS-9 |---|---|---|R|---|---|---|
@@ -156,22 +156,22 @@
 | MAIL-1 |---|---|---|---|---|---|---|
 | MAIL-2 |---|---|---|---|---|---|---|
 | Teacher Quiz Page |
-| TQUIZ-1 |---|---|---|---|---|---|---|
-| TQUIZ-2 |---|---|---|---|---|---|---|
-| TQUIZ-3 |---|---|---|---|---|---|---|
-| TQUIZ-4 |---|---|---|---|---|---|---|
-| TQUIZ-5 |---|---|---|---|---|---|---|
-| TQUIZ-6 |---|---|---|---|---|---|---|
-| TQUIZ-7 |---|---|---|---|---|---|---|
-| TQUIZ-8 |---|---|---|---|---|---|---|
-| TQUIZ-9 |---|---|---|R|---|---|---|
-| TQUIZ-10 |---|---|---|R|---|---|---|
+| TQUIZ-1 |---|---|L|---|---|---|---|
+| TQUIZ-2 |---|---|L|---|---|---|---|
+| TQUIZ-3 |---|---|L|---|---|---|---|
+| TQUIZ-4 |---|---|L|---|---|---|---|
+| TQUIZ-5 |---|---|L|---|---|---|---|
+| TQUIZ-6 |---|---|L|---|---|---|---|
+| TQUIZ-7 |---|---|L|---|---|---|---|
+| TQUIZ-8 |---|---|L|---|---|---|---|
+| TQUIZ-9 |---|---|L|R|---|---|---|
+| TQUIZ-10 |---|---|L|R|---|---|---|
 | TQUIZ-11 |---|---|---|R|---|---|---|
-| TSQUIZ-1 |---|---|---|---|---|---|---|
-| TSQUIZ-2 |---|---|---|---|---|---|---|
-| TSQUIZ-3 |---|---|---|---|---|---|---|
-| TSQUIZ-4 |---|---|---|---|---|---|---|
-| TSQUIZ-5 |---|---|---|R|---|---|---|
+| TSQUIZ-1 |---|---|L|---|---|---|---|
+| TSQUIZ-2 |---|---|L|---|---|---|---|
+| TSQUIZ-3 |---|---|L|---|---|---|---|
+| TSQUIZ-4 |---|---|L|---|---|---|---|
+| TSQUIZ-5 |---|---|L|R|---|---|---|
 | Overall Grades |
 | GRADE-1 |---|---|---|R|---|---|---|
 | GRADE-2 |---|---|---|R|---|---|---|
@@ -322,19 +322,85 @@ Written by - (put initials here)
 
 Written by - (put initials here)
 
-## Hammy Siddiqui - 
+## Hammy Siddiqui - Quiz Feature Owner, Backend and Frontend Developer, PR Reviewer
 
 # What I owned:
 
+- Students Quiz Page - http://localhost:8000/courses/{course_id}/quizzes/
+    - SQUIZ-1
+    - SQUIZ-2
+    - SQUIZ-3
+    - SQUIZ-4
+    - SQUIZ-5
+    - SQUIZ-6
+    - SQUIZ-7
+
+- Teacher Quiz Page - http://localhost:8000/courses/{course_id}/quizzes/
+    - TQUIZ-1
+    - TQUIZ-2
+    - TQUIZ-3
+    - TQUIZ-4
+    - TQUIZ-5
+    - TQUIZ-6
+    - TQUIZ-7
+    - TQUIZ-8
+    - TQUIZ-9
+    - TQUIZ-10
+
+- Per-question quiz taking and timing - http://localhost:8000/courses/{course_id}/quizzes/{quiz_#}/take/q/{question_#}
+    - TSQUIZ-1
+    - TSQUIZ-2
+    - TSQUIZ-3
+    - TSQUIZ-4
+    - TSQUIZ-5
+
+Documentation -
+
+- S-17-Quizzes.md
+- S-18-Quiz Submissions.md
+- S-19-Edit Quizzes.md
+- S-20-View Quiz before taking.md
+- S-21-Quiz Taking.md
+- S-22-Submit Quiz.md
+
 # PRs authored:
+
+- Total PRs Authored by me - 11
+
+- PR #24 - Started quiz creation - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/24
+- PR #25 - Quiz models and course quiz page (KAN-268 to KAN-273) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/25
+- PR #33 - View all quizzes page and quiz navigation - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/33
+- PR #45 - Teacher quiz creation view, seeded quizzes and tests (KAN-267) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/45
+- PR #52 - Student quiz taking view, attempt answers and tests (KAN-272) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/52
+- PR #59 - Quiz question deletion, unpublishing and quiz editing (KAN-356 to KAN-358) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/59
+- PR #73 - Quiz question timings, per-question quiz pages, publish and unpublish - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/73
+- PR #84 - Fuzzy search bar for quizzes (KAN-426) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/84
+- PR #85 - Teacher view of student quiz results (KAN-425) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/85
+- PR #87 - Link Add Existing question to the quiz and add MathJax (KAN-446) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/87
+- PR #90 - Unlimited attempts, retakes only show missed questions, QOL fixes (KAN-406) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/90
 
 # PRs reviewed:
 
+- Total PRs Reviewed by me - 3
+
+- PR #21 - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/21
+- PR #22 - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/22
+- PR #23 - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/23
+
 # Work that is not in the commit log:
+
+- Jira board for my quiz tasks kept up to date every week - KAN-267, KAN-272, KAN-356 to KAN-358, KAN-406, KAN-425, KAN-426, KAN-446, KAN-405, KAN-413 to KAN-416, KAN-406
+- Overall meetings with the team - Every week
+- Check-in meetings with the project manager/team - Every week
+- Manual testing of student and teacher side quiz creation and taking before demos
+- QOL changes/fixes found in the midst of coding - Every week
+- Demo 1-4 quiz walkthrough prep and seeded quiz data
 
 # In my own words:
 
-Written by - (put initials here)
+The hardest thing I worked on was my PR #73. It involved changing the quizzes questions being on a single page, to quizzes having a separate page for each question. That was tedious on it's own, but the actual annoying part was implementing the reason for that change. We wanted to add question time tracking, so the easiest way to do that in my mind was to separate each question to its own page and track from there. In the previous mini project, you gave us an idea of using segments to track time, so I did that. I had to ask myself a lot of questions and go back and forth to figure out a layout that would work well without bugs. I also had to think of a lot of "what if" scenarios. Like, for accurate data I decided to have a cap for a segments length to not skew time averages in case a student left a tab open while not there. Or what would happen if they refreshed the page, went back or forward questions, or if the page was minimized or closed. I had to connect all this to the database and ensure that there weren't any bugs or limitations which was frustruating because after that I had to use incognito mode + my main browser to simulate a student account and a teacher account at the same time to see if the DB was correctly seeing the time increase and stop REAL TIME whenever I made a change to see if it worked. I honestly don't know what I would do differently. Maybe planning out even more thoroughly beforehand for the segment tracking since there were so many nuances than I thought there would be. 
+
+Written by - HS
 
 ## Kevin Martinez - 
 
