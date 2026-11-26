@@ -11,9 +11,9 @@
 |S-07|Home|http://localhost:8000/courses/|Users|HOME-1-8, UI-2, DATE-1|KM|
 |S-08|Course Creation|http://localhost:8000/courses/create/|Teachers|CC-1-8|FR|
 |S-09|Account|http://localhost:8000/account|Users|ACC-1-8, PUB-2|RR|
-|S-10|Course Dashboard|http://localhost:8000/{course_id}/|Users|DASH-1-8,TDASH-1-3, SDASH-1-4, UI-1, UI-3, UI-5, PUB-3|BC|
+|S-10|Course Dashboard|http://localhost:8000/courses/{course_id}/|Course teacher, enrolled students, assigned graders|DASH-1-8,TDASH-1-3, SDASH-1-4, UI-1, UI-3, UI-5, PUB-3|BC|
 |S-11|Calendar|http://localhost:8000/calendar/|Students|DATE-1-9|KM|
-|S-12|Classlist|http://localhost:8000/courses/{course_id}/classlist/|Users|CLASS-1-3, TCLASS-1-4, SCLASS-1-2, GUSER-7|BC|
+|S-12|Classlist|http://localhost:8000/courses/{course_id}/classlist/|Course teacher, enrolled students, assigned graders|CLASS-1-3, TCLASS-1-4, SCLASS-1-2, GUSER-7|BC|
 |S-13|Assignments|http://localhost:8000/courses/{course_id}/assignments/|Users|TASUB-1,3,4,5,8, SASUB-1-5, GUSER-8|RR|
 |S-14|Assignments Problems|http://localhost:8000/courses/{course_id}/assignments/{assignment_#}/problems|Teachers|TASUB-2|RR|
 |S-15|Submitted Assignments|http://localhost:8000/courses/{course_id}/assignments/{assignment_#}/submissions/|Teachers|TASUB-6-7|RR|
@@ -31,7 +31,7 @@
 |S-27|Create Discussions|http://localhost:8000/discussions/{course_id}/new/|Teachers|DISCUSS-2|FR|
 |S-28|View Discussion|http://localhost:8000/discussions/{course_id}/{discussion_#}/|Teachers/Students|DISCUSS-1,3,4,5,6|FR|
 |S-29|Notifications|http://localhost:8000/notifications/{course_id}/|Users|NOTIF-1-9|RR|
-|S-30|Statistics|http://localhost:8000/courses/{course_id}/statistics/|Teachers|STATS-1-9|BC|
+|S-30|Statistics|http://localhost:8000/courses/{course_id}/statistics/|Course teacher|STATS-1-9|BC|
 |S-31|Question Bank|http://localhost:8000/courses/{course_id}/question-bank/|Teachers|QB-1-6|LB|
 |S-32|Question Bank - Create an Assignment|http://localhost:8000/courses/{course_id}/question-bank/create-assignment/|Teachers|QB-3, TASUB-1-3|LB|
 
