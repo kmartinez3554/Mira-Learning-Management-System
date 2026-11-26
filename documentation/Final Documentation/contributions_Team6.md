@@ -43,14 +43,14 @@
 | PUB-2 |S|---|---|R|---|---|S|
 | PUB-3 |L|---|---|R|---|---|---|
 | Home Page |
-| HOME-1 |---|---|---|---|---|---|---|
-| HOME-2 |---|---|---|---|---|---|---|
-| HOME-3 |---|---|---|---|---|---|---|
-| HOME-4 |---|---|---|---|---|---|---|
-| HOME-5 |---|---|---|---|---|---|---|
-| HOME-6 |---|---|---|---|---|---|---|
-| HOME-7 |---|---|---|---|---|---|---|
-| HOME-8 |---|---|---|---|---|---|---|
+| HOME-1 |---|---|---|---|L|---|---|
+| HOME-2 |---|---|---|---|L|---|---|
+| HOME-3 |---|---|---|---|L|---|---|
+| HOME-4 |---|---|---|---|L|---|---|
+| HOME-5 |---|---|---|---|L|---|---|
+| HOME-6 |---|---|---|---|L|---|---|
+| HOME-7 |---|---|---|---|L|---|---|
+| HOME-8 |---|---|---|---|L|---|---|
 | Course Creation |
 | CC-1 |---|---|---|---|---|---|---|
 | CC-2 |S|L|---|---|---|---|---|
@@ -70,14 +70,14 @@
 | DASH-7 |L|---|---|---|---|---|---|
 | DASH-8 |L|---|---|---|---|---|---|
 | Teacher Dashboard |
-| TDASH-1 |S|---|---|---|---|---|---|
-| TDASH-2 |S|---|---|---|---|---|---|
-| TDASH-3 |S|---|---|---|---|---|---|
+| TDASH-1 |S|---|---|---|L|---|---|
+| TDASH-2 |S|---|---|---|L|---|---|
+| TDASH-3 |S|---|---|---|L|---|---|
 | Student Dashboard |
-| SDASH-1 |---|---|---|---|---|---|---|
-| SDASH-2 |---|---|---|---|---|---|---|
-| SDASH-3 |S|---|---|---|---|---|---|
-| SDASH-4 |---|---|---|---|---|---|---|
+| SDASH-1 |---|---|---|---|L|---|---|
+| SDASH-2 |---|---|---|---|L|---|---|
+| SDASH-3 |S|---|---|---|L|---|---|
+| SDASH-4 |---|---|---|---|L|---|---|
 | Classlist |
 | CLASS-1 |L|---|---|R|---|---|---|
 | CLASS-2 |L|---|---|R|---|---|---|
@@ -131,15 +131,15 @@
 | STATS-8 |L|---|---|R|---|---|---|
 | STATS-9 |L|---|---|R|---|---|---|
 | Grader Role |
-| GUSER-1 |R|---|---|R|---|---|---|
-| GUSER-2 |R|---|---|R|---|---|---|
-| GUSER-3 |R|---|---|R|---|---|---|
-| GUSER-4 |R|---|---|R|---|---|---|
-| GUSER-5 |R|---|---|R|---|---|---|
-| GUSER-6 |R|---|---|R|---|---|---|
-| GUSER-7 |---|---|---|R|---|---|---|
-| GUSER-8 |---|---|---|R|---|---|---|
-| GUSER-9 |---|---|---|R|---|---|---|
+| GUSER-1 |R|---|---|R|L|---|---|
+| GUSER-2 |R|---|---|R|L|---|---|
+| GUSER-3 |R|---|---|R|L|---|---|
+| GUSER-4 |R|---|---|R|L|---|---|
+| GUSER-5 |R|---|---|R|L|---|---|
+| GUSER-6 |R|---|---|R|L|---|---|
+| GUSER-7 |---|---|---|R|L|---|---|
+| GUSER-8 |---|---|---|R|L|---|---|
+| GUSER-9 |---|---|---|R|L|---|---|
 | Forgot Password |
 | FORGOT-1 |R|---|---|R|---|---|L|
 | FORGOT-2 |R|---|---|R|---|---|L|
@@ -206,15 +206,15 @@
 | DISCUSS-5 |---|L|---|R|---|---|---|
 | DISCUSS-6 |---|L|---|R|---|---|---|
 | Calender |
-| DATE-1 |---|---|---|R|---|---|---|
-| DATE-2 |---|---|---|R|---|---|---|
-| DATE-3 |---|---|---|R|---|---|---|
-| DATE-4 |---|---|---|R|---|---|---|
-| DATE-5 |---|---|---|R|---|---|---|
-| DATE-6 |---|---|---|R|---|---|---|
-| DATE-7 |---|---|---|R|---|---|---|
-| DATE-8 |---|---|---|R|---|---|---|
-| DATE-9 |---|---|---|R|---|---|---|
+| DATE-1 |---|---|---|R|L|---|---|
+| DATE-2 |---|---|---|R|L|---|---|
+| DATE-3 |---|---|---|R|L|---|---|
+| DATE-4 |---|---|---|R|L|---|---|
+| DATE-5 |---|---|---|R|L|---|---|
+| DATE-6 |---|---|---|R|L|---|---|
+| DATE-7 |---|---|---|R|L|---|---|
+| DATE-8 |---|---|---|R|L|---|---|
+| DATE-9 |---|---|---|R|L|---|---|
 | UI & Refinement |
 | UI-1 |---|L|---|R|---|---|---|
 | UI-2 |---|L|---|R|---|---|---|
@@ -558,19 +558,76 @@ The hardest thing I worked on was my PR #73. It involved changing the quizzes qu
 
 Written by - HS
 
-## Kevin Martinez - 
+## Kevin Martinez - Full Stack Developer
 
 # What I owned:
 
+- Home Page
+    - HOME-1
+    - HOME-2
+    - HOME-3
+    - HOME-4
+    - HOME-5
+    - HOME-6
+    - HOME-7
+    - HOME-8
+
+- Teacher Dashboard
+    - TDASH-1
+    - TDASH-2
+    - TDASH-3
+
+- Student Dashboard
+    - SDASH-1
+    - SDASH-2
+    - SDASH-3
+    - SDASH-4
+
+- Grader Role
+    - GUSER-1
+    - GUSER-2
+    - GUSER-3
+    - GUSER-4
+    - GUSER-5
+    - GUSER-6
+    - GUSER-7
+    - GUSER-8
+    - GUSER-9
+
+- Calendar
+    - DATE-1
+    - DATE-2
+    - DATE-3
+    - DATE-4
+    - DATE-5
+    - DATE-6
+    - DATE-7
+    - DATE-8
+    - DATE-9
+
 # PRs authored:
+
+- Total PRs Authored by me - 19
+
+- PR #56 - (POC) Grader Role - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/56
+
+- PR #71 - (POC) Calendar - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/71
 
 # PRs reviewed:
 
+- Total PRs Reviewed by me - 0
+
 # Work that is not in the commit log:
+
+- Logged and updated work on Jira board
+- Weekly team meetings
+- Weekly Sprint Retros
 
 # In my own words:
 
-Written by - (put initials here)
+Overall, the most challenging course for me this quarter. There was a steep learning curve for me when the class first started. From learning how to work as a team, to logging everything in Jira, to completing my portion of the work on time. As the course and the project went on, I felt like I was getting the hang of everything more and more. If I had to do something differently, it would definitely be to overcommunicate next time around.
+
+Written by - KM
 
 ## Laura Bautista - 
 
