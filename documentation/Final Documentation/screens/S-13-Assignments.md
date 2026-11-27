@@ -17,6 +17,9 @@ Access: The course's teacher, students enrolled in the course, and graders assig
 ### Teacher View
 ![Teacher View](S-13-Assignments-Teacher.png)
 
+### Phone View (375px)
+![Phone View](S-13-Assignments-Mobile.png)
+
 ## Elements and Action
 
 | Element | Action | Validation |

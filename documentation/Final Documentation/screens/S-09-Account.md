@@ -15,6 +15,9 @@ Users can only see and edit their own account. The role can't be changed from th
 ### Account Page
 ![Account Page](S-09-Account.png)
 
+### Phone View (375px)
+![Phone View](S-09-Account-Mobile.png)
+
 ## Elements and Action
 
 | Element | Action | Validation |

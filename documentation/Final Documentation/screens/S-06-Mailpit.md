@@ -15,6 +15,9 @@ Access: Anyone using the machine that is running Mira can open Mailpit. It does 
 ### Mailpit Inbox
 ![Mailpit Inbox](S-06-Mailpit-Inbox.png)
 
+### Phone View (375px)
+![Phone View](S-06-Mailpit-Mobile.png)
+
 ## Elements and Action
 
 | Element | Action | Validation |

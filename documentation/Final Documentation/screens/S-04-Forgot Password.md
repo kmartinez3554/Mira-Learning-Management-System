@@ -15,6 +15,9 @@ Only active teacher and grader accounts are emailed a reset link. Student accoun
 ### Forgot Password Page
 ![Forgot Password Page](S-04-Forgot-Password.png)
 
+### Phone View (375px)
+![Phone View](S-04-Forgot-Password-Mobile.png)
+
 ## Elements and Action
 
 | Element | Action | Validation |
