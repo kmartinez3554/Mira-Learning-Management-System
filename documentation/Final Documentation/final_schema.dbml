@@ -1,13 +1,16 @@
 // Mira — Final Project Database Schema
 
+// dbdiagram must be installed to view this file. See https://dbdiagram.io/home for more information.
+// dbdiagram (dbml)  v0.6.1 - DBML support and diagram preview for VS Code
+
 // Django 5.2 / PostgreSQL 18.6 | public schema
 // 31 tables | 189 columns | 31 PKs | 42 FKs
 
 //KEY:
 // PK = primary key
 // FK = foreign key
-// UQ = single-column unique 
-// NN = NOT NULL 
+// UQ = single-column unique
+// NN = NOT NULL
 // NULL = nullable
 
 // RELATIONSHIPS:
