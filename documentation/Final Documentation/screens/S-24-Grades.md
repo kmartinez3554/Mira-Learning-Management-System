@@ -13,6 +13,10 @@ Teachers can view grades for students in their courses, while students can only 
 ### Teacher Grades
 ![Teacher Grades](S-24-Grades-Teacher.png)
 
+### Mobile View
+
+![Grades Mobile View](S-24-Grades-Mobile.png)
+
 ## Elements and Action
 
 | Element | Action | Validation |
