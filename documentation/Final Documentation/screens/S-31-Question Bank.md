@@ -38,21 +38,38 @@ Mobile View:
 |Notifications Tab|Displays course notifications|Subject to notification access restrictions|
 |Statistics Tab|Displays statistics for the current course|Teacher must own the course|
 |Question Bank Tab|Opens the Question Bank for the current course|Teacher must own the course|
-|Search Field|Searches question templates by subject, topic, or unit and supports minor spelling mistakes|No required input|
-|Subject Filter|Filters question templates by subject|Only matching subjects are displayed|
-|Topic Filter|Filters question templates by topic|Available topic options are based on the selected subject|
-|Unit Filter|Filters question templates by unit|Only matching units are displayed|
-|Difficulty Filter|Filters question templates by difficulty|Matches Easy, Medium, or Hard|
-|Problem Type Filter|Filters question templates by question type|Matches Multiple Choice, True/False, Arithmetic, or Fill in the Blank|
-|Sort Options|Organizes question templates by the selected sorting option|Unsupported sorting options default to Topic|
-|Question Template|Displays information about a mathematical question template|None|
-|Question Variation|Displays a saved example of the question template|A saved variation must exist|
-|Correct Answer Preview|Displays the saved correct answer for a question variation|Displays Answer unavailable when the saved answer is missing or empty|
-|Assignment Selection|Allows the teacher to select an existing draft assignment|Assignment must belong to the current course and have draft status|
-|Add to Assignment Button|Adds the selected question template to the selected assignment|Valid assignment and template required; duplicate templates are prevented|
-|Quiz Selection|Allows the teacher to select an existing draft quiz|Quiz must belong to the current course and have draft status|
-|Add to Quiz Button|Adds the selected question template and its first saved variation to the selected quiz|Valid quiz and template required; a variation must exist; duplicate templates are prevented|
-|Create Assignment Button|Opens the Create Assignment screen|Teacher must own the current course|
+|Back to Courses Button|Returns the teacher to the course list|User must be authenticated|
+|Course Name|Displays the name of the currently selected course|None|
+|Search Field|Searches question templates by subject, topic, or unit and supports minor spelling mistakes|Optional text input|
+|Subject Dropdown|Filters question templates by subject|Options are populated from available question templates|
+|Topic Dropdown|Filters question templates by topic|Available topic options are based on the submitted subject filter|
+|Unit Field|Filters question templates by unit|Optional text input|
+|Difficulty Dropdown|Filters question templates by difficulty|Options include Easy, Medium, Hard, and All Difficulties|
+|Problem Type Dropdown|Filters question templates by problem type|Options include Multiple Choice, True/False, Arithmetic, Fill in the Blank, and All Problem Types|
+|Sort By Dropdown|Sorts question templates by Topic, Subject (A-Z), Subject (Z-A), Difficulty, Unit, or Newest|Unsupported sorting options default to Topic|
+|Apply Filters Button|Applies the selected search, filters, and sorting options and refreshes the Question Bank with matching templates|No fields are required|
+|Reset Filters Button|Clears search and filter selections and restores the default Question Bank view|None|
+|Question Template Card|Displays information and an example question for an available question template|None|
+|Topic Heading|Displays the topic of the question template|None|
+|Difficulty Badge|Displays the difficulty level of the question template|Displays the saved difficulty level|
+|Template ID|Displays the unique database ID of the question template|Read-only|
+|Subject|Displays the subject associated with the question template|Read-only|
+|Unit|Displays the unit associated with the question template|Displays None if no unit is assigned|
+|Problem Type|Displays the question type associated with the template|Read-only|
+|Example Question|Displays the first saved question variation using mathematical formatting when available|A saved variation must exist; otherwise a missing example message is displayed|
+|Multiple Choice Options|Displays formatted answer choices for the example question|Displayed when a formatted question and formatted answer choices are available|
+|Correct Answer Preview|Displays the formatted correct answer when available or the saved answer as text|Displays Answer unavailable if no formatted answer exists and the saved answer is missing or empty|
+|Add to Assignment Dropdown|Allows the teacher to select an existing draft assignment|Only draft assignments belonging to the current course are available; selection is required|
+|Add to Assignment Button|Adds the question template to the selected draft assignment and returns the teacher to the Question Bank with a feedback message|Valid assignment and template required; assignment must belong to the current course and have draft status; duplicate templates are prevented|
+|Add to Quiz Dropdown|Allows the teacher to select an existing draft quiz|Only draft quizzes belonging to the current course are available; selection is required|
+|Add to Quiz Button|Adds the question template and its first saved variation to the selected draft quiz and returns the teacher to the Question Bank with a feedback message|Valid quiz and template required; quiz must belong to the current course and have draft status; a saved variation must exist; duplicate templates are prevented|
+|No Example Question Message|Informs the teacher that no example question has been saved for the template|Displayed when the template has no saved variations|
+|No Draft Assignments Message|Informs the teacher that no draft assignments are available|Displayed on question cards when the current course has no draft assignments|
+|No Draft Quizzes Message|Informs the teacher that no draft quizzes are available|Displayed on question cards when the current course has no draft quizzes|
+|No Matching Templates Message|Informs the teacher that no question templates match the search criteria|Displayed when no question templates match the selected search and filters|
+|Feedback Messages|Displays success, informational, or error messages after submitting an action|Message depends on the result of the submitted action|
+
+Mathematical equations, expressions, answer choices, and correct answers are displayed using MathJax when formatted mathematical content is available. Questions without mathematical formatting are displayed using their original saved question text.
 
 ## Data
 The Question Bank reads question templates, question variations, course information, and available draft assignments and quizzes.
@@ -80,6 +97,7 @@ Existing question templates and variations are not modified when they are added 
 Teachers arrive at the Question Bank by opening one of their courses and selecting the Question Bank tab from the course navigation bar.
 
 From the Question Bank, teachers can navigate to:
+- Course List
 - Course Dashboard
 - Classlist
 - Assignments
@@ -88,9 +106,8 @@ From the Question Bank, teachers can navigate to:
 - Discussions
 - Notifications
 - Statistics
-- Create Assignment
 
-Searching, filtering, and sorting refresh the Question Bank with matching results.
+Searching, filtering, sorting, and successfully adding questions to assignments or quizzes keep the teacher on the Question Bank screen.
 
 ## Changes since the proposal
 
