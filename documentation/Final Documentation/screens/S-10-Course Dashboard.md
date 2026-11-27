@@ -22,6 +22,14 @@ The user needs to be logged in to access the dashboard. If they are not associat
 
 The screenshots show Pre-Algebra section 101 using the existing demo data. The numbers will change as students submit work and teachers grade it. The teacher's sections are expanded in the screenshot to show what is inside them. They are collapsed when the page first loads.
 
+#### Teacher Dashboard on a Phone
+
+![Teacher course dashboard in the Chrome DevTools iPhone SE phone view](s10-dashboard-teacher-mobile.png)
+
+#### Student Dashboard on a Phone
+
+![Student course dashboard in the Chrome DevTools iPhone SE phone view](s10-dashboard-student-mobile.png)
+
 ## Elements and Action
 
 | Element | Action | Validation |

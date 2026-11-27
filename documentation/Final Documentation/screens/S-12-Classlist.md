@@ -32,6 +32,18 @@ The user needs to be logged in. If they are not associated with the course, they
 
 The screenshots show Pre-Algebra section 101 using the existing demo data. The removal dialog was cancelled after taking the screenshot, so no student was removed. There were no grader accounts in this demo database, which is why the teacher's page shows that no graders are available.
 
+#### Teacher Classlist on a Phone
+
+![Teacher Classlist with student emails in the Chrome DevTools phone view](s12-classlist-teacher-mobile.png)
+
+#### Student Classlist on a Phone
+
+![Student Classlist with classmates email addresses hidden in the Chrome DevTools phone view](s12-classlist-student-mobile.png)
+
+#### Manage Roster on a Phone
+
+![Manage Roster search and removal controls in the Chrome DevTools phone view](s12-manage-roster-mobile.png)
+
 ## Elements and Action
 
 | Element | Action | Validation |
@@ -82,3 +94,4 @@ From the classlist, users can navigate to:
 
 - Emails are shown as links. There is no separate Copy Email button, but users can copy the address through their browser.
 - The teacher can assign graders through the Course Graders section, but there is no control on this page to remove a grader assignment.
+- In the teacher phone view, names and emails share the same row and can appear crowded at this width.
