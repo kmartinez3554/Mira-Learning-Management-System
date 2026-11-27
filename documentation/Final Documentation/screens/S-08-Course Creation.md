@@ -7,6 +7,11 @@ http://localhost:8000/courses/create/
 
 ## Screenshots
 ![Course Creation Form](S-08-Course-Creation-Form.png)
+
+### Mobile View
+
+![Course Creation Mobile View](S-08-Course-Creation-Mobile.png)
+
 ## Elements and Action
 
 | Element | Action | Validation |

@@ -19,22 +19,41 @@ The png file labeled as 'PRC DATA MODEL-ore-v1.png' is the first iteration of th
 
 # Foreign Keys , Relationships , & Cardinality
 
-| Table name | Foreign Key  | References | Cardinality |
-|---|---|---|---|
-| Course | teacher | User | One-to-Many |
-| Enrollment | course | Course | One-to-Many |
-| Enrollment | student | User | One-to-Many |
-| Assignment | course | Course | One-to-Many |
-| Submission |assignment |Assignment | One-to-Many |
-| Submission | student | User | One-to-Many |
-| QuestionTemplate | course | Course | One-to-Many |
-| TemplateVariation | question_template | QuestionTemplate | One-to-Many |
-| Quiz | course | Course | One-to-Many |
-| QuizQuestion | quiz | Quiz | One-to-Many |
-| QuizQuestion | question_template | QuestionTemplate | One-to-Many |
-| QuizQuestion | template_variation | TemplateVariation | One-to-Many |
-| QuizAttempt | quiz | Quiz | One-to-Many |
-| QuizAttempt | student | User | One-to-Many |
+| Table name | Foreign Key  | References | Cardinality | On Delete | Reason |
+|---|---|---|---|---|---|
+| Course | teacher | User | One-to-Many | Protect | Delete is refused if any course still points at the teacher. |
+| CourseGrader | course | Course | One-to-Many | Cascade | Removed with the course. |
+| CourseGrader | grader | User | One-to-Many | Cascade | Removed with the user, since a grader can't exist without a user. |
+| Enrollment | course | Course | One-to-Many | Cascade | Removed with the course, since the course no longer exists. |
+| Enrollment | student | User | One-to-Many | Cascade | Removed with the student's account, because the row only says which course that person joined. |
+| Assignment | course | Course | One-to-Many | Cascade | Removed with the course, because the course field is required on every assignment. |
+| AssignmentQuestion | assignment | Assignment | One-to-Many | Cascade | Removed with the assignment, since the row only links a question template to the assignment. |
+| AssignmentQuestion | question_template | QuestionTemplate | One-to-Many | Protect | Delete is refused if an assignment still uses the template. |
+| Submission | assignment | Assignment | One-to-Many | Cascade | Removed with the assignment, because it is a submission for that assignment. |
+| Submission | student | User | One-to-Many | Cascade | Removed with the student. |
+| QuestionTemplate | course | Course | One-to-Many | Set Null | Only the course_id gets cleared, since templates are shared globally. |
+| TemplateVariation | question_template | QuestionTemplate | One-to-Many | Cascade | Removed with the template, since a variation requires a template. |
+| Quiz | course | Course | One-to-Many | Cascade | Removed with the course, since a quiz is in one course. |
+| QuizQuestion | quiz | Quiz | One-to-Many | Cascade | Removed with the quiz, since a question sits in a quiz. |
+| QuizQuestion | question_template | QuestionTemplate | One-to-Many | Cascade | Removed with the template, since the question comes from it. |
+| QuizQuestion | template_variation | TemplateVariation | One-to-Many | Cascade | Removed with the variation. |
+| QuizQuestionTiming | attempt | QuizAttempt | One-to-Many | Cascade | Removed with the attempt, since the timing needs an attempt. |
+| QuizQuestionTiming | question | QuizQuestion | One-to-Many | Cascade | Removed with the question, since the timing is for that question on the quiz. |
+| QuizAttempt | quiz | Quiz | One-to-Many | Protect | Delete is refused if there are attempts from students, since attempts hold the grades. |
+| QuizAttempt | student | User | One-to-Many | Protect | Delete is refused if the student has any attempts, since those rows have their quiz grades. |
+| Discussion | course | Course | One-to-Many | Cascade | Removed with the course, since every discussion belongs to one course. |
+| Discussion | author | User | One-to-Many | Protect | Delete is refused if the user has any threads, since threads stay with the course. |
+| DiscussionReply | discussion | Discussion | One-to-Many | Cascade | Removed with the discussion, since a reply has no thread without it. |
+| DiscussionReply | author | User | One-to-Many | Cascade | Removed with the reply author, since the thread stays. |
+| DiscussionRead | discussion | Discussion | One-to-Many | Cascade | Removed with the discussion, since it only stores if a user read it. |
+| DiscussionRead | user | User | One-to-Many | Cascade | Removed with the user, since a read mark only applies to them. |
+| Notification | recipient | User | One-to-Many | Cascade | Removed with the recipient, since nobody can receive it. |
+| Notification | course | Course | One-to-Many | Cascade | Removed with the course, since the notification was for the course. |
+| SeededUser | user | User | One-to-One | Cascade | Removed with the user, since the seed key only tracks that user. |
+| SeededCourse | course | Course | One-to-One | Cascade | Removed with the course, since the seed key only tracks that course. |
+| SeededQuiz | quiz | Quiz | One-to-One | Cascade | Removed with the quiz, since the seed key only tracks that quiz. |
+| SeededQuestion | quiz_question | QuizQuestion | One-to-One | Cascade | Removed with the question, since the seed key only tracks that question. |
+| SeededQuestionTemplate | question_template | QuestionTemplate | One-to-One | Cascade | Removed with the template, since the seed key only tracks that template. |
 
 # Model Mapping
 

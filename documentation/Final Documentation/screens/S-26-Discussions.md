@@ -9,6 +9,10 @@ http://localhost:8000/discussions/{course_id}/
 ### Discussions Page
 ![Discussions Page](S-26-Discussions.png)
 
+### Mobile View
+
+![Discussions Mobile View](S-26-Discussions-Mobile.png)
+
 ## Elements and Action
 | Element | Action | Validation |
 |---|---|---|

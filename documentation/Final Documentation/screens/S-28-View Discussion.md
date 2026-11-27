@@ -11,6 +11,10 @@ http://localhost:8000/discussions/{course_id}/{discussion_#}/
 
 ![View Discussion](S-28-View-Discussion.png)
 
+### Mobile View
+
+![View Discussion Mobile View](S-28-View-Discussion-Mobile.png)
+
 ### Edit Discussion
 
 ![Edit Discussion](S-28-Edit-Discussion.png)

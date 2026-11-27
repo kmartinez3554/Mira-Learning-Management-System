@@ -14,7 +14,9 @@ http://localhost:8000/register
 
 ### Registration Validation
 ![Registration Validation](S-03-Registration-Validation.png)
+### Mobile View
 
+![Registration Mobile View](S-03-Registration-Mobile.png)
 ## Elements and Action
 
 | Element | Action | Validation |

@@ -10,6 +10,10 @@ Students and graders cannot create discussion posts.
 ## Screenshots
 ![Create Discussion](S-27-Create-Discussion.png)
 
+### Mobile View
+
+![Create Discussion Mobile View](S-27-Create-Discussion-Mobile.png)
+
 ## Elements and Action
 
 | Element | Action | Validation |
