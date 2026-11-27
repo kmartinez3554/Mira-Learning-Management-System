@@ -15,6 +15,9 @@ Access: Only someone with a valid, unused reset link can set a new password. The
 ### Set a New Password
 ![Set a New Password](S-05-Reset-Password.png)
 
+### Phone View (375px)
+![Phone View](S-05-Reset-Password-Mobile.png)
+
 ## Elements and Action
 
 | Element | Action | Validation |

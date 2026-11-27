@@ -13,6 +13,9 @@ Access: Only the course's teacher. Students, graders, and other teachers are red
 ### Submissions Table
 ![Submissions Table](S-15-Submitted-Assignments.png)
 
+### Phone View (375px)
+![Phone View](S-15-Submitted-Assignments-Mobile.png)
+
 ## Elements and Action
 
 | Element | Action | Validation |

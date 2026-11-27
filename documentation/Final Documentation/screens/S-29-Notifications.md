@@ -13,6 +13,9 @@ Access: The course's teacher, students enrolled in the course, and graders assig
 ### Notifications Page (Teacher)
 ![Notifications Page](S-29-Notifications.png)
 
+### Phone View (375px)
+![Phone View](S-29-Notifications-Mobile.png)
+
 ## Elements and Action
 
 | Element | Action | Validation |
