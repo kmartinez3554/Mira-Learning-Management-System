@@ -24,13 +24,13 @@
 | LOG-5 |---|---|---|L|---|---|---|
 | LOG-6 |---|---|---|L|---|---|---|
 | Accounts |
-| ACC-1 |S|---|R|---|---|---|---|
-| ACC-2 |S|---|R|---|---|---|---|
-| ACC-3 |S|---|R|---|---|---|---|
-| ACC-4 |---|---|---|---|---|---|---|
-| ACC-5 |---|---|---|---|---|---|---|
-| ACC-6 |---|---|---|---|---|---|---|
-| ACC-7 |R|---|---|---|---|---|---|
+| ACC-1 |S|---|R|---|---|---|L|
+| ACC-2 |S|---|R|---|---|---|L|
+| ACC-3 |S|---|R|---|---|---|L|
+| ACC-4 |---|---|---|---|---|---|L|
+| ACC-5 |---|---|---|---|---|---|L|
+| ACC-6 |---|---|---|---|---|---|L|
+| ACC-7 |R|---|---|---|---|---|L|
 | ACC-8 |---|---|---|---|---|---|---|
 | Account Creation |
 | ACREATE-1 |---|L|---|R|---|---|---|
@@ -40,17 +40,17 @@
 | ACREATE-5 |---|L|---|R|---|---|---|
 | Shared/Public Components |
 | PUB-1 |L|---|---|R|---|---|---|
-| PUB-2 |S|---|---|R|---|---|---|
+| PUB-2 |S|---|---|R|---|---|S|
 | PUB-3 |L|---|---|R|---|---|---|
 | Home Page |
-| HOME-1 |---|---|---|---|---|---|---|
-| HOME-2 |---|---|---|---|---|---|---|
-| HOME-3 |---|---|---|---|---|---|---|
-| HOME-4 |---|---|---|---|---|---|---|
-| HOME-5 |---|---|---|---|---|---|---|
-| HOME-6 |---|---|---|---|---|---|---|
-| HOME-7 |---|---|---|---|---|---|---|
-| HOME-8 |---|---|---|---|---|---|---|
+| HOME-1 |---|---|---|---|L|---|---|
+| HOME-2 |---|---|---|---|L|---|---|
+| HOME-3 |---|---|---|---|L|---|---|
+| HOME-4 |---|---|---|---|L|---|---|
+| HOME-5 |---|---|---|---|L|---|---|
+| HOME-6 |---|---|---|---|L|---|---|
+| HOME-7 |---|---|---|---|L|---|---|
+| HOME-8 |---|---|---|---|L|---|---|
 | Course Creation |
 | CC-1 |---|---|---|---|---|---|---|
 | CC-2 |S|L|---|---|---|---|---|
@@ -63,21 +63,21 @@
 | Course Dashboard |
 | DASH-1 |L|---|---|---|---|---|---|
 | DASH-2 |S|---|---|---|---|---|---|
-| DASH-3 |S|---|---|---|---|---|---|
+| DASH-3 |S|---|---|---|---|---|S|
 | DASH-4 |L|---|---|---|---|---|---|
 | DASH-5 |L|---|---|---|---|---|---|
 | DASH-6 |L|---|---|---|---|---|---|
 | DASH-7 |L|---|---|---|---|---|---|
 | DASH-8 |L|---|---|---|---|---|---|
 | Teacher Dashboard |
-| TDASH-1 |S|---|---|---|---|---|---|
-| TDASH-2 |S|---|---|---|---|---|---|
-| TDASH-3 |S|---|---|---|---|---|---|
+| TDASH-1 |S|---|---|---|L|---|---|
+| TDASH-2 |S|---|---|---|L|---|---|
+| TDASH-3 |S|---|---|---|L|---|---|
 | Student Dashboard |
-| SDASH-1 |---|---|---|---|---|---|---|
-| SDASH-2 |---|---|---|---|---|---|---|
-| SDASH-3 |S|---|---|---|---|---|---|
-| SDASH-4 |---|---|---|---|---|---|---|
+| SDASH-1 |---|---|---|---|L|---|---|
+| SDASH-2 |---|---|---|---|L|---|---|
+| SDASH-3 |S|---|---|---|L|---|---|
+| SDASH-4 |---|---|---|---|L|---|---|
 | Classlist |
 | CLASS-1 |L|---|---|R|---|---|---|
 | CLASS-2 |L|---|---|R|---|---|---|
@@ -106,19 +106,19 @@
 | QB-5 |R|---|---|R|---|---|---|
 | QB-6 |---|---|---|R|---|---|---|
 | Teacher Assignments/Submission |
-| TASUB-1 |R|---|---|R|---|---|---|
-| TASUB-2 |R|---|---|R|---|---|---|
-| TASUB-3 |R|---|---|R|---|---|---|
+| TASUB-1 |R|---|---|R|---|---|L|
+| TASUB-2 |R|---|---|R|---|---|L|
+| TASUB-3 |R|---|---|R|---|---|L|
 | TASUB-4 |R|---|---|R|---|---|---|
-| TASUB-5 |R|---|---|R|---|---|---|
-| TASUB-6 |---|---|---|R|---|---|---|
-| TASUB-7 |---|---|---|R|---|---|---|
-| TASUB-8 |R|---|---|R|---|---|---|
+| TASUB-5 |R|---|---|R|---|---|L|
+| TASUB-6 |---|---|---|R|---|---|L|
+| TASUB-7 |---|---|---|R|---|---|L|
+| TASUB-8 |R|---|---|R|---|---|L|
 | Student Assignments/Submission |
-| SASUB-1 |---|---|---|---|---|---|---|
-| SASUB-2 |---|---|---|---|---|---|---|
-| SASUB-3 |---|---|---|---|---|---|---|
-| SASUB-4 |---|---|---|---|---|---|---|
+| SASUB-1 |---|---|---|---|---|---|L|
+| SASUB-2 |---|---|---|---|---|---|L|
+| SASUB-3 |---|---|---|---|---|---|L|
+| SASUB-4 |---|---|---|---|---|---|L|
 | SASUB-5 |---|---|---|---|---|---|---|
 | Statistics |
 | STATS-1 |L|---|---|R|---|---|---|
@@ -131,30 +131,30 @@
 | STATS-8 |L|---|---|R|---|---|---|
 | STATS-9 |L|---|---|R|---|---|---|
 | Grader Role |
-| GUSER-1 |R|---|---|R|---|---|---|
-| GUSER-2 |R|---|---|R|---|---|---|
-| GUSER-3 |R|---|---|R|---|---|---|
-| GUSER-4 |R|---|---|R|---|---|---|
-| GUSER-5 |R|---|---|R|---|---|---|
-| GUSER-6 |R|---|---|R|---|---|---|
-| GUSER-7 |---|---|---|R|---|---|---|
-| GUSER-8 |---|---|---|R|---|---|---|
-| GUSER-9 |---|---|---|R|---|---|---|
+| GUSER-1 |R|---|---|R|L|---|---|
+| GUSER-2 |R|---|---|R|L|---|---|
+| GUSER-3 |R|---|---|R|L|---|---|
+| GUSER-4 |R|---|---|R|L|---|---|
+| GUSER-5 |R|---|---|R|L|---|---|
+| GUSER-6 |R|---|---|R|L|---|---|
+| GUSER-7 |---|---|---|R|L|---|---|
+| GUSER-8 |---|---|---|R|L|---|---|
+| GUSER-9 |---|---|---|R|L|---|---|
 | Forgot Password |
-| FORGOT-1 |R|---|---|R|---|---|---|
-| FORGOT-2 |R|---|---|R|---|---|---|
-| FORGOT-3 |R|---|---|R|---|---|---|
-| FORGOT-4 |R|---|---|R|---|---|---|
-| FORGOT-5 |R|---|---|R|---|---|---|
-| FORGOT-6 |R|---|---|R|---|---|---|
+| FORGOT-1 |R|---|---|R|---|---|L|
+| FORGOT-2 |R|---|---|R|---|---|L|
+| FORGOT-3 |R|---|---|R|---|---|L|
+| FORGOT-4 |R|---|---|R|---|---|L|
+| FORGOT-5 |R|---|---|R|---|---|L|
+| FORGOT-6 |R|---|---|R|---|---|L|
 | Password Reset |
-| RESET-1 |R|---|---|R|---|---|---|
-| RESET-2 |R|---|---|R|---|---|---|
-| RESET-3 |R|---|---|R|---|---|---|
-| RESET-4 |R|---|---|R|---|---|---|
+| RESET-1 |R|---|---|R|---|---|L|
+| RESET-2 |R|---|---|R|---|---|L|
+| RESET-3 |R|---|---|R|---|---|L|
+| RESET-4 |R|---|---|R|---|---|L|
 | Mailpit |
-| MAIL-1 |R|---|---|---|---|---|---|
-| MAIL-2 |R|---|---|---|---|---|---|
+| MAIL-1 |R|---|---|---|---|---|L|
+| MAIL-2 |R|---|---|---|---|---|L|
 | Teacher Quiz Page |
 | TQUIZ-1 |R|---|L|---|---|---|---|
 | TQUIZ-2 |R|---|L|---|---|---|---|
@@ -189,15 +189,15 @@
 | QAUTO-2 |S|L|---|R|---|---|---|
 | QAUTO-3 |S|L|---|R|---|---|---|
 | Notifications |
-| NOTIF-1 |---|L|---|R|---|---|---|
-| NOTIF-2 |---|L|---|R|---|---|---|
-| NOTIF-3 |---|L|---|R|---|---|---|
-| NOTIF-4 |---|L|---|R|---|---|---|
-| NOTIF-5 |---|L|---|R|---|---|---|
-| NOTIF-6 |---|L|---|R|---|---|---|
-| NOTIF-7 |---|L|---|R|---|---|---|
-| NOTIF-8 |---|L|---|R|---|---|---|
-| NOTIF-9 |---|L|---|R|---|---|---|
+| NOTIF-1 |---|L|---|R|---|---|L|
+| NOTIF-2 |---|L|---|R|---|---|L|
+| NOTIF-3 |---|L|---|R|---|---|L|
+| NOTIF-4 |---|L|---|R|---|---|L|
+| NOTIF-5 |---|L|---|R|---|---|L|
+| NOTIF-6 |---|L|---|R|---|---|L|
+| NOTIF-7 |---|L|---|R|---|---|L|
+| NOTIF-8 |---|L|---|R|---|---|L|
+| NOTIF-9 |---|L|---|R|---|---|L|
 | Discussions |
 | DISCUSS-1 |---|L|---|R|---|---|---|
 | DISCUSS-2 |---|L|---|R|---|---|---|
@@ -206,15 +206,15 @@
 | DISCUSS-5 |---|L|---|R|---|---|---|
 | DISCUSS-6 |---|L|---|R|---|---|---|
 | Calender |
-| DATE-1 |---|---|---|R|---|---|---|
-| DATE-2 |---|---|---|R|---|---|---|
-| DATE-3 |---|---|---|R|---|---|---|
-| DATE-4 |---|---|---|R|---|---|---|
-| DATE-5 |---|---|---|R|---|---|---|
-| DATE-6 |---|---|---|R|---|---|---|
-| DATE-7 |---|---|---|R|---|---|---|
-| DATE-8 |---|---|---|R|---|---|---|
-| DATE-9 |---|---|---|R|---|---|---|
+| DATE-1 |---|---|---|R|L|---|---|
+| DATE-2 |---|---|---|R|L|---|---|
+| DATE-3 |---|---|---|R|L|---|---|
+| DATE-4 |---|---|---|R|L|---|---|
+| DATE-5 |---|---|---|R|L|---|---|
+| DATE-6 |---|---|---|R|L|---|---|
+| DATE-7 |---|---|---|R|L|---|---|
+| DATE-8 |---|---|---|R|L|---|---|
+| DATE-9 |---|---|---|R|L|---|---|
 | UI & Refinement |
 | UI-1 |---|L|---|R|---|---|---|
 | UI-2 |---|L|---|R|---|---|---|
@@ -227,7 +227,7 @@
 | HELP-2 |---|---|---|R|---|---|---|
 | Deployment |S|---|---|L|---|---|---|
 | CI |L|---|---|S|---|---|---|
-| Testing |S|---|---|S|---|---|---|
+| Testing |S|---|---|S|---|---|S|
 | Client Communication |---|---|---|L|---|---|---|
 | Documentation |S|---|---|L|---|---|---|
 
@@ -558,19 +558,76 @@ The hardest thing I worked on was my PR #73. It involved changing the quizzes qu
 
 Written by - HS
 
-## Kevin Martinez - 
+## Kevin Martinez - Full Stack Developer
 
 # What I owned:
 
+- Home Page
+    - HOME-1
+    - HOME-2
+    - HOME-3
+    - HOME-4
+    - HOME-5
+    - HOME-6
+    - HOME-7
+    - HOME-8
+
+- Teacher Dashboard
+    - TDASH-1
+    - TDASH-2
+    - TDASH-3
+
+- Student Dashboard
+    - SDASH-1
+    - SDASH-2
+    - SDASH-3
+    - SDASH-4
+
+- Grader Role
+    - GUSER-1
+    - GUSER-2
+    - GUSER-3
+    - GUSER-4
+    - GUSER-5
+    - GUSER-6
+    - GUSER-7
+    - GUSER-8
+    - GUSER-9
+
+- Calendar
+    - DATE-1
+    - DATE-2
+    - DATE-3
+    - DATE-4
+    - DATE-5
+    - DATE-6
+    - DATE-7
+    - DATE-8
+    - DATE-9
+
 # PRs authored:
+
+- Total PRs Authored by me - 19
+
+- PR #56 - (POC) Grader Role - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/56
+
+- PR #71 - (POC) Calendar - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/71
 
 # PRs reviewed:
 
+- Total PRs Reviewed by me - 0
+
 # Work that is not in the commit log:
+
+- Logged and updated work on Jira board
+- Weekly team meetings
+- Weekly Sprint Retros
 
 # In my own words:
 
-Written by - (put initials here)
+Overall, the most challenging course for me this quarter. There was a steep learning curve for me when the class first started. From learning how to work as a team, to logging everything in Jira, to completing my portion of the work on time. As the course and the project went on, I felt like I was getting the hang of everything more and more. If I had to do something differently, it would definitely be to overcommunicate next time around.
+
+Written by - KM
 
 ## Laura Bautista - 
 
@@ -586,17 +643,114 @@ Written by - (put initials here)
 
 Written by - (put initials here)
 
-## Roman Ralon - 
+## Roman Ralon - Full-Stack Developer, Backend Developer, Frontend Developer, PR Reviewer
 
 # What I owned:
 
+- Account Page - http://localhost:8000/account
+    - ACC-1
+    - ACC-2
+    - ACC-3
+    - ACC-4
+    - ACC-5
+    - ACC-6
+    - ACC-7
+
+- Forgot Password - http://localhost:8000/forgot-password
+    - FORGOT-1
+    - FORGOT-2
+    - FORGOT-3
+    - FORGOT-4
+    - FORGOT-5
+    - FORGOT-6
+
+- Reset Password - http://localhost:8000/reset-password/{uid}/{token}
+    - RESET-1
+    - RESET-2
+    - RESET-3
+    - RESET-4
+
+- Mailpit - http://localhost:8025/ (shortcut http://localhost:8000/mail)
+    - MAIL-1
+    - MAIL-2
+
+- Teacher Assignments - http://localhost:8000/courses/{course_id}/assignments/
+    - TASUB-1 - New assignment box
+    - TASUB-2 - Assignment problems page - http://localhost:8000/courses/{course_id}/assignments/{assignment_#}/problems/
+    - TASUB-3 - Assignment file and answer key generation
+    - TASUB-5 - Edit, unpublish and delete - http://localhost:8000/courses/{course_id}/assignments/{assignment_#}/edit/
+    - TASUB-6 - Submitted vs. not submitted view - http://localhost:8000/courses/{course_id}/assignments/{assignment_#}/submissions/
+    - TASUB-7 - Download student submissions
+    - TASUB-8 - Fuzzy search with status and due date filters
+
+- Student Assignments / Submission - http://localhost:8000/courses/{course_id}/assignments/
+    - SASUB-1
+    - SASUB-2
+    - SASUB-3
+    - SASUB-4
+
+- Notifications - http://localhost:8000/notifications/{course_id}/
+    - NOTIF-1
+    - NOTIF-2
+    - NOTIF-3
+    - NOTIF-4
+    - NOTIF-5
+    - NOTIF-6
+    - NOTIF-7
+    - NOTIF-8
+    - NOTIF-9
+
+Screens -
+
+- S-04 Forgot Password, S-05 Reset Password, S-06 Mailpit, S-09 Account, S-13 Assignments, S-14 Assignments Problems, S-15 Submitted Assignments, S-16 Edit Assignments, S-29 Notifications
+
+Tables -
+
+- notifications_notification (created)
+- assessments_submission: added file, comment and feedback columns
+- assessments_assignment: added attachment and answer_key columns
+- accounts_user: added profile_picture column
+
+Documentation -
+
+- S-04-Forgot Password.md
+- S-05-Reset Password.md
+- S-06-Mailpit.md
+- S-09-Account.md
+- S-13-Assignments.md
+- S-14-Assignments Problems.md
+- S-15-Submitted Assignments.md
+- S-16-Edit Assignments.md
+- S-29-Notifications.md
+
 # PRs authored:
+
+- Total PRs Authored by me - 18 (15 merged, 3 closed without merging)
+
+- PR #79 - Teacher edit/unpublish/delete, submissions view with downloads, and fuzzy assignment search (TASUB-5 to TASUB-8) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/79
+- PR #69 - Notifications epic: in-app list, dashboard widget, Mailpit emails, teacher-sent messages and automatic alerts (NOTIF-1 to NOTIF-9) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/69
+- PR #44 - Forgot and reset password with one-time email links through Mailpit (FORGOT, RESET, MAIL) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/44
+- PR #42 - Teacher assignments: new assignment box, problems page, and assignment/answer key file generation (TASUB-1 to TASUB-3) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/42
+- PR #29 - Account page editing with profile picture and redesigned layout (ACC) - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/29
 
 # PRs reviewed:
 
+- Total PRs Reviewed by me - 0
+
 # Work that is not in the commit log:
+
+- Designed the seven Mira wireframes in Figma for the PRD (teacher dashboard in empty, working-volume and failure states, plus journey screens) - Week of September 28 - October 4
+- Proposed replacing the spec's direct password reset with one-time email token links through Mailpit, which the team adopted - Week of October 19-25
+- Made student password resets go to the school administrator instead (FORGOT-2) after discussing it with the team - Week of November 2-8
+- Diagnosed a Mailpit container name and port clash with another project's container on my machine and renamed ours to mira_mailpit so teammates wouldn't hit it - Week of November 2-8
+- Manually tested notifications end to end as a teacher, sending to a 10-student class and confirming all 10 emails in Mailpit before opening PR #69 - Week of November 9-15
+- Triaged review feedback that quiz grades weren't triggering the below-50% teacher alert, traced it to the separate quiz grading path, and fixed it with a test - Week of November 9-15
+- Read through teammates' grader, quiz and assignment code before building TASUB-5 to TASUB-8 so the new pages reused existing permission checks and matched the quiz completion view - Week of November 16-22
+- Wrote the screen documentation for my nine screens - Week of November 23-29
+- Attended team meetings and kept my Jira tickets updated - Every week
 
 # In my own words:
 
-Written by - (put initials here)
+The hardest thing I worked on was the Notifications epic. Notifications had to fire from places other teammates owned, like publishing assignments and quizzes, student submissions, grader proposals, and teacher grading, so I had to read and hook into code I didn't write without breaking it. I put all of the triggers in one events.py file so each teammate's view only needed one added line, and I built the dashboard widget as a template tag so the dashboard view itself didn't have to change. Even with that, I missed that quizzes are graded on a completely separate path from assignments, so the below-50% alert only fired for assignments until a reviewer caught it. Next time I would map out every place a grade can change, and talk to the owner of each feature, before writing any code, and I would write a test for each of those paths up front instead of finding the gap in review.
 
+Written by - RR

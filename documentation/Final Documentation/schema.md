@@ -36,6 +36,34 @@ The png file labeled as 'PRC DATA MODEL-ore-v1.png' is the first iteration of th
 | QuizAttempt | quiz | Quiz | One-to-Many |
 | QuizAttempt | student | User | One-to-Many |
 
+# Model Mapping
+
+| Model Class | Database Table It Maps To | Association |
+|---|---|---|
+| User | accounts_user | Course, Enrollment, CourseGrader, Submission, QuizAttempt, Discussion, DiscussionReply, DiscussionRead, Notification, SeededUser |
+| Course | courses_course | teacher to user |
+| Enrollment | courses_enrollment | course to Course, student to User |
+| CourseGRader | courses_coursegrader | course to Course, grader to User |
+| Assignment | assessments_assignment | course to Course |
+| Submission | assessments_submission | assignment to Assignment, student to User |
+| Quiz | quizzes_quiz | course to Course |
+| Quiz Question | quizzes_quizquestion | quiz to Quiz, question_template to Questiontemplate, template_variation to TemplateVariation |
+| QuizAttempt | quizzes_quizattempt | quiz to Quiz, student to User |
+| QuizQuestionTiming | quizzes_quizquestiontiming | attempt to QuizzAttempt, question to QuizQuestion |
+| QuestionTemplate | question_bank_questiontemplate | course to Course |
+| TemplateVariation | question_bank_templatevariation | question_template to QuestionTemplate |
+| AssignmentQuestion | question_bank_assignmentquestion | assignment to Assignment, question_template to QuestionTemplate |
+| Discussion | discussions_discussion | course to Course, author to User |
+| DiscussionReply | discussions_discussionreply | discussion to Discussion, author to User |
+| DiscussionRead | discussions_discussion_read | discussion to Discussion. user to User |
+| Notification | notifications_notification | recipient to User |
+| SeededUser | infrastructure_seededuser | user to User |
+| SeededCourse | infrastructure_seededcourse | course to Course |
+| SeededQuiz | infrastructure_seededquiz | quiz to Quiz |
+| SeededQuestion | infrastructure_seededquestion | quiz_question to QuizQuestion |
+| SeededTemplateQuestion | infrastructure_seededquestiontemplate | question_template to QueastionTemplate |
+
+
 # Changes From Original 
 
 | Original ERD | Actual implementation |
