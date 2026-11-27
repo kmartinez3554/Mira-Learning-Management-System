@@ -6,8 +6,14 @@ Allows students to access the textbook associated with their course so they can 
 http://localhost:8000/textbooks/{course_id}/
 
 ## Screenshots
-Desktop View:
+Main State:
 ![alt text](S-23-Textbook.png)
+
+Empty State:
+- The Textbook screen does not have a dedicated empty state. Courses without an assigned textbook do not display the Textbook navigation tab. Attempting to access the Textbook screen directly returns a 404 response.
+
+Error State:
+![alt text](S-23-Textbook-Error.png)
 
 Mobile View:
 ![alt text](S-23-Textbook-Mobile.png)
