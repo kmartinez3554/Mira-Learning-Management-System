@@ -22,6 +22,16 @@ The user needs to be logged in. Students, graders, and teachers who do not own t
 
 The screenshots show Pre-Algebra section 101 using the existing demo data. In the second screenshot, Linear Equations and Everyday Math is selected. Its student list and Quiz Results Stats section are opened to show the results and timings. The numbers change as students submit work and teachers grade it.
 
+#### Statistics on a Phone
+
+![Statistics overview and quiz participation in the Chrome DevTools phone view](s30-statistics-mobile.png)
+
+#### Quiz Results and Timings on a Phone
+
+![Expanded quiz results and question timings in the Chrome DevTools phone view](s30-quiz-results-mobile.png)
+
+The question results table can be scrolled horizontally when all of its columns do not fit on the phone screen.
+
 ## Elements and Action
 
 | Element | Action | Validation |
