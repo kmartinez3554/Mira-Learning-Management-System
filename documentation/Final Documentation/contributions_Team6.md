@@ -649,6 +649,11 @@ Written by - KM
     - HELP-1
     - HELP-2
 
+- Source Textbooks
+    - Prealgebra 2e by OpenStax - licensed under Creative
+    - Algebra 1 by OpenStax - licensed under Creative
+    - College Algebra 2e - by OpenStax - licensed under Creative
+
 # PRs authored:
 - Total PRs Authored by me - 16
 - PR #78 - College Algebra Question Templates - [LINK](https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/78)
