@@ -1,5 +1,5 @@
 ## Purpose
-Allows teachers to browse, search, filter, and preview math question templates and their answers so they can create assignments and quizzes without having to develop every question from scratch.
+Allows teachers to browse, search, filter, and preview shared mathematical question templates and their answers to help them build assignments and quizzes for their courses.
 
 ## Route and Access
 
@@ -13,11 +13,18 @@ Access:
 - Question templates are shared across courses. However, teachers can only add questions to draft assignments and draft quizzes belonging to their own course.
 
 ## Screenshots
-Desktop View:
+Main State:
 ![alt text](S-31-QuestionBank-Desktop.png)
+
+Empty State:
+![alt text](S-31-QuestionBank-Empty.png)
+
+Error State:
+![alt text](S-31-QuestionBank-Error.png)
 
 Mobile View:
 ![alt text](S-31-QuestionBank-Mobile.png)
+
 
 ## Elements and Action
 | Element | Action | Validation |
