@@ -38,7 +38,7 @@ There are no role restrictions for this page.
 
 ## Data
 
-The login page reads from the database to verify the user's email and password. Upon successful authentication, a session is created and user is redirected to course dashboard. If the email or password is entered incorrectly a helpful message appears letting the user know. 
+The login page reads from the database table 'accounts_user' to verify the user's email and password. Upon successful authentication, a session is created and user is redirected to course dashboard. If the email or password is entered incorrectly a helpful message appears letting the user know. 
 
 ## Navigation
 
