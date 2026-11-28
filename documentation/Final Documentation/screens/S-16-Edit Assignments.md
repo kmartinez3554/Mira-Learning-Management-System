@@ -13,6 +13,9 @@ Access: Only the course's teacher. Students, graders, and other teachers are red
 ### Edit Assignment Form
 ![Edit Assignment Form](S-16-Edit-Assignment.png)
 
+### Phone View (375px)
+![Phone View](S-16-Edit-Assignment-Mobile.png)
+
 ## Elements and Action
 
 | Element | Action | Validation |

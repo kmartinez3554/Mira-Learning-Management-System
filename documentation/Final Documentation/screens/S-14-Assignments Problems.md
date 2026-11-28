@@ -13,6 +13,9 @@ Access: Only the course's teacher. Students, graders, and other teachers are red
 ### Draft Assignment with Problems
 ![Draft Assignment with Problems](S-14-Assignment-Problems.png)
 
+### Phone View (375px)
+![Phone View](S-14-Assignment-Problems-Mobile.png)
+
 ## Elements and Action
 
 | Element | Action | Validation |

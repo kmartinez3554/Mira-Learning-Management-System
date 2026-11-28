@@ -99,14 +99,14 @@
 | SQUIZ-6 |---|---|L|R|---|---|---|
 | SQUIZ-7 |---|---|L|R|---|---|---|
 | Question Bank |
-| QB-1 |R|---|---|R|---|---|---|
-| QB-2 |S|---|---|R|---|---|---|
-| QB-3 |---|---|S|R|---|---|---|
-| QB-4 |---|---|S|R|---|---|---|
-| QB-5 |R|---|---|R|---|---|---|
-| QB-6 |---|---|---|R|---|---|---|
+| QB-1 |R|---|---|R|---|L|---|
+| QB-2 |S|---|---|R|---|L|---|
+| QB-3 |---|---|S|R|---|L|---|
+| QB-4 |---|---|S|R|---|L|---|
+| QB-5 |R|---|---|R|---|L|---|
+| QB-6 |---|---|---|R|---|L|---|
 | Teacher Assignments/Submission |
-| TASUB-1 |R|---|---|R|---|---|L|
+| TASUB-1 |R|---|---|R|---|S|L|
 | TASUB-2 |R|---|---|R|---|---|L|
 | TASUB-3 |R|---|---|R|---|---|L|
 | TASUB-4 |R|---|---|R|---|---|---|
@@ -156,7 +156,7 @@
 | MAIL-1 |R|---|---|---|---|---|L|
 | MAIL-2 |R|---|---|---|---|---|L|
 | Teacher Quiz Page |
-| TQUIZ-1 |R|---|L|---|---|---|---|
+| TQUIZ-1 |R|---|L|---|---|S|---|
 | TQUIZ-2 |R|---|L|---|---|---|---|
 | TQUIZ-3 |R|---|L|---|---|---|---|
 | TQUIZ-4 |R|---|L|---|---|---|---|
@@ -166,7 +166,7 @@
 | TQUIZ-8 |S|---|L|---|---|---|---|
 | TQUIZ-9 |---|---|L|R|---|---|---|
 | TQUIZ-10 |S|---|L|R|---|---|---|
-| TQUIZ-11 |---|---|---|R|---|---|---|
+| TQUIZ-11 |---|---|---|R|---|S|---|
 | TSQUIZ-1 |S|---|L|---|---|---|---|
 | TSQUIZ-2 |S|---|L|---|---|---|---|
 | TSQUIZ-3 |S|---|L|---|---|---|---|
@@ -185,9 +185,9 @@
 | TGRADE-2 |---|---|---|R|---|---|---|
 | TGRADE-3 |---|---|---|R|---|---|---|
 | Auto-Grader |
-| QAUTO-1 |R|L|---|R|---|---|---|
-| QAUTO-2 |S|L|---|R|---|---|---|
-| QAUTO-3 |S|L|---|R|---|---|---|
+| QAUTO-1 |R|L|---|R|---|L|---|
+| QAUTO-2 |S|L|---|R|---|L|---|
+| QAUTO-3 |S|L|---|R|---|L|---|
 | Notifications |
 | NOTIF-1 |---|L|---|R|---|---|L|
 | NOTIF-2 |---|L|---|R|---|---|L|
@@ -221,15 +221,15 @@
 | UI-3 |---|L|---|R|---|---|---|
 | UI-4 |---|L|---|R|---|---|---|
 | UI-5 |---|L|---|R|---|---|---|
-| UI-6 |S|L|---|R|---|---|---|
+| UI-6 |S|L|---|R|---|S|---|
 | Student Resources |
-| HELP-1 |---|---|---|R|---|---|---|
-| HELP-2 |---|---|---|R|---|---|---|
+| HELP-1 |---|---|---|R|---|L|---|
+| HELP-2 |---|---|---|R|---|L|---|
 | Deployment |S|---|---|L|---|---|---|
 | CI |L|---|---|S|---|---|---|
-| Testing |S|---|---|S|---|---|S|
+| Testing |S|---|---|S|---|S|S|
 | Client Communication |---|---|---|L|---|---|---|
-| Documentation |S|---|---|L|---|---|---|
+| Documentation |S|---|---|L|---|S|---|
 
 
 ### 1b. Individual Teammate Contributions
@@ -285,12 +285,12 @@ Documentation -
 - Tracking team members progress - Every week
 - Demo 1-4 Presented on assigned demo days - Nov, 1st, 8th, 15th, 22nd
 - PRD Requirement Mapping.xlsx - Week 5-7
-- POC notes on project.docx - Weeks 4-9 
+- POC notes on project.docx - Weeks 4-9
 - Week 4-10 Sprint Retro - Every week
 
 # In my own words:
 
-The hardest thing by far was figuring out, mapping, and assignment requirements. Since my team and I agreed that I should take lead on team coordination, pr reviewer/testing, I was also tasked on keeping track of all documentation with the project. Meaning the whole milestone-plan.md document I spent days mapping out and filling it out, to then map it out in Jira as well. This was by far the hardest task I had to do over the span of these weeks. If I were to do it differently I would definitely have some team help, but also not have so many requirements and keep it simple. Because definitely a huge mistake was bitting off more than we can chew with having so many requirements planned out and ready for demo 1. 
+The hardest thing by far was figuring out, mapping, and assignment requirements. Since my team and I agreed that I should take lead on team coordination, pr reviewer/testing, I was also tasked on keeping track of all documentation with the project. Meaning the whole milestone-plan.md document I spent days mapping out and filling it out, to then map it out in Jira as well. This was by far the hardest task I had to do over the span of these weeks. If I were to do it differently I would definitely have some team help, but also not have so many requirements and keep it simple. Because definitely a huge mistake was bitting off more than we can chew with having so many requirements planned out and ready for demo 1.
 
 Written by - JM
 
@@ -351,7 +351,7 @@ Documentation -
 
 # PRs authored:
 
-- Total PRs Authored by me - 6 
+- Total PRs Authored by me - 6
 
 - PR #32 - Added repeatable demo users, courses, enrollments, and admin setup - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/32
 - PR #48 - Implemented teacher roster management with student search, enrollment changes, and coursework preservation - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/48
@@ -361,7 +361,7 @@ Documentation -
 
 # PRs reviewed:
 
-- Total PRs Reviewed by me - 14 
+- Total PRs Reviewed by me - 14
 
 - PR #44 - Requested Forgot Password and Mailpit navigation links; Roman added both links and navigation tests - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/44#pullrequestreview-5631777249
 - PR #45 - I caught duplicate quiz/question seeding and redundant publication fields. These were addressed in PR #52 - https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/45#issuecomment-6402246513
@@ -381,7 +381,7 @@ Documentation -
 - Worked with the PM to provide technical guidance and insight for coding requirements - Every week
 # In my own words:
 
-The hardest part of the puzzle programming wise in Mira, for me, was statistics. It tied together creating reusable templates, understanding other developer's code, and gathering the proper data from our different services to display meaningful stats. It was tricky finding out how to get the data I needed to render statistics like most missed questions, grade bands. It was very important to think out the design of these components to be reusable across the dedicated /statistics page as well as on the course dashboard. 
+The hardest part of the puzzle programming wise in Mira, for me, was statistics. It tied together creating reusable templates, understanding other developer's code, and gathering the proper data from our different services to display meaningful stats. It was tricky finding out how to get the data I needed to render statistics like most missed questions, grade bands. It was very important to think out the design of these components to be reusable across the dedicated /statistics page as well as on the course dashboard.
 
 Otherwise, from an overall perspective, logistical planning was very tough, but important. Working with everyone was amazing, and I'm very thankful to Julkan to have coordinated with me to figure out both the technical and managerial side of things together. Coming up with a spec, binding requirements together, and assigning work was a task that required effort that was not in the commit logs.
 
@@ -433,7 +433,7 @@ Written by - BC
     - NOTIF-8
     - NOTIF-9
 
-    
+
 # PRs authored:
 - Total PRs Authored by me - 8
 
@@ -475,8 +475,8 @@ Helped teammates resolve errors - Week 8.
 Communicated with teammates through Discord - Every week.
 
 # In my own words:
-One of the hardest parts of this project for me was working on multiple features and making sure they all worked together without affecting the rest of Mira. I especially struggled with some of the backend changes and Docker issues because I was still getting comfortable working with Django and understanding how everything connects. There were times when something would work perfectly on my computer but cause errors for someone else, which made me realize how important testing and communication are when working on a team. I also learned a lot about using GitHub, debugging errors, and making sure my changes didn't break existing features. 
-Written by - FSR 
+One of the hardest parts of this project for me was working on multiple features and making sure they all worked together without affecting the rest of Mira. I especially struggled with some of the backend changes and Docker issues because I was still getting comfortable working with Django and understanding how everything connects. There were times when something would work perfectly on my computer but cause errors for someone else, which made me realize how important testing and communication are when working on a team. I also learned a lot about using GitHub, debugging errors, and making sure my changes didn't break existing features.
+Written by - FSR
 
 ## Hammy Siddiqui - Quiz Feature Owner, Backend and Frontend Developer, PR Reviewer
 
@@ -554,7 +554,7 @@ Documentation -
 
 # In my own words:
 
-The hardest thing I worked on was my PR #73. It involved changing the quizzes questions being on a single page, to quizzes having a separate page for each question. That was tedious on it's own, but the actual annoying part was implementing the reason for that change. We wanted to add question time tracking, so the easiest way to do that in my mind was to separate each question to its own page and track from there. In the previous mini project, you gave us an idea of using segments to track time, so I did that. I had to ask myself a lot of questions and go back and forth to figure out a layout that would work well without bugs. I also had to think of a lot of "what if" scenarios. Like, for accurate data I decided to have a cap for a segments length to not skew time averages in case a student left a tab open while not there. Or what would happen if they refreshed the page, went back or forward questions, or if the page was minimized or closed. I had to connect all this to the database and ensure that there weren't any bugs or limitations which was frustruating because after that I had to use incognito mode + my main browser to simulate a student account and a teacher account at the same time to see if the DB was correctly seeing the time increase and stop REAL TIME whenever I made a change to see if it worked. I honestly don't know what I would do differently. Maybe planning out even more thoroughly beforehand for the segment tracking since there were so many nuances than I thought there would be. 
+The hardest thing I worked on was my PR #73. It involved changing the quizzes questions being on a single page, to quizzes having a separate page for each question. That was tedious on it's own, but the actual annoying part was implementing the reason for that change. We wanted to add question time tracking, so the easiest way to do that in my mind was to separate each question to its own page and track from there. In the previous mini project, you gave us an idea of using segments to track time, so I did that. I had to ask myself a lot of questions and go back and forth to figure out a layout that would work well without bugs. I also had to think of a lot of "what if" scenarios. Like, for accurate data I decided to have a cap for a segments length to not skew time averages in case a student left a tab open while not there. Or what would happen if they refreshed the page, went back or forward questions, or if the page was minimized or closed. I had to connect all this to the database and ensure that there weren't any bugs or limitations which was frustruating because after that I had to use incognito mode + my main browser to simulate a student account and a teacher account at the same time to see if the DB was correctly seeing the time increase and stop REAL TIME whenever I made a change to see if it worked. I honestly don't know what I would do differently. Maybe planning out even more thoroughly beforehand for the segment tracking since there were so many nuances than I thought there would be.
 
 Written by - HS
 
@@ -629,19 +629,59 @@ Overall, the most challenging course for me this quarter. There was a steep lear
 
 Written by - KM
 
-## Laura Bautista - 
+## Laura Bautista - Backend Developer
 
 # What I owned:
+- Question Bank
+    - QB-1
+    - QB-2
+    - QB-3
+    - QB-4
+    - QB-5
+    - QB-6
+
+- Auto-Grader - Lead
+    - QAUTO-1
+    - QAUTO-2
+    - QAUTO-3
+
+- Student Resources - Lead
+    - HELP-1
+    - HELP-2
+
+- Source Textbooks
+    - Prealgebra 2e by OpenStax - licensed under Creative
+    - Algebra 1 by OpenStax - licensed under Creative
+    - College Algebra 2e - by OpenStax - licensed under Creative
 
 # PRs authored:
+- Total PRs Authored by me - 16
+- PR #78 - College Algebra Question Templates - [LINK](https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/78)
+- PR #53 - Auto-Grader - [LINK](https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/53)
+- PR #82 - Course Specific Textbook - [LINK](https://github.com/2026-Fall-CSC-394-702/csc-394-final-project-group-5/pull/82)
 
 # PRs reviewed:
+- Total PRs Reviewed by me - 0
 
 # Work that is not in the commit log:
+- I completed research for an open educational resource textbook to derive questions for my question bank. - Week of October 19
+- Researched different types of mathematical questions as well as variations and validated the correct answers. - Week of October 19
+- Planned how to organize the implementation of the Question Bank and Auto-Grader requirements. - Week of October 26
+- AI research, implementation and experimentation to generate textbook and varion questions - Week of October 19 and 26
+- Worked through issues with feature branches. - every week
+- Jira board tasks - every week
+- Team meetings - every week
+- Mid-week check-in meetings with the team - every week
+- Manual Question Bank testing - October 23 through November 22
+- Manual Auto-Grader testing and validation - November 7 through November 22
+- Researching the project database for the final schema - November 22 through November 27
+- Wrote the screen documentation for three screens - November 27
+- Research for question template hints (not implemented) -
 
 # In my own words:
+- The hardest part of this project for me was implementing the Question Bank and Auto-Grader, figuring out how they needed to work together. One of the biggest challenges was researching and experimenting with AI to generate mathematical question templates and variations from the selected OpenStax textbooks. I spent a significant amount of time researching different approaches, developing the functionality, and testing the generated questions and answers. Ultimately, I submitted a completed pull request only for that implementation to ultimately not be used becuase we moved away from AI usage for question generation. This meant I had to go back and come up with a new implementation plan for the Question Bank. It was not just about adding questions to a database. I also had to understand how question templates and variations were interacted with other parts of the project that my teammates were developing.
 
-Written by - (put initials here)
+Written by - LB
 
 ## Roman Ralon - Full-Stack Developer, Backend Developer, Frontend Developer, PR Reviewer
 
